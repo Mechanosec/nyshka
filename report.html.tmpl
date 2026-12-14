@@ -19,7 +19,7 @@
 {{if .Skipped}}<section><h2>Пропущено</h2>
 <ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
 {{if .Empty}}<section><h2>Нічого не знайдено</h2>
-<p>{{range $i, $s := .Empty}}{{if $i}}, {{end}}{{$s.Name}}{{end}}</p></section>{{end}}{{end -}}
+<p>{{range $i, $s := .Empty}}{{if $i}}, {{end}}{{$s.Name}}{{with $s.Reason}} ({{clean .}}){{end}}{{end}}</p></section>{{end}}{{end -}}
 <!DOCTYPE html>
 <html lang="uk">
 <head>

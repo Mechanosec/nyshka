@@ -108,6 +108,9 @@ func RenderText(w io.Writer, r Report) error {
 	if list := byStatus(r, Empty); len(list) > 0 {
 		var names []string
 		for _, s := range list {
+			if s.Reason != "" {
+				s.Name += " (" + Clean(s.Reason) + ")"
+			}
 			names = append(names, s.Name)
 		}
 		fmt.Fprintf(&b, "\nНІЧОГО НЕ ЗНАЙДЕНО\n  %s\n", strings.Join(names, ", "))

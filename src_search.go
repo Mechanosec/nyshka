@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -89,7 +90,7 @@ func SearchSource() Source {
 			return nil, ErrNoKey
 		}
 		var out []Finding
-		seen := map[string]bool{}
+		seen, hidden := map[string]bool{}, map[string]bool{}
 		shown := seedMatcher(seed)
 		for i, q := range searchQueries(seed) {
 			if i > 0 { // free plans allow about one request per second
@@ -105,7 +106,11 @@ func SearchSource() Source {
 			}
 			for _, p := range pages {
 				p.Title, p.Text = plainText(p.Title), plainText(p.Text)
-				if seen[p.URL] || !shown.MatchString(p.Title+"\n"+p.Text+"\n"+p.URL) {
+				if seen[p.URL] {
+					continue
+				}
+				if !shown.MatchString(p.Title + "\n" + p.Text + "\n" + p.URL) {
+					hidden[p.Title+p.Text] = true // Google gives one page different addresses
 					continue
 				}
 				seen[p.URL] = true
@@ -120,6 +125,9 @@ func SearchSource() Source {
 					}
 				}
 			}
+		}
+		if len(out) == 0 && len(hidden) > 0 {
+			return nil, emptyNote(fmt.Sprintf("відкинуто сторінок: %d, у їх описі й адресі немає точного збігу", len(hidden)))
 		}
 		return out, nil
 	}}

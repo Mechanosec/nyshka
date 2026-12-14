@@ -84,3 +84,17 @@ func TestSearchErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchCountsHiddenPages(t *testing.T) {
+	body := `{"organic":[{"title":"Інше","link":"https://ads.example.com/2","snippet":"044 555 01 99"}]}`
+	r := RunAll(t.Context(), searchEnv("NYSHKA_SERPER_KEY", 200, body, nil), phoneSeed, []Source{SearchSource()})
+	if s := r.Sources[0]; s.Status != Empty || !strings.Contains(s.Reason, "сторінок: 1") {
+		t.Fatalf("%+v", s)
+	}
+	var text, html strings.Builder
+	RenderText(&text, r)
+	RenderHTML(&html, r)
+	if !strings.Contains(text.String(), "сторінок: 1") || !strings.Contains(html.String(), "сторінок: 1") {
+		t.Error(text.String())
+	}
+}

@@ -101,6 +101,11 @@ func safeRun(ctx context.Context, env *Env, seed Seed, s Source) (f []Finding, e
 	return s.Run(ctx, env, seed)
 }
 
+// emptyNote explains an empty result; it is not a failure.
+type emptyNote string
+
+func (n emptyNote) Error() string { return string(n) }
+
 func runOne(ctx context.Context, env *Env, seed Seed, s Source) ([]Finding, SourceResult) {
 	timeout := s.Timeout
 	if timeout == 0 {
@@ -121,7 +126,10 @@ func runOne(ctx context.Context, env *Env, seed Seed, s Source) ([]Finding, Sour
 	}
 	result := SourceResult{Name: s.Name, Status: Empty}
 	var netErr net.Error
+	var note emptyNote
 	switch {
+	case errors.As(err, &note):
+		result.Reason = err.Error()
 	case errors.Is(err, ErrNoKey):
 		result.Status, result.Reason = Skipped, err.Error()
 	case errors.Is(err, context.Canceled):
