@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -60,7 +62,8 @@ func TestNickFromURL(t *testing.T) {
 	for u, want := range map[string]string{
 		"https://github.com/Bob": "Bob", "https://www.twitter.com/bob/": "bob", "https://x.com/bob?s=20": "bob",
 		"https://mastodon.social/@bob": "bob", "https://bsky.app/profile/bob.bsky.social": "bob",
-		"https://instagram.com/bob": "bob", "https://github.com/bob/repo": "", "https://bob.dev/": "", "https://news.ycombinator.com/user?id=bob": "bob",
+		"https://instagram.com/bob": "bob", "https://patreon.com/user?u=123": "", "https://vimeo.com/76979871": "", "https://twitter.com/share?url=x": "",
+		"https://x.com/search?q=a": "", "https://facebook.com/sharer.php?u=x": "", "https://github.com/sponsors": "", "https://gitlab.com/explore": "", "https://x.com/bob?utm_source=a": "bob", "https://github.com/bob/repo": "", "https://bob.dev/": "", "https://news.ycombinator.com/user?id=bob": "bob",
 	} {
 		if got := nickFromURL(u); got != want {
 			t.Errorf("%s -> %q, want %q", u, got, want)
@@ -78,11 +81,15 @@ func TestCrossLinks(t *testing.T) {
 	got := CrossLinks([]Finding{
 		acc("GitHub", "https://github.com/bob"), acc("DEV", "https://dev.to/bob"), acc("Lichess", "https://lichess.org/@/bob"),
 		link("DEV", "http://www.github.com/Bob/"), link("GitHub", "https://dev.to/bob"),
-		link("Lichess", "https://github.com/bob"), link("Lichess", "https://lichess.org/@/bob"), link("DEV", "https://github.com/other"),
+		link("Lichess", "https://github.com/bob?tab=repositories"), link("Lichess", "https://lichess.org/@/bob"), link("DEV", "https://github.com/other"),
 	})
 	var flat []string
 	for _, f := range got {
-		if f.Type != "cross_link" || f.Level != Fact {
+		want := "refers_to"
+		if strings.Contains(f.Value, "↔") {
+			want = "cross_link"
+		}
+		if f.Type != want || f.Level != Fact {
 			t.Errorf("%+v", f)
 		}
 		flat = append(flat, f.Value)
@@ -123,7 +130,7 @@ func TestDetailsAreValid(t *testing.T) {
 
 // Lowercasing "Ⱥ" makes the string longer, so positions in both versions differ.
 func TestNickFromURLWithGrowingLetters(t *testing.T) {
-	if got := nickFromURL("https://x.com/Bob?x=ȺȺȺȺBob"); got != "Bob" {
+	if got := nickFromURL("https://x.com/Bob?s=ȺȺȺȺBob"); got != "Bob" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -133,5 +140,72 @@ func TestPanicInSourceIsIsolated(t *testing.T) {
 	r := RunAll(context.Background(), &Env{}, Seed{}, []Source{bad, fixed("good", []Finding{{Type: "ip", Value: "8.8.8.8"}}, nil)})
 	if r.Sources[0].Status != Failed || r.Sources[0].Reason != "внутрішня помилка: boom" || len(r.Findings) != 1 {
 		t.Errorf("%+v", r)
+	}
+}
+
+// details runs one text through a profile field and returns what was read besides the text itself.
+func details(typ, value string) []string {
+	raw, _ := json.Marshal(map[string]string{"v": value})
+	s := Site{Name: "X", Profile: "https://x.test/{}", Details: []Detail{{Type: typ, Path: "v"}}}
+	got := []string{}
+	for _, f := range s.extract(raw, "bob") {
+		if f.Type != "bio" {
+			got = append(got, f.Type+"="+f.Value)
+		}
+	}
+	return got
+}
+
+func TestBioLeads(t *testing.T) {
+	for text, want := range map[string][]string{
+		"Contact me@bob.com<p>Site https://github.com/bob<p>My blog":           {"email=me@bob.com", "link=https://github.com/bob"},
+		`<a href="https://github.com/bobsmith">https://github.com/bobs...</a>`: {"link=https://github.com/bobsmith", "nick=bobsmith"},
+		"see https://github.com/bob...":                                        {},
+		"see https://github.com/bo…":                                           {},
+		"@alice@fosstodon.org":                                                 {},
+		"git@github.com:foo/bar":                                               {},
+		"jöhn@example.com":                                                     {},
+		"me@bob.dev.Thanks":                                                    {"email=me@bob.dev"},
+		"Bob <me@bob.dev>, I <3 Go and C > all":                                {"email=me@bob.dev"},
+		`<a href="https://m.test/@x" class="u-url mention">@x</a>`:             {},
+		"https://user:pass@bob.dev/":                                           {},
+	} {
+		if got := details("bio", text); !slices.Equal(got, want) {
+			t.Errorf("%q:\n got %q\nwant %q", text, got, want)
+		}
+	}
+}
+
+func TestLinkFieldLeads(t *testing.T) {
+	for text, want := range map[string][]string{
+		"@alice@hachyderm.io": {}, "node.js": {}, "St.Petersburg": {}, "he/him": {},
+		"me@corp.com":                          {"email=me@corp.com"},
+		"github.com/ornicar\nmas.to/@thibault": {"link=https://github.com/ornicar", "link=https://mas.to/@thibault", "nick=ornicar"},
+		`<a href="https://bob.dev" rel="me"><span>https://</span>bob.dev</a>`: {"link=https://bob.dev"},
+	} {
+		if got := details("link", text); !slices.Equal(got, want) {
+			t.Errorf("%q:\n got %q\nwant %q", text, got, want)
+		}
+	}
+}
+
+func TestBioKeepsTextAfterAngleBracket(t *testing.T) {
+	if got := plainText("Bob <me@bob.dev>, I <3 Go and C > all"); got != "Bob <me@bob.dev>, I <3 Go and C > all" {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestHugeProfileIsCappedAndFast(t *testing.T) {
+	var b strings.Builder
+	for i := range 80000 {
+		fmt.Fprintf(&b, "https://h%d.dev ", i)
+	}
+	start := time.Now()
+	s := Site{Name: "X", Profile: "https://x.test/{}", Details: []Detail{{Type: "bio", Path: "v"}}}
+	raw, _ := json.Marshal(map[string]string{"v": b.String()})
+	f := s.extract(raw, "bob")
+	NextSteps(Seed{KindNick, "bob"}, f)
+	if len(f) > maxDetails || time.Since(start) > 2*time.Second {
+		t.Errorf("%d findings in %s", len(f), time.Since(start))
 	}
 }

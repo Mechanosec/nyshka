@@ -30,7 +30,7 @@ var labels = map[string]string{
 	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
-	"cross_link": "Зв'язок акаунтів", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "last_seen": "Остання активність",
+	"cross_link": "Зв'язок акаунтів", "refers_to": "Посилається на", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "last_seen": "Остання активність",
 }
 
 var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон"}
@@ -89,6 +89,9 @@ func pad(s string, n int) string {
 func RenderText(w io.Writer, r Report) error {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "%s (%s)\n", Clean(r.Seed.Value), kindNames[r.Seed.Kind])
+	if r.From != nil {
+		fmt.Fprintf(&b, "%s\n", origin(r.From))
+	}
 	textFindings(&b, "ФАКТИ", byLevel(r, Fact), false)
 	textFindings(&b, "ГІПОТЕЗИ", byLevel(r, Hypothesis), true)
 	for _, block := range []struct {
@@ -134,6 +137,23 @@ func RenderText(w io.Writer, r Report) error {
 		}
 	}
 	return nil
+}
+
+// origin explains why a nested report exists and how sure its link to the first seed is.
+func origin(f *Finding) string {
+	var names []string
+	for _, e := range f.Evidence {
+		names = append(names, e.Source)
+	}
+	level := "факт"
+	if f.Level == Hypothesis {
+		level = "гіпотеза"
+	}
+	s := fmt.Sprintf("Знайдено як: %s, %s [%s].", label(f.Type), level, strings.Join(names, ", "))
+	if f.Level == Hypothesis {
+		s += " Може стосуватися когось іншого."
+	}
+	return s
 }
 
 func textFindings(b *bytes.Buffer, title string, list []Finding, links bool) {
@@ -227,14 +247,17 @@ var reportJSHash = func() string {
 
 // pageLink returns the address of a found page: for these types it is the finding itself.
 func pageLink(f Finding) string {
-	if (f.Type != "account" && f.Type != "mention") || len(f.Evidence) == 0 {
-		return ""
+	switch {
+	case f.Type == "link" || f.Type == "profile":
+		return webURL(f.Value)
+	case (f.Type == "account" || f.Type == "mention") && len(f.Evidence) > 0:
+		return webURL(f.Evidence[0].URL)
 	}
-	return webURL(f.Evidence[0].URL)
+	return ""
 }
 
 var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
-	"clean": Clean, "label": label, "web": webURL, "pageLink": pageLink,
+	"clean": Clean, "label": label, "web": webURL, "pageLink": pageLink, "origin": origin,
 	"kind": func(k Kind) string { return kindNames[k] },
 }).Parse(reportHTML))
 

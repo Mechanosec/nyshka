@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -30,11 +32,14 @@ func EmailSources() []Source {
 	}
 }
 
+// roleMailboxes belong to a company, not to a person with such a nick.
+var roleMailboxes = strings.Fields("abuse admin billing contact hello help hr info jobs mail marketing media news no-reply noreply office postmaster press root sales security service support team test webmaster")
+
 func splitEmail(_ context.Context, _ *Env, seed Seed) ([]Finding, error) {
 	out := []Finding{fact("mail_domain", mailDomain(seed.Value), "")}
 	user, _, _ := strings.Cut(seed.Value, "@")
 	user, _, _ = strings.Cut(user, "+")
-	if nickRe.MatchString(user) {
+	if nickRe.MatchString(user) && !slices.Contains(roleMailboxes, user) {
 		out = append(out, guess("nick", user, ""))
 	}
 	return out, nil
@@ -78,7 +83,8 @@ func githubCommits(ctx context.Context, env *Env, seed Seed) ([]Finding, error) 
 		return nil, err
 	}
 	var body struct {
-		Items []struct {
+		Incomplete bool `json:"incomplete_results"`
+		Items      []struct {
 			URL    string `json:"html_url"`
 			Author *struct{ Login string }
 			Commit struct{ Author struct{ Name, Email string } }
@@ -99,6 +105,9 @@ func githubCommits(ctx context.Context, env *Env, seed Seed) ([]Finding, error) 
 		if c.Author != nil && c.Author.Login != "" {
 			out = append(out, guess("nick", c.Author.Login, c.URL))
 		}
+	}
+	if body.Incomplete && len(out) == 0 {
+		return nil, errors.New("пошук не завершено")
 	}
 	return onePerValue(out), nil
 }

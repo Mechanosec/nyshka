@@ -58,13 +58,16 @@ func investigate(ctx context.Context, env *Env, seed Seed) Report {
 }
 
 // goDeeper checks the seeds in parallel under one common limit of requests.
-func goDeeper(ctx context.Context, env *Env, seeds []Seed) []Report {
+func goDeeper(ctx context.Context, env *Env, leads []Lead) []Report {
 	shared := *env
 	shared.slots = make(chan struct{}, maxParallel)
-	out := make([]Report, len(seeds))
+	out := make([]Report, len(leads))
 	var wg sync.WaitGroup
-	for i, s := range seeds {
-		wg.Go(func() { out[i] = investigate(ctx, &shared, s) })
+	for i, l := range leads {
+		wg.Go(func() {
+			out[i] = investigate(ctx, &shared, l.Seed)
+			out[i].From = &l.From
+		})
 	}
 	wg.Wait()
 	return out
@@ -85,6 +88,12 @@ func parseArgs(fs *flag.FlagSet, args []string) (rest []string, err error) {
 }
 
 func run(args []string, env *Env, stdout, stderr io.Writer) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	return runCtx(ctx, args, env, stdout, stderr)
+}
+
+func runCtx(ctx context.Context, args []string, env *Env, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("nyshka", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
@@ -118,18 +127,20 @@ func run(args []string, env *Env, stdout, stderr io.Writer) int {
 		}
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
 	sources := sourcesFor(seed)
 	fmt.Fprintf(stderr, "Перевіряю %s (%s), джерел: %d…\n", seed.Value, kindNames[seed.Kind], len(sources))
 	report := investigate(ctx, env, seed)
-	if *deep {
+	if *deep && ctx.Err() == nil {
 		next := pickDeep(NextSeeds(seed, report.Findings))
 		fmt.Fprintf(stderr, "Перевіряю знайдені зачіпки: %d…\n", len(next))
 		report.Deeper = goDeeper(ctx, env, next)
 	}
 
 	code := 0
+	if ctx.Err() != nil {
+		fmt.Fprintln(stderr, "Перервано: результат неповний.")
+		code = 1
+	}
 	if report.AllFailed(sources) {
 		fmt.Fprintln(stderr, "Жодне мережеве джерело не відповіло.")
 		code = 1

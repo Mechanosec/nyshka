@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"net/http"
 	"slices"
 	"strings"
@@ -43,7 +45,8 @@ func TestHackerTarget(t *testing.T) {
 
 const urlscanBody = `{"results":[
 {"task":{"uuid":"u1","time":"2026-12-14T16:59:31.042Z"},"page":{"domain":"a.example.com","ip":"8.8.8.8","title":"Sub"}},
-{"task":{"uuid":"u2","time":"2026-12-13T16:59:31.042Z"},"page":{"domain":"example.com","ip":"8.8.8.8","title":"Example","server":"nginx"}},
+{"task":{"uuid":"u0","time":"2026-12-13T17:59:31.042Z"},"page":{"domain":"example.com","ip":"8.8.8.8","title":"Bad gateway","status":"502"}},
+{"task":{"uuid":"u2","time":"2026-12-13T16:59:31.042Z"},"page":{"domain":"example.com","ip":"8.8.8.8","title":"Example","server":"nginx","status":200}},
 {"task":{"uuid":"u3","time":"2026-12-12T16:59:31.042Z"},"page":{"domain":"other.org","ip":"9.9.9.9","title":"Other"}}]}`
 
 func TestURLScanDomain(t *testing.T) {
@@ -52,7 +55,7 @@ func TestURLScanDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantList(t, got, "subdomain=a.example.com", "seen_ip=8.8.8.8 (2026-12-14)", "page_title=Example", "server=nginx")
+	wantList(t, got, "subdomain=a.example.com", "seen_ip=8.8.8.8 (a.example.com, 2026-12-14)", "seen_ip=8.8.8.8 (example.com, 2026-12-13)", "page_title=Example (2026-12-13)", "server=nginx (2026-12-13)")
 	if f[0].Evidence[0].URL != "https://urlscan.io/result/u1/" {
 		t.Error(f[0])
 	}
@@ -134,7 +137,7 @@ func TestDeepGoesOneStep(t *testing.T) {
 	}
 	clear(requests)
 	_, text, _ := runCLI(env, "bob", "--deep")
-	if !strings.Contains(text, "bobby (нік)") || strings.Contains(text, "thirdnick (нік)") || !strings.Contains(text, "nyshka --type nick thirdnick") {
+	if !strings.Contains(text, "Знайдено як: Нік, гіпотеза [DEV]") || !strings.Contains(text, "bobby (нік)") || strings.Contains(text, "thirdnick (нік)") || !strings.Contains(text, "nyshka --type nick thirdnick") {
 		t.Error(text)
 	}
 	for u, n := range requests {
@@ -143,19 +146,20 @@ func TestDeepGoesOneStep(t *testing.T) {
 		}
 	}
 	_, js, _ := runCLI(env, "bob", "--deep", "--json")
-	if !strings.Contains(js, `"deeper": [`) || !strings.Contains(js, `"value": "bobby"`) {
+	if !strings.Contains(js, `"deeper": [`) || !strings.Contains(js, `"value": "bobby"`) || !strings.Contains(js, `"from": {`) {
 		t.Error("no nested report in JSON")
 	}
 }
 
 func TestPickDeepMixesKinds(t *testing.T) {
-	var in []Seed
+	var in []Lead
+	nick, mail := Lead{Seed: Seed{KindNick, "bob"}}, Lead{Seed: Seed{KindEmail, "a@b.dev"}}
 	for _, ip := range []string{"1.1.1.1", "1.1.1.2", "1.1.1.3", "1.1.1.4", "1.1.1.5", "1.1.1.6"} {
-		in = append(in, Seed{KindIP, ip})
+		in = append(in, Lead{Seed: Seed{KindIP, ip}})
 	}
-	in = append(in, Seed{KindNick, "bob"}, Seed{KindEmail, "a@b.dev"})
+	in = append(in, nick, mail)
 	got := pickDeep(in)
-	if len(got) != 5 || !slices.Contains(got, Seed{KindNick, "bob"}) || !slices.Contains(got, Seed{KindEmail, "a@b.dev"}) {
+	if len(got) != 5 || !slices.ContainsFunc(got, func(l Lead) bool { return l.Seed == nick.Seed }) || !slices.ContainsFunc(got, func(l Lead) bool { return l.Seed == mail.Seed }) {
 		t.Errorf("%v", got)
 	}
 }
@@ -170,5 +174,58 @@ func TestManualLinks(t *testing.T) {
 		if !slices.ContainsFunc(links, func(l Link) bool { return strings.Contains(l.URL, want) }) {
 			t.Errorf("%v: no %s in %v", seed, want, links)
 		}
+	}
+}
+
+func TestGitHubIncompleteSearchIsFailure(t *testing.T) {
+	env := &Env{Client: fakeClient(func(*http.Request) (*http.Response, error) {
+		return reply(200, `{"incomplete_results":true,"items":[]}`), nil
+	})}
+	if _, _, err := runSource(t, EmailSources(), "GitHub, коміти", env, mailSeed); err == nil {
+		t.Error("an unfinished search looks like an empty one")
+	}
+}
+
+func TestRoleMailboxIsNotANick(t *testing.T) {
+	got, _, _ := runSource(t, EmailSources(), "Розбір email", &Env{}, Seed{KindEmail, "info@example.com"})
+	wantList(t, got, "mail_domain=example.com")
+}
+
+func TestQuotaIsNotRetried(t *testing.T) {
+	n := 0
+	env := &Env{Client: fakeClient(func(*http.Request) (*http.Response, error) {
+		n++
+		return reply(429, "API count exceeded - Increase Quota with Membership"), nil
+	})}
+	_, _, err := runSource(t, DomainSources("example.com"), "HackerTarget", env, Seed{KindDomain, "example.com"})
+	if n != 1 || err == nil || !strings.Contains(err.Error(), "ліміт") {
+		t.Errorf("%d requests, %v", n, err)
+	}
+}
+
+func TestRIPEstatError(t *testing.T) {
+	env := &Env{Client: fakeClient(func(*http.Request) (*http.Response, error) { return reply(200, `{"status":"error","data":{}}`), nil })}
+	if _, _, err := runSource(t, IPSources(), "RIPEstat", env, ipSeed); err == nil {
+		t.Error("error shown as an empty answer")
+	}
+}
+
+func TestInterruptSkipsDeep(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var out, errOut bytes.Buffer
+	code := runCtx(ctx, []string{"bob@corp.com", "--deep"}, offline(fakeDNS{}), &out, &errOut)
+	if code != 1 || strings.Contains(out.String(), "Знайдено як") || !strings.Contains(errOut.String(), "Перервано") {
+		t.Errorf("code %d\n%s%s", code, errOut.String(), out.String())
+	}
+}
+
+func TestHTMLShowsLeadOrigin(t *testing.T) {
+	r := testReport()
+	d := testReport()
+	d.From = &Finding{Type: "nick", Value: "bob", Level: Hypothesis, Evidence: []Evidence{{Source: "DEV"}}}
+	r.Deeper = []Report{d}
+	if out := render(t, RenderHTML, r); !strings.Contains(out, "Знайдено як: Нік, гіпотеза [DEV]") {
+		t.Error(out)
 	}
 }

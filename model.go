@@ -56,6 +56,7 @@ type Report struct {
 	Next        []string       `json:"next"`
 	SearchLinks []Link         `json:"search_links"`
 	Deeper      []Report       `json:"deeper,omitempty"` // filled by --deep
+	From        *Finding       `json:"from,omitempty"`   // the finding that led to a nested report
 }
 
 // Merge joins findings with the same type and value. A fact outranks a hypothesis.
@@ -85,12 +86,22 @@ func Merge(in []Finding) []Finding {
 
 // freeMail domains say nothing about the owner of an address.
 var freeMail = strings.Fields(`gmail.com googlemail.com outlook.com hotmail.com live.com msn.com yahoo.com icloud.com me.com
-	proton.me protonmail.com aol.com gmx.com gmx.net mail.com zoho.com tutanota.com ukr.net i.ua meta.ua bigmir.net email.ua online.ua`)
+	proton.me protonmail.com aol.com gmx.com gmx.net mail.com zoho.com tutanota.com ukr.net i.ua meta.ua bigmir.net email.ua online.ua
+	yahoo.co.uk ymail.com pm.me fastmail.com hey.com mail.ru bk.ru list.ru inbox.ru yandex.ru yandex.com ya.ru rambler.ru
+	web.de t-online.de orange.fr free.fr wp.pl o2.pl onet.pl interia.pl seznam.cz qq.com 163.com`)
+
+// Lead is a seed found during a check, with the finding it came from.
+type Lead struct {
+	Seed Seed
+	From Finding
+}
 
 // NextSeeds lists what the findings allow to check next.
-func NextSeeds(seed Seed, findings []Finding) []Seed {
+func NextSeeds(seed Seed, findings []Finding) []Lead {
 	kinds := map[string]Kind{"ip": KindIP, "host": KindDomain, "mail_domain": KindDomain, "nick": KindNick, "email": KindEmail}
-	var out []Seed
+	var out []Lead
+	key := func(s Seed) Seed { return Seed{s.Kind, strings.ToLower(s.Value)} }
+	seen := map[Seed]bool{key(seed): true}
 	for _, f := range findings {
 		kind, value := kinds[f.Type], f.Value
 		if f.Type == "link" { // a bare site address is likely personal, a deep page is not
@@ -102,11 +113,11 @@ func NextSeeds(seed Seed, findings []Finding) []Seed {
 			continue
 		}
 		s, err := ParseSeed(value, kind)
-		same := func(x Seed) bool { return x.Kind == s.Kind && strings.EqualFold(x.Value, s.Value) }
-		if err != nil || same(seed) || slices.ContainsFunc(out, same) || kind == KindDomain && slices.Contains(freeMail, s.Value) {
+		if err != nil || seen[key(s)] || kind == KindDomain && slices.Contains(freeMail, s.Value) {
 			continue
 		}
-		out = append(out, s)
+		seen[key(s)] = true
+		out = append(out, Lead{s, f})
 	}
 	return out
 }
@@ -114,13 +125,13 @@ func NextSeeds(seed Seed, findings []Finding) []Seed {
 const maxNext = 5
 
 // pickDeep takes up to maxNext seeds, one of each kind in turn, so that six IPs do not push out an email.
-func pickDeep(in []Seed) []Seed {
-	var out []Seed
+func pickDeep(in []Lead) []Lead {
+	var out []Lead
 	for round := 0; len(out) < min(maxNext, len(in)); round++ {
 		for _, kind := range []Kind{KindEmail, KindNick, KindPhone, KindDomain, KindIP} {
 			n := 0
 			for _, s := range in {
-				if s.Kind != kind {
+				if s.Seed.Kind != kind {
 					continue
 				}
 				if n == round && len(out) < maxNext {
@@ -136,7 +147,8 @@ func pickDeep(in []Seed) []Seed {
 // NextSteps turns the next seeds into ready-to-paste commands.
 func NextSteps(seed Seed, findings []Finding) []string {
 	out := []string{}
-	for _, s := range NextSeeds(seed, findings) {
+	for _, lead := range NextSeeds(seed, findings) {
+		s := lead.Seed
 		cmd := "nyshka "
 		if s.Kind == KindNick {
 			cmd += "--type nick "

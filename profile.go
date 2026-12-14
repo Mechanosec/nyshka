@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Detail says where a profile response keeps one more piece of data.
@@ -22,15 +24,60 @@ type Detail struct {
 	Skip   string // regexp of stock phrases to ignore
 }
 
-const maxText = 300
+const (
+	maxText    = 300
+	maxRaw     = 64 << 10 // bytes of one field; real biographies are far shorter
+	maxDetails = 100      // per profile; more is spam, not a biography
+)
 
 var (
-	breakRe   = regexp.MustCompile(`(?i)<br\s*/?>|</p>|</li>|</div>`)
-	tagRe     = regexp.MustCompile(`<[^>]*>`)
+	blockRe   = regexp.MustCompile(`(?i)</?(?:p|br|div|li|ul|ol|h[1-6]|tr|td|blockquote)(?:\s[^>]*)?/?>`)
+	tagRe     = regexp.MustCompile(`(?i)</?[a-z][a-z0-9]*(?:\s[^>]*)?/?>`)
+	anchorRe  = regexp.MustCompile(`(?is)<a\s([^>]*)>.*?</a>`)
+	hrefRe    = regexp.MustCompile(`(?i)\bhref="([^"]*)"`)
 	emailRe   = regexp.MustCompile(`(?i)[a-z0-9_][a-z0-9._%+-]*@(?:[a-z0-9-]+\.)+[a-z]{2,24}`)
+	gluedRe   = regexp.MustCompile(`([a-z])\.[A-Z][a-z]+$`) // "bob.dev.Thanks": a lost space after a sentence
+	urlRe     = regexp.MustCompile(`(?i)https?://\S+`)
 	linkRe    = regexp.MustCompile(`(?i)https?://[^\s<>"']+|\b(?:[a-z0-9-]+\.)+[a-z]{2,24}/[^\s<>"']*`)
 	dateForms = []string{time.RFC3339, "2006-01-02", "Jan 2, 2006"}
 )
+
+// hrefs returns link targets. The visible text of a link may be shortened, and mentions are other people.
+func hrefs(s string) (out []string) {
+	for _, a := range anchorRe.FindAllStringSubmatch(s, -1) {
+		if m := hrefRe.FindStringSubmatch(a[1]); m != nil && !strings.Contains(a[1], "mention") {
+			out = append(out, html.UnescapeString(m[1]))
+		}
+	}
+	return out
+}
+
+func findEmails(text string) (out []string) {
+	text = urlRe.ReplaceAllString(text, " ") // "https://user:pass@host" is not an email
+	for _, at := range emailRe.FindAllStringIndex(text, -1) {
+		// "@user@server" is a Fediverse handle, and "jöhn@" must not become "hn@".
+		before, _ := utf8.DecodeLastRuneInString(text[:at[0]])
+		if at[0] > 0 && (before == '@' || unicode.IsLetter(before)) {
+			continue
+		}
+		e := gluedRe.ReplaceAllString(text[at[0]:at[1]], "$1")
+		if realEmail(e) {
+			out = append(out, strings.ToLower(e))
+		}
+	}
+	return out
+}
+
+func findLinks(text string) (out []string) {
+	for _, l := range linkRe.FindAllString(emailRe.ReplaceAllString(text, " "), -1) {
+		l = strings.TrimRight(l, ")")
+		if strings.HasSuffix(l, "..") || strings.Contains(l, "…") { // cut off: the real address is unknown
+			continue
+		}
+		out = append(out, strings.TrimRight(l, ".,;:!?)"))
+	}
+	return out
+}
 
 // extract reads everything a found profile tells about its owner.
 // All of it stays a hypothesis: the same nick may belong to someone else.
@@ -44,7 +91,7 @@ func (s Site) extract(body []byte, nick string) []Finding {
 	}
 	var out []Finding
 	add := func(typ, value string) {
-		if value != "" {
+		if value != "" && len(out) < maxDetails {
 			out = append(out, guess(typ, value, profile))
 		}
 	}
@@ -57,40 +104,54 @@ func (s Site) extract(body []byte, nick string) []Finding {
 				values = append(values, string(m[1]))
 			}
 		}
-		for _, v := range values {
-			v = plainText(strings.TrimPrefix(v, d.Trim))
-			if v == "" || d.Skip != "" && regexp.MustCompile(d.Skip).MatchString(v) {
+		for _, raw := range values {
+			if len(raw) > maxRaw {
+				raw = strings.ToValidUTF8(raw[:maxRaw], "")
+			}
+			raw = strings.TrimPrefix(raw, d.Trim)
+			v := plainText(raw)
+			if d.Skip != "" && regexp.MustCompile(d.Skip).MatchString(v) {
 				continue
 			}
-			v = d.Prefix + v
-			switch d.Type {
-			case "joined", "last_seen":
-				add(d.Type, day(v))
-			case "link":
-				for _, part := range strings.Fields(v) {
-					add("link", asLink(part))
+			rest := plainText(anchorRe.ReplaceAllString(raw, " "))
+			switch {
+			case d.Type == "link":
+				for _, l := range hrefs(raw) {
+					add("link", asLink(l))
 				}
-			case "email":
+				for _, part := range strings.Fields(rest) {
+					part = d.Prefix + part
+					switch {
+					case strings.Contains(part, "://"), strings.Contains(part, "/") && !strings.Contains(strings.Split(part, "/")[0], "@"):
+						add("link", asLink(part))
+					default: // a bare word with a dot is as likely "node.js" as a site
+						for _, e := range findEmails(part) {
+							add("email", e)
+						}
+					}
+				}
+			case v == "":
+			case d.Type == "joined" || d.Type == "last_seen":
+				add(d.Type, day(v))
+			case d.Type == "email":
 				if realEmail(v) {
 					add("email", strings.ToLower(v))
 				}
-			case "name":
+			case d.Type == "name":
 				if !strings.EqualFold(v, nick) {
 					add("name", v)
 				}
-			case "bio":
+			case d.Type == "bio":
 				short := []rune(v)
 				if len(short) > maxText {
 					short = append(short[:maxText], '…')
 				}
 				add("bio", string(short))
-				for _, e := range emailRe.FindAllString(v, -1) {
-					if realEmail(e) {
-						add("email", strings.ToLower(e))
-					}
+				for _, e := range findEmails(rest) {
+					add("email", e)
 				}
-				for _, l := range linkRe.FindAllString(emailRe.ReplaceAllString(v, " "), -1) {
-					add("link", asLink(strings.TrimRight(l, ".,;:!?)")))
+				for _, l := range append(hrefs(raw), findLinks(rest)...) {
+					add("link", asLink(l))
 				}
 			default:
 				add(d.Type, v)
@@ -130,7 +191,7 @@ func walk(v any, path []string) []string {
 }
 
 func plainText(s string) string {
-	s = tagRe.ReplaceAllString(breakRe.ReplaceAllString(s, " "), "")
+	s = tagRe.ReplaceAllString(blockRe.ReplaceAllString(s, " "), "")
 	return strings.Join(strings.Fields(html.UnescapeString(s)), " ")
 }
 
@@ -153,7 +214,7 @@ func day(s string) string {
 // realEmail drops addresses that services generate to hide the real one.
 func realEmail(s string) bool {
 	_, err := parseEmail(s)
-	return err == nil && !strings.Contains(strings.ToLower(s), "noreply")
+	return err == nil && !strings.HasPrefix(strings.ToLower(s), "git@") && !strings.Contains(strings.ToLower(s), "noreply")
 }
 
 func asLink(s string) string {
@@ -161,7 +222,7 @@ func asLink(s string) string {
 		s = "https://" + s
 	}
 	u, err := url.Parse(s)
-	if err != nil || u.Scheme != "http" && u.Scheme != "https" || !domainRe.MatchString(strings.ToLower(u.Hostname())) {
+	if err != nil || u.User != nil || u.Scheme != "http" && u.Scheme != "https" || !domainRe.MatchString(strings.ToLower(u.Hostname())) {
 		return ""
 	}
 	return u.String()
@@ -202,8 +263,34 @@ var profileRes = func() (out []*regexp.Regexp) {
 	return out
 }()
 
+var (
+	servicePages = strings.Fields(`about account ads api apps blog business careers categories channel contact developers discover download
+		events explore features feed following groups hashtag help home i info intent jobs join legal login logout marketplace me messages
+		music new news notifications oauth organizations p pages popular pricing privacy profile projects reel reels register search security
+		settings share share-offsite shorts signin signup sponsors status store stories support team terms topics trending upload user users
+		video videos watch`)
+	harmlessParams = strings.Fields("id s t si lang hl ref igsh igshid mibextid fbclid tab")
+)
+
 // nickFromURL returns the nick if the link is a profile on a known site.
 func nickFromURL(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return ""
+	}
+	for key := range u.Query() { // "share?url=" and "user?u=" are not profiles
+		if !slices.Contains(harmlessParams, key) && !strings.HasPrefix(key, "utm_") {
+			return ""
+		}
+	}
+	n := profileNick(link)
+	if slices.Contains(servicePages, strings.ToLower(n)) || strings.HasSuffix(n, ".php") || strings.Trim(n, "0123456789") == "" {
+		return ""
+	}
+	return n
+}
+
+func profileNick(link string) string {
 	c := canonical(link)
 	for _, re := range profileRes {
 		if m := re.FindStringSubmatch(c); m != nil {
@@ -219,8 +306,8 @@ func nickFromURL(link string) string {
 	return ""
 }
 
-// CrossLinks finds accounts that point at each other. The link itself is a fact,
-// and the strongest sign that both accounts have one owner.
+// CrossLinks finds accounts that point at other found accounts. The link itself is a fact;
+// anyone can link to a stranger, so only a mutual link suggests one owner.
 func CrossLinks(findings []Finding) []Finding {
 	accounts := map[string]string{} // canonical URL -> site
 	for _, f := range findings {
@@ -253,9 +340,9 @@ func CrossLinks(findings []Finding) []Finding {
 		if mutual && slices.Index(order, back) < i {
 			continue
 		}
-		f := Finding{"cross_link", p.from + " → " + p.to, Fact, []Evidence{links[p]}}
+		f := Finding{"refers_to", p.from + " → " + p.to, Fact, []Evidence{links[p]}}
 		if mutual {
-			f.Value = p.from + " ↔ " + p.to
+			f.Type, f.Value = "cross_link", p.from+" ↔ "+p.to
 			f.Evidence = append(f.Evidence, e)
 		}
 		out = append(out, f)

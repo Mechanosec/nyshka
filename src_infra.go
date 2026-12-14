@@ -11,7 +11,8 @@ import (
 
 // certSpotter is a second source of certificates: crt.sh is often down.
 func certSpotter(ctx context.Context, env *Env, domain string) ([]Finding, error) {
-	r, err := env.Client.Get(ctx, "https://api.certspotter.com/v1/issuances?domain="+domain+"&include_subdomains=true&expand=dns_names", nil)
+	link := "https://api.certspotter.com/v1/issuances?domain=" + domain + "&include_subdomains=true&expand=dns_names"
+	r, err := env.Client.Get(ctx, link, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +34,6 @@ func certSpotter(ctx context.Context, env *Env, domain string) ([]Finding, error
 			}
 		}
 	}
-	link := "https://sslmate.com/certspotter/"
 	var out []Finding
 	for _, h := range sortedUnique(subs) {
 		out = append(out, fact("subdomain", h, link))
@@ -56,15 +56,15 @@ func hackerTarget(ctx context.Context, env *Env, domain string) ([]Finding, erro
 	if err != nil {
 		return nil, err
 	}
+	text := strings.TrimSpace(string(r.Body))
+	if strings.Contains(text, "API count exceeded") {
+		return nil, errors.New("вичерпано денний ліміт")
+	}
 	if err := r.Err(); err != nil {
 		return nil, err
 	}
-	text := strings.TrimSpace(string(r.Body))
 	if text == "" || strings.HasPrefix(text, "error invalid host") || strings.HasPrefix(text, "No DNS A records") {
 		return nil, nil
-	}
-	if strings.Contains(text, "API count exceeded") {
-		return nil, errors.New("вичерпано денний ліміт")
 	}
 	var out []Finding
 	valid := false
@@ -83,7 +83,10 @@ func hackerTarget(ctx context.Context, env *Env, domain string) ([]Finding, erro
 
 type scan struct {
 	Task struct{ UUID, Time string }
-	Page struct{ Domain, IP, Title, Server string }
+	Page struct {
+		Domain, IP, Title, Server string
+		Status                    any // string or number
+	}
 }
 
 func (s scan) link() string { return "https://urlscan.io/result/" + s.Task.UUID + "/" }
@@ -117,15 +120,15 @@ func urlscanDomain(ctx context.Context, env *Env, domain string) ([]Finding, err
 		if sub && first(h) {
 			out = append(out, fact("subdomain", h, s.link()))
 		}
-		if s.Page.IP != "" && first(s.Page.IP) {
-			out = append(out, fact("seen_ip", s.Page.IP+" ("+s.day()+")", s.link()))
+		if s.Page.IP != "" && first(s.Page.IP+" "+h) {
+			out = append(out, fact("seen_ip", s.Page.IP+" ("+h+", "+s.day()+")", s.link()))
 		}
-		if h == domain && first("page") {
+		if status := fmt.Sprint(s.Page.Status); h == domain && (status == "200" || status == "<nil>") && first("page") {
 			if s.Page.Title != "" {
-				page = append(page, fact("page_title", s.Page.Title, s.link()))
+				page = append(page, fact("page_title", s.Page.Title+" ("+s.day()+")", s.link()))
 			}
 			if s.Page.Server != "" {
-				page = append(page, fact("server", s.Page.Server, s.link()))
+				page = append(page, fact("server", s.Page.Server+" ("+s.day()+")", s.link()))
 			}
 		}
 	}
@@ -152,7 +155,8 @@ func ripeStat(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		return nil, err
 	}
 	var body struct {
-		Data struct {
+		Status string
+		Data   struct {
 			Announced bool
 			Resource  string
 			ASNs      []struct {
@@ -161,8 +165,14 @@ func ripeStat(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 			}
 		}
 	}
-	if err := decode(r, &body); err != nil || !body.Data.Announced {
+	if err := decode(r, &body); err != nil {
 		return nil, err
+	}
+	if body.Status == "error" {
+		return nil, errors.New("джерело повернуло помилку")
+	}
+	if !body.Data.Announced {
+		return nil, nil
 	}
 	link := "https://stat.ripe.net/" + seed.Value
 	var out []Finding

@@ -1,7 +1,7 @@
 {{define "table"}}<div class="wrap"><table>
 <thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
 <tbody>{{range .}}{{$link := pageLink .}}
-<tr><td class="type">{{label .Type}}</td><td class="value">{{clean .Value}}{{if $link}}<br><a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (not $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
+<tr><td class="type">{{label .Type}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
 </tbody></table></div>{{end}}{{define "blocks"}}{{if .Facts}}<section><h2 class="fact">Факти</h2>
 <p class="muted">Джерело прямо повернуло ці дані.</p>
 {{template "table" .Facts}}</section>{{end}}
@@ -73,7 +73,7 @@ code { overflow-wrap: anywhere; }
 <div id="tools" hidden><label for="search">Пошук у звіті</label><input id="search" type="search" autocomplete="off"><span id="count" class="muted" role="status"></span></div>
 {{template "blocks" .}}
 {{range .Deeper}}<div class="deeper"><h2 class="seed">{{clean .R.Seed.Value}}</h2>
-<p class="muted">Знайдена зачіпка, тип: {{kind .R.Seed.Kind}}. Зв'язок із початковою може бути випадковим.</p>
+<p class="muted">Тип: {{kind .R.Seed.Kind}}. {{if .R.From}}{{origin .R.From}}{{end}}</p>
 {{template "blocks" .}}</div>
 {{end}}<script>{{.Script}}</script>
 </body>

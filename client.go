@@ -54,16 +54,18 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// Get retries once after a network error, 429 or 5xx, if the deadline allows it.
+// Get retries once after a network error, 5xx or a 429 that says when to come back,
+// if the deadline allows it. A 429 without Retry-After is usually a spent daily quota.
 func (c *Client) Get(ctx context.Context, url string, headers map[string]string) (Response, error) {
 	// Some servers accept a connection and then hang, so leave time for a second try.
 	first, cancel := ctx, context.CancelFunc(func() {})
-	if deadline, ok := ctx.Deadline(); ok {
+	// Sources with a longer timeout are known to be slow: do not cut them short.
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= defaultTimeout {
 		first, cancel = context.WithTimeout(ctx, time.Until(deadline)*6/10)
 	}
 	resp, wait, err := c.once(first, url, headers)
 	cancel()
-	if err == nil && resp.Status != http.StatusTooManyRequests && resp.Status < 500 || errors.Is(err, errTooBig) {
+	if err == nil && (resp.Status != http.StatusTooManyRequests || wait == c.Backoff) && resp.Status < 500 || errors.Is(err, errTooBig) {
 		return resp, err
 	}
 	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= wait {
