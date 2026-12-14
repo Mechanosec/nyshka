@@ -120,3 +120,18 @@ func TestDetailsAreValid(t *testing.T) {
 		t.Errorf("only %d details", n)
 	}
 }
+
+// Lowercasing "Ⱥ" makes the string longer, so positions in both versions differ.
+func TestNickFromURLWithGrowingLetters(t *testing.T) {
+	if got := nickFromURL("https://x.com/Bob?x=ȺȺȺȺBob"); got != "Bob" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestPanicInSourceIsIsolated(t *testing.T) {
+	bad := Source{Name: "bad", Run: func(context.Context, *Env, Seed) ([]Finding, error) { panic("boom") }}
+	r := RunAll(context.Background(), &Env{}, Seed{}, []Source{bad, fixed("good", []Finding{{Type: "ip", Value: "8.8.8.8"}}, nil)})
+	if r.Sources[0].Status != Failed || r.Sources[0].Reason != "внутрішня помилка: boom" || len(r.Findings) != 1 {
+		t.Errorf("%+v", r)
+	}
+}

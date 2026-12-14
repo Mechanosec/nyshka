@@ -62,3 +62,40 @@ func SearchSource() Source {
 		return out, nil
 	}}
 }
+
+// ManualLinks opens pages that nyshka does not check itself: they need a login or block bots.
+func ManualLinks(seed Seed) []Link {
+	v := url.QueryEscape(seed.Value)
+	google := "https://www.google.com/search?q="
+	switch seed.Kind {
+	case KindNick:
+		return []Link{
+			{"Instagram", "https://www.instagram.com/" + v + "/"}, {"X", "https://x.com/" + v}, {"Facebook", "https://www.facebook.com/" + v},
+			{"TikTok", "https://www.tiktok.com/@" + v}, {"Reddit", "https://www.reddit.com/user/" + v}, {"LinkedIn", "https://www.linkedin.com/in/" + v},
+			{"Twitch", "https://www.twitch.tv/" + v}, {"Steam", "https://steamcommunity.com/id/" + v}, {"Pinterest", "https://www.pinterest.com/" + v + "/"},
+		}
+	case KindDomain:
+		return []Link{
+			{"Документи", google + url.QueryEscape("site:"+seed.Value+" (filetype:pdf OR filetype:docx OR filetype:xlsx)")},
+			{"Згадки на сайтах", google + url.QueryEscape(`"`+seed.Value+`" -site:`+seed.Value)},
+			{"Код на GitHub", "https://github.com/search?type=code&q=" + url.QueryEscape(`"`+seed.Value+`"`)},
+			{"Архів", "https://web.archive.org/web/*/" + seed.Value}, {"VirusTotal", "https://www.virustotal.com/gui/domain/" + v},
+			{"Shodan", "https://www.shodan.io/search?query=" + url.QueryEscape("hostname:"+seed.Value)},
+		}
+	case KindIP:
+		return []Link{
+			{"Shodan", "https://www.shodan.io/host/" + seed.Value}, {"Censys", "https://search.censys.io/hosts/" + seed.Value},
+			{"VirusTotal", "https://www.virustotal.com/gui/ip-address/" + seed.Value}, {"AbuseIPDB", "https://www.abuseipdb.com/check/" + seed.Value},
+			{"GreyNoise", "https://viz.greynoise.io/ip/" + seed.Value},
+		}
+	case KindEmail:
+		return []Link{
+			{"Код на GitHub", "https://github.com/search?type=code&q=" + url.QueryEscape(`"`+seed.Value+`"`)},
+			{"Документи", google + url.QueryEscape(`"`+seed.Value+`" (filetype:pdf OR filetype:docx OR filetype:xlsx)`)},
+		}
+	case KindPhone:
+		digits := strings.TrimPrefix(seed.Value, "+")
+		return []Link{{"Telegram", "https://t.me/+" + digits}, {"WhatsApp", "https://wa.me/" + digits}}
+	}
+	return nil
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -54,6 +55,7 @@ type Report struct {
 	Sources     []SourceResult `json:"sources"`
 	Next        []string       `json:"next"`
 	SearchLinks []Link         `json:"search_links"`
+	Deeper      []Report       `json:"deeper,omitempty"` // filled by --deep
 }
 
 // Merge joins findings with the same type and value. A fact outranks a hypothesis.
@@ -81,30 +83,66 @@ func Merge(in []Finding) []Finding {
 	return out
 }
 
+// freeMail domains say nothing about the owner of an address.
+var freeMail = strings.Fields(`gmail.com googlemail.com outlook.com hotmail.com live.com msn.com yahoo.com icloud.com me.com
+	proton.me protonmail.com aol.com gmx.com gmx.net mail.com zoho.com tutanota.com ukr.net i.ua meta.ua bigmir.net email.ua online.ua`)
+
+// NextSeeds lists what the findings allow to check next.
+func NextSeeds(seed Seed, findings []Finding) []Seed {
+	kinds := map[string]Kind{"ip": KindIP, "host": KindDomain, "mail_domain": KindDomain, "nick": KindNick, "email": KindEmail}
+	var out []Seed
+	for _, f := range findings {
+		kind, value := kinds[f.Type], f.Value
+		if f.Type == "link" { // a bare site address is likely personal, a deep page is not
+			if u, err := url.Parse(value); err == nil && strings.Trim(u.Path, "/") == "" && u.RawQuery == "" && nickFromURL(value) == "" {
+				kind, value = KindDomain, strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+			}
+		}
+		if kind == "" {
+			continue
+		}
+		s, err := ParseSeed(value, kind)
+		same := func(x Seed) bool { return x.Kind == s.Kind && strings.EqualFold(x.Value, s.Value) }
+		if err != nil || same(seed) || slices.ContainsFunc(out, same) || kind == KindDomain && slices.Contains(freeMail, s.Value) {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
 const maxNext = 5
 
-// NextSteps suggests ready-to-paste commands; nyshka never follows them itself.
+// pickDeep takes up to maxNext seeds, one of each kind in turn, so that six IPs do not push out an email.
+func pickDeep(in []Seed) []Seed {
+	var out []Seed
+	for round := 0; len(out) < min(maxNext, len(in)); round++ {
+		for _, kind := range []Kind{KindEmail, KindNick, KindPhone, KindDomain, KindIP} {
+			n := 0
+			for _, s := range in {
+				if s.Kind != kind {
+					continue
+				}
+				if n == round && len(out) < maxNext {
+					out = append(out, s)
+				}
+				n++
+			}
+		}
+	}
+	return out
+}
+
+// NextSteps turns the next seeds into ready-to-paste commands.
 func NextSteps(seed Seed, findings []Finding) []string {
-	kinds := map[string]Kind{"ip": KindIP, "host": KindDomain, "mail_domain": KindDomain, "nick": KindNick}
 	out := []string{}
-	for _, f := range findings {
-		kind, ok := kinds[f.Type]
-		if !ok {
-			continue
-		}
-		s, err := ParseSeed(f.Value, kind)
-		if err != nil || s == seed {
-			continue
-		}
+	for _, s := range NextSeeds(seed, findings) {
 		cmd := "nyshka "
-		if kind == KindNick {
+		if s.Kind == KindNick {
 			cmd += "--type nick "
 		}
-		cmd += shellQuote(s.Value)
-		if !slices.Contains(out, cmd) {
-			out = append(out, cmd)
-		}
-		if len(out) == maxNext {
+		out = append(out, cmd+shellQuote(s.Value))
+		if len(out) == 2*maxNext {
 			break
 		}
 	}

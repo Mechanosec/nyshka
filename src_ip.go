@@ -21,6 +21,8 @@ func IPSources() []Source {
 			link := "https://internetdb.shodan.io/" + seed.Value
 			return shodan(ctx, env, link, link)
 		}},
+		{Name: "RIPEstat", Run: ripeStat},
+		{Name: "urlscan.io", Run: urlscanIP},
 		{Name: "Shodan", Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 			key := env.Getenv("NYSHKA_SHODAN_KEY")
 			if key == "" {

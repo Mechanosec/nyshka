@@ -88,7 +88,7 @@ func TestJSONStdoutClean(t *testing.T) {
 	if err := dec.Decode(&r); err != nil || dec.More() {
 		t.Fatal(err, out)
 	}
-	if r.Seed.Kind != KindNick || len(r.SearchLinks) != 3 {
+	if r.Seed.Kind != KindNick || len(r.SearchLinks) < 3 {
 		t.Errorf("%+v", r.Seed)
 	}
 }
@@ -99,7 +99,7 @@ func TestSearchLinksFallback(t *testing.T) {
 		env := offline(fakeDNS{})
 		env.Getenv = withKey("NYSHKA_SEARCH_KEY")
 		env.Client = fakeClient(func(*http.Request) (*http.Response, error) { return reply(status, `{}`), nil })
-		if _, out, _ := runCLI(env, "0671234567"); strings.Contains(out, "ПОШУК ВРУЧНУ") != want {
+		if _, out, _ := runCLI(env, "0671234567"); strings.Contains(out, "www.google.com") != want {
 			t.Errorf("HTTP %d:\n%s", status, out)
 		}
 	}

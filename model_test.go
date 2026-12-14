@@ -37,10 +37,10 @@ func TestNextStepsCaps(t *testing.T) {
 	if got := NextSteps(Seed{"domain", "example.com"}, f); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q", got)
 	}
-	for _, ip := range []string{"1.1.1.1", "1.1.1.2", "1.1.1.3", "1.1.1.4", "1.1.1.5"} {
+	for _, ip := range []string{"1.1.1.1", "1.1.1.2", "1.1.1.3", "1.1.1.4", "1.1.1.5", "1.1.1.6", "1.1.1.7", "1.1.1.8", "1.1.1.9"} {
 		f = append(f, Finding{Type: "ip", Value: ip})
 	}
-	if got := NextSteps(Seed{"domain", "example.com"}, f); len(got) != 5 {
+	if got := NextSteps(Seed{"domain", "example.com"}, f); len(got) != 10 {
 		t.Fatalf("got %d steps", len(got))
 	}
 }

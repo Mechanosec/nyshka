@@ -2,7 +2,22 @@
 <thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
 <tbody>{{range .}}{{$link := pageLink .}}
 <tr><td class="type">{{label .Type}}</td><td class="value">{{clean .Value}}{{if $link}}<br><a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (not $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
-</tbody></table></div>{{end -}}
+</tbody></table></div>{{end}}{{define "blocks"}}{{if .Facts}}<section><h2 class="fact">Факти</h2>
+<p class="muted">Джерело прямо повернуло ці дані.</p>
+{{template "table" .Facts}}</section>{{end}}
+{{if .Guesses}}<section><h2 class="guess">Гіпотези</h2>
+<p class="muted">Збіги та припущення, які треба перевірити вручну.</p>
+{{template "table" .Guesses}}</section>{{end}}
+{{if .Failed}}<section><h2 class="fail">Не вдалося перевірити</h2>
+<ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
+{{if .R.SearchLinks}}<section><h2>Пошук вручну</h2>
+<ul>{{range .R.SearchLinks}}<li><a href="{{.URL}}" rel="noreferrer noopener">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
+{{if .R.Next}}<section><h2>Далі</h2>
+<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul></section>{{end}}
+{{if .Skipped}}<section><h2>Пропущено</h2>
+<ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
+{{if .Empty}}<section><h2>Нічого не знайдено</h2>
+<p>{{range $i, $s := .Empty}}{{if $i}}, {{end}}{{$s.Name}}{{end}}</p></section>{{end}}{{end -}}
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -42,6 +57,8 @@ tbody tr:hover { background: var(--bg); }
 td.value { overflow-wrap: anywhere; min-width: 9rem; }
 #tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
 #search { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--muted); border-radius: .5rem; padding: .45rem .7rem; width: min(24rem, 100%); }
+.deeper { margin-top: 2.5rem; border-top: 2px solid var(--line); padding-top: 1.5rem; }
+.seed { font-size: 1.5rem; overflow-wrap: anywhere; }
 code { overflow-wrap: anywhere; }
 </style>
 </head>
@@ -54,22 +71,10 @@ code { overflow-wrap: anywhere; }
 {{if .Failed}}<li class="fail">Не вдалося перевірити: {{len .Failed}}</li>{{end}}
 </ul>
 <div id="tools" hidden><label for="search">Пошук у звіті</label><input id="search" type="search" autocomplete="off"><span id="count" class="muted" role="status"></span></div>
-{{if .Facts}}<section><h2 class="fact">Факти</h2>
-<p class="muted">Джерело прямо повернуло ці дані.</p>
-{{template "table" .Facts}}</section>{{end}}
-{{if .Guesses}}<section><h2 class="guess">Гіпотези</h2>
-<p class="muted">Збіги та припущення, які треба перевірити вручну.</p>
-{{template "table" .Guesses}}</section>{{end}}
-{{if .Failed}}<section><h2 class="fail">Не вдалося перевірити</h2>
-<ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
-{{if .R.SearchLinks}}<section><h2>Пошук вручну</h2>
-<ul>{{range .R.SearchLinks}}<li><a href="{{.URL}}" rel="noreferrer noopener">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
-{{if .R.Next}}<section><h2>Далі</h2>
-<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul></section>{{end}}
-{{if .Skipped}}<section><h2>Пропущено</h2>
-<ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
-{{if .Empty}}<section><h2>Нічого не знайдено</h2>
-<p>{{range $i, $s := .Empty}}{{if $i}}, {{end}}{{$s.Name}}{{end}}</p></section>{{end}}
-<script>{{.Script}}</script>
+{{template "blocks" .}}
+{{range .Deeper}}<div class="deeper"><h2 class="seed">{{clean .R.Seed.Value}}</h2>
+<p class="muted">Знайдена зачіпка, тип: {{kind .R.Seed.Kind}}. Зв'язок із початковою може бути випадковим.</p>
+{{template "blocks" .}}</div>
+{{end}}<script>{{.Script}}</script>
 </body>
 </html>

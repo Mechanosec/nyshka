@@ -10,12 +10,14 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"sync"
 )
 
 const usage = `Використання: nyshka [прапорці] <домен | IP | нік | email | телефон>
 
   --type ТИП   domain, ip, nick, email, phone (якщо тип вгадано неправильно)
   -o ФАЙЛ      зберегти HTML-звіт
+  --deep       перевірити й знайдені зачіпки: один крок, до 5 штук
   --json       вивести JSON
 
 Приклади:
@@ -44,6 +46,30 @@ func sourcesFor(seed Seed) []Source {
 	}
 }
 
+func investigate(ctx context.Context, env *Env, seed Seed) Report {
+	report := RunAll(ctx, env, seed, sourcesFor(seed))
+	for _, s := range report.Sources {
+		if s.Name == searchName && (s.Status == Skipped || s.Status == Failed) {
+			report.SearchLinks = SearchLinks(seed)
+		}
+	}
+	report.SearchLinks = append(report.SearchLinks, ManualLinks(seed)...)
+	return report
+}
+
+// goDeeper checks the seeds in parallel under one common limit of requests.
+func goDeeper(ctx context.Context, env *Env, seeds []Seed) []Report {
+	shared := *env
+	shared.slots = make(chan struct{}, maxParallel)
+	out := make([]Report, len(seeds))
+	var wg sync.WaitGroup
+	for i, s := range seeds {
+		wg.Go(func() { out[i] = investigate(ctx, &shared, s) })
+	}
+	wg.Wait()
+	return out
+}
+
 // parseArgs allows flags after the seed; package flag alone stops at the first argument.
 func parseArgs(fs *flag.FlagSet, args []string) (rest []string, err error) {
 	for {
@@ -65,6 +91,7 @@ func run(args []string, env *Env, stdout, stderr io.Writer) int {
 	kind := fs.String("type", "", "")
 	out := fs.String("o", "", "")
 	asJSON := fs.Bool("json", false, "")
+	deep := fs.Bool("deep", false, "")
 	rest, err := parseArgs(fs, args)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
@@ -95,11 +122,11 @@ func run(args []string, env *Env, stdout, stderr io.Writer) int {
 	defer stop()
 	sources := sourcesFor(seed)
 	fmt.Fprintf(stderr, "Перевіряю %s (%s), джерел: %d…\n", seed.Value, kindNames[seed.Kind], len(sources))
-	report := RunAll(ctx, env, seed, sources)
-	for _, s := range report.Sources {
-		if s.Name == searchName && (s.Status == Skipped || s.Status == Failed) {
-			report.SearchLinks = SearchLinks(seed)
-		}
+	report := investigate(ctx, env, seed)
+	if *deep {
+		next := pickDeep(NextSeeds(seed, report.Findings))
+		fmt.Fprintf(stderr, "Перевіряю знайдені зачіпки: %d…\n", len(next))
+		report.Deeper = goDeeper(ctx, env, next)
 	}
 
 	code := 0

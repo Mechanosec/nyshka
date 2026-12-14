@@ -24,6 +24,8 @@ func EmailSources() []Source {
 		onMailDomain("SPF", func(d string) Source { return txtSource("SPF", "spf", d, "v=spf1") }),
 		onMailDomain("DMARC", func(d string) Source { return txtSource("DMARC", "dmarc", "_dmarc."+d, "v=DMARC1") }),
 		{Name: "Gravatar", Run: gravatar},
+		{Name: "GitHub, коміти", Run: githubCommits},
+		{Name: "OpenPGP", Run: pgpKey},
 		{Name: "Have I Been Pwned", Run: hibp},
 	}
 }
@@ -66,6 +68,60 @@ func gravatar(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		out = append(out, fact("account", a.Label, a.URL))
 	}
 	return out, nil
+}
+
+// githubCommits finds public commits signed with the email. Git does not verify
+// the author field, so the result is a hypothesis.
+func githubCommits(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+	r, err := env.Client.Get(ctx, "https://api.github.com/search/commits?per_page=20&q="+url.QueryEscape("author-email:"+seed.Value), nil)
+	if err != nil {
+		return nil, err
+	}
+	var body struct {
+		Items []struct {
+			URL    string `json:"html_url"`
+			Author *struct{ Login string }
+			Commit struct{ Author struct{ Name, Email string } }
+		}
+	}
+	if err := decode(r, &body); err != nil {
+		return nil, err
+	}
+	var out []Finding
+	for _, c := range body.Items {
+		// The search is loose and may return commits of other people.
+		if !strings.EqualFold(c.Commit.Author.Email, seed.Value) {
+			continue
+		}
+		if n := c.Commit.Author.Name; n != "" {
+			out = append(out, guess("name", n, c.URL))
+		}
+		if c.Author != nil && c.Author.Login != "" {
+			out = append(out, guess("nick", c.Author.Login, c.URL))
+		}
+	}
+	return onePerValue(out), nil
+}
+
+// onePerValue keeps the first link for each value: twenty commits prove no more than one.
+func onePerValue(in []Finding) []Finding {
+	out := Merge(in)
+	for i := range out {
+		out[i].Evidence = out[i].Evidence[:1]
+	}
+	return out
+}
+
+func pgpKey(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+	link := "https://keys.openpgp.org/vks/v1/by-email/" + url.PathEscape(seed.Value)
+	r, err := env.Client.Get(ctx, link, nil)
+	if err != nil || r.Status == 404 {
+		return nil, err
+	}
+	if err := r.Err(); err != nil {
+		return nil, err
+	}
+	return []Finding{fact("pgp_key", "є", link)}, nil
 }
 
 func hibp(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {

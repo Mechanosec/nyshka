@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/netip"
 	"sync"
@@ -27,6 +28,7 @@ type Env struct {
 	Client *Client
 	DNS    Resolver
 	Getenv func(string) string
+	slots  chan struct{} // shared limit of parallel sources; nil means a limit per RunAll
 }
 
 type Source struct {
@@ -45,7 +47,10 @@ var (
 func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
 	report := Report{Seed: seed, StartedAt: time.Now(), Sources: make([]SourceResult, len(sources)), SearchLinks: []Link{}}
 	found := make([][]Finding, len(sources))
-	slots := make(chan struct{}, maxParallel)
+	slots := env.slots
+	if slots == nil {
+		slots = make(chan struct{}, maxParallel)
+	}
 	var wg sync.WaitGroup
 	for i, s := range sources {
 		wg.Go(func() {
@@ -65,6 +70,16 @@ func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
 	return report
 }
 
+// safeRun turns a panic on unexpected data into a failure of that one source.
+func safeRun(ctx context.Context, env *Env, seed Seed, s Source) (f []Finding, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			f, err = nil, fmt.Errorf("внутрішня помилка: %v", p)
+		}
+	}()
+	return s.Run(ctx, env, seed)
+}
+
 func runOne(ctx context.Context, env *Env, seed Seed, s Source) ([]Finding, SourceResult) {
 	timeout := s.Timeout
 	if timeout == 0 {
@@ -72,7 +87,7 @@ func runOne(ctx context.Context, env *Env, seed Seed, s Source) ([]Finding, Sour
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	findings, err := s.Run(ctx, env, seed)
+	findings, err := safeRun(ctx, env, seed, s)
 	now := time.Now()
 	for i := range findings {
 		if len(findings[i].Evidence) == 0 {

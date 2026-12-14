@@ -28,6 +28,8 @@ var labels = map[string]string{
 	"name": "Ім'я", "profile": "Профіль", "location": "Місце", "job_title": "Посада", "account": "Акаунт",
 	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "line_type": "Тип номера",
 	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
+	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
+	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
 	"cross_link": "Зв'язок акаунтів", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "last_seen": "Остання активність",
 }
 
@@ -119,8 +121,19 @@ func RenderText(w io.Writer, r Report) error {
 			fmt.Fprintf(&b, "  %s\n", Clean(n))
 		}
 	}
-	_, err := w.Write(b.Bytes())
-	return err
+	if _, err := w.Write(b.Bytes()); err != nil {
+		return err
+	}
+	for _, d := range r.Deeper {
+		if _, err := fmt.Fprintf(w, "\n%s\n\n", strings.Repeat("─", 60)); err != nil {
+			return err
+		}
+		d.SearchLinks = nil // links for every seed would bury the findings; HTML and JSON have them
+		if err := RenderText(w, d); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func textFindings(b *bytes.Buffer, title string, list []Finding, links bool) {
@@ -226,11 +239,20 @@ var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 }).Parse(reportHTML))
 
 func RenderHTML(w io.Writer, r Report) error {
-	return reportTmpl.Execute(w, map[string]any{
-		"R": r, "Facts": byLevel(r, Fact), "Guesses": byLevel(r, Hypothesis),
+	view := htmlView(r)
+	view["Script"], view["ScriptHash"] = template.JS(reportJS), reportJSHash
+	return reportTmpl.Execute(w, view)
+}
+
+func htmlView(r Report) map[string]any {
+	var deeper []map[string]any
+	for _, d := range r.Deeper {
+		deeper = append(deeper, htmlView(d))
+	}
+	return map[string]any{
+		"R": r, "Deeper": deeper, "Facts": byLevel(r, Fact), "Guesses": byLevel(r, Hypothesis),
 		"Failed": byStatus(r, Failed), "Skipped": byStatus(r, Skipped), "Empty": byStatus(r, Empty),
-		"Script": template.JS(reportJS), "ScriptHash": reportJSHash,
-	})
+	}
 }
 
 // WriteReport saves an owner-only HTML file and refuses to replace an existing one.

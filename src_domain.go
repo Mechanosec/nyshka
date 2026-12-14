@@ -75,6 +75,16 @@ func DomainSources(domain string) []Source {
 		{Name: "Wayback", Timeout: slowTimeout, Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
 			return wayback(ctx, env, domain)
 		}},
+		txtSource("DMARC", "dmarc", "_dmarc."+domain, "v=DMARC1"),
+		{Name: "Cert Spotter", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
+			return certSpotter(ctx, env, domain)
+		}},
+		{Name: "HackerTarget", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
+			return hackerTarget(ctx, env, domain)
+		}},
+		{Name: "urlscan.io", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
+			return urlscanDomain(ctx, env, domain)
+		}},
 	}
 }
 

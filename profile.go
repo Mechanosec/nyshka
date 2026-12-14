@@ -207,9 +207,11 @@ func nickFromURL(link string) string {
 	c := canonical(link)
 	for _, re := range profileRes {
 		if m := re.FindStringSubmatch(c); m != nil {
-			// canonical is lowercase; keep the author's spelling.
-			if i := strings.LastIndex(strings.ToLower(link), m[1]); i >= 0 {
-				return link[i : i+len(m[1])]
+			// canonical is lowercase; keep the author's spelling. Search the original
+			// string: lowercasing may change its length and shift every position.
+			all := regexp.MustCompile("(?i)"+regexp.QuoteMeta(m[1])).FindAllString(link, -1)
+			if len(all) > 0 {
+				return all[len(all)-1]
 			}
 			return m[1]
 		}
