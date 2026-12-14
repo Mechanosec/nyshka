@@ -4,41 +4,30 @@ OSINT-утиліта для термінала. Даєш їй домен, IP, н
 
 ## Встановлення
 
-### Варіант 1: є готовий файл
-
-Потрібен лише один файл із папки `dist/`:
-
-- `nyshka-linux-amd64` - звичайний комп'ютер або VM (Intel, AMD);
-- `nyshka-linux-arm64` - ARM, наприклад Raspberry Pi.
-
-Яка в тебе архітектура, покаже `uname -m`: `x86_64` - це amd64, `aarch64` - це arm64.
-
 ```bash
-install -Dm755 dist/nyshka-linux-amd64 ~/.local/bin/nyshka
+./install.sh
 ```
 
-### Варіант 2: зібрати з коду
+Скрипт ставить `nyshka` у `~/.local/bin`, `sudo` не потрібен. Якщо на машині є Go, він збирає свіжу версію з коду, якщо немає - бере готовий файл. Версія Go вказана в `go.mod`.
 
-Потрібен Go, версія вказана в `go.mod`. Папки `dist/` у git немає, тому після клонування або перевстановлення Linux її треба зібрати:
+### На віртуальну машину
+
+Go там не потрібен. Спершу збери файли тут:
 
 ```bash
 ./build.sh
 ```
 
-Далі команда `install` з варіанта 1.
-
-### На віртуальну машину
-
-Go там не потрібен. Скопіюй файл (`user@vm` заміни на свої дані):
+Скопіюй скрипт і файл (`user@vm` заміни на свої дані; для ARM бери `nyshka-linux-arm64`):
 
 ```bash
-scp dist/nyshka-linux-amd64 user@vm:nyshka
+scp install.sh uninstall.sh dist/nyshka-linux-amd64 user@vm:
 ```
 
 А вже на VM:
 
 ```bash
-install -Dm755 ~/nyshka ~/.local/bin/nyshka
+./install.sh
 ```
 
 ### Перевірка
@@ -57,11 +46,13 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
 
 ### Оновлення й видалення
 
-Оновити: зібрати заново й повторити `install`. Видалити:
+Щоб оновити, запусти `./install.sh` ще раз. Щоб видалити:
 
 ```bash
-rm ~/.local/bin/nyshka
+./uninstall.sh
 ```
+
+Код проєкту та збережені звіти залишаться.
 
 ## Приклади
 
