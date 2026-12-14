@@ -28,7 +28,7 @@ func newUI(t *testing.T, client *Client) *uiTest {
 	u := &uiTest{T: t, s: newServer(env, "8080")}
 	u.h = u.s.handler()
 	w := u.send("GET", "/?token="+u.s.token, nil, nil)
-	if w.Code != 303 || len(w.Result().Cookies()) != 1 {
+	if w.Code != 200 || len(w.Result().Cookies()) != 1 {
 		t.Fatal(w.Code, w.Header())
 	}
 	u.cookie = w.Result().Cookies()[0]
@@ -36,7 +36,7 @@ func newUI(t *testing.T, client *Client) *uiTest {
 }
 
 func (u *uiTest) send(method, path string, form url.Values, change func(*http.Request)) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(method, "http://127.0.0.1:8080"+path, strings.NewReader(form.Encode()))
+	r := httptest.NewRequest(method, "http://"+u.s.host+":8080"+path, strings.NewReader(form.Encode()))
 	if form != nil {
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
@@ -53,13 +53,19 @@ func (u *uiTest) send(method, path string, form url.Values, change func(*http.Re
 
 func TestUIRejectsOutsiders(t *testing.T) {
 	u := newUI(t, nil)
+	if u.cookie.Value == u.s.token || !strings.HasSuffix(u.s.host, ".localhost") {
+		t.Error("the cookie must not open the link, and the host must be unique")
+	}
 	if !u.cookie.HttpOnly || u.cookie.SameSite != http.SameSiteStrictMode {
 		t.Error(u.cookie)
 	}
 	for name, change := range map[string]func(*http.Request){
-		"no cookie":     func(r *http.Request) { r.Header.Del("Cookie") },
-		"wrong cookie":  func(r *http.Request) { r.Header.Set("Cookie", u.cookie.Name+"=x") },
-		"DNS rebinding": func(r *http.Request) { r.Host = "evil.example.com:8080" },
+		"no cookie":        func(r *http.Request) { r.Header.Del("Cookie") },
+		"wrong cookie":     func(r *http.Request) { r.Header.Set("Cookie", u.cookie.Name+"=x") },
+		"plain localhost":  func(r *http.Request) { r.Host = "127.0.0.1:8080" },
+		"other local page": func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "same-site") },
+		"other site":       func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") },
+		"DNS rebinding":    func(r *http.Request) { r.Host = "evil.example.com:8080" },
 	} {
 		for _, path := range []string{"/", "/history", "/services", "/ui.js", "/report/x"} {
 			if w := u.send("GET", path, nil, change); w.Code != 403 {
@@ -88,7 +94,7 @@ func TestLaunchCodeWorksOnce(t *testing.T) {
 	u := newUI(t, nil)
 	code := u.s.launch
 	u.cookie = nil
-	if w := u.send("GET", "/?token="+code, nil, nil); w.Code != 303 {
+	if w := u.send("GET", "/?token="+code, nil, nil); w.Code != 200 {
 		t.Error(w.Code)
 	}
 	if w := u.send("GET", "/?token="+code, nil, nil); w.Code != 403 {
@@ -104,12 +110,12 @@ func TestUIHeaders(t *testing.T) {
 }
 
 func TestUIKeys(t *testing.T) {
-	status := 200
+	status, body := 200, `{"balance":1}`
 	u := newUI(t, fakeClient(func(*http.Request) (*http.Response, error) {
 		if status == 0 {
 			return nil, errors.New("offline")
 		}
-		return reply(status, "{}"), nil
+		return reply(status, body), nil
 	}))
 	const secret = "abcdefghijklmnop9876"
 	save := func(name, value string) string {
@@ -122,13 +128,22 @@ func TestUIKeys(t *testing.T) {
 	if u.s.env.Getenv("NYSHKA_SERPER_KEY") != secret {
 		t.Error("not saved")
 	}
-	status = 403
+	status, body = 403, `{"message":"Unauthorized."}`
 	if page := save("NYSHKA_SERPER_KEY", "bad-bad-bad-bad"); !strings.Contains(page, "відхилив") || u.s.env.Getenv("NYSHKA_SERPER_KEY") != secret {
 		t.Error("a rejected key replaced a good one")
 	}
 	status = 0
 	if page := save("NYSHKA_HIBP_KEY", secret); !strings.Contains(page, "не вдалося") || u.s.env.Getenv("NYSHKA_HIBP_KEY") != secret {
 		t.Error("offline: the key must be saved with a warning")
+	}
+	for _, c := range []struct {
+		status int
+		body   string
+	}{{404, "{}"}, {429, "{}"}, {200, "<html>Wi-Fi login"}, {403, "<html>firewall"}} {
+		status, body = c.status, c.body
+		if page := save("NYSHKA_SHODAN_KEY", secret); !strings.Contains(page, "не вдалося") || strings.Contains(page, "ключ працює") {
+			t.Errorf("%d %s proves nothing about the key", c.status, c.body)
+		}
 	}
 	save("PATH", "x")
 	if k, _ := u.s.store.Keys(); k["PATH"] != "" {
@@ -149,7 +164,7 @@ func TestUIRunAndHistory(t *testing.T) {
 	if !strings.Contains(out, `"value":"8.8.8.8"`) || !strings.Contains(out, `"crt.sh"`) || !strings.Contains(out, `"done":"`) {
 		t.Fatal(out)
 	}
-	list, _ := u.s.store.History()
+	list, _, _ := u.s.store.History()
 	if len(list) != 1 {
 		t.Fatal(list)
 	}
@@ -176,7 +191,7 @@ func TestStoppedRunIsNotSaved(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	u.send("POST", "/run", url.Values{"q": {"example.com"}}, func(r *http.Request) { *r = *r.WithContext(ctx) })
-	if list, _ := u.s.store.History(); len(list) != 0 {
+	if list, _, _ := u.s.store.History(); len(list) != 0 {
 		t.Error(list)
 	}
 }

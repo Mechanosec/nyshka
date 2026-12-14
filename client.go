@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -111,6 +112,9 @@ func (c *Client) once(ctx context.Context, rawURL string, send []byte, headers m
 		var ue *url.Error
 		if errors.As(err, &ue) {
 			err = ue.Err
+			if strings.Contains(err.Error(), "Location header") { // quotes the address
+				err = errors.New("некоректне перенаправлення")
+			}
 		}
 		return Response{}, c.Backoff, err
 	}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,17 +45,38 @@ func searchQueries(seed Seed) []string {
 
 type page struct{ Title, URL, Text string }
 
-// shows reports whether the result itself contains the seed: search engines loosen exact queries.
-func (p page) shows(seed Seed) bool {
-	text := strings.ToLower(p.Title + " \n " + p.Text + " \n " + p.URL)
-	if seed.Kind != KindPhone {
-		return strings.Contains(text, strings.ToLower(seed.Value))
+// seedMatcher finds the seed in a search result: search engines loosen exact queries.
+// Longer numbers, names and addresses that only contain the seed do not count.
+func seedMatcher(seed Seed) *regexp.Regexp {
+	switch seed.Kind {
+	case KindPhone:
+		n, err := phonenumbers.Parse(seed.Value, "")
+		if err != nil {
+			break
+		}
+		const gap = `[\s\p{Zs}().\-\x{2010}-\x{2015}/]*`
+		spaced := func(digits string) string { return strings.Join(strings.Split(digits, ""), gap) }
+		code, national := strconv.Itoa(int(n.GetCountryCode())), phonenumbers.GetNationalSignificantNumber(n)
+		forms := `(?:00)?` + spaced(code) + gap + `(?:\(0\))?` + gap + spaced(national)
+		// Without the country code a short number is too common to mean anything.
+		if local := onlyDigits(phonenumbers.Format(n, phonenumbers.NATIONAL)); len(local) >= 9 {
+			forms += "|" + spaced(local)
+		}
+		return regexp.MustCompile(`(?:^|\D)(?:` + forms + `)(?:\D|$)`)
+	case KindEmail:
+		return regexp.MustCompile(`(?i)(?:^|[^a-z0-9._%+-])` + regexp.QuoteMeta(seed.Value) + `(?:$|[^a-z0-9.-]|\.(?:$|[^a-z0-9]))`)
 	}
-	n, err := phonenumbers.Parse(seed.Value, "")
-	return err == nil && strings.Contains(digitGapRe.ReplaceAllString(text, "$1"), phonenumbers.GetNationalSignificantNumber(n))
+	return regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}_])` + regexp.QuoteMeta(seed.Value) + `(?:$|[^\p{L}\p{N}_])`)
 }
 
-var digitGapRe = regexp.MustCompile(`(\d)[ \x{a0}().\-–]+`)
+func onlyDigits(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < '0' || r > '9' {
+			return -1
+		}
+		return r
+	}, s)
+}
 
 // SearchSource uses Google through Serper, or Brave if only its key is set.
 func SearchSource() Source {
@@ -68,6 +90,7 @@ func SearchSource() Source {
 		}
 		var out []Finding
 		seen := map[string]bool{}
+		shown := seedMatcher(seed)
 		for i, q := range searchQueries(seed) {
 			if i > 0 { // free plans allow about one request per second
 				select {
@@ -82,7 +105,7 @@ func SearchSource() Source {
 			}
 			for _, p := range pages {
 				p.Title, p.Text = plainText(p.Title), plainText(p.Text)
-				if seen[p.URL] || !p.shows(seed) {
+				if seen[p.URL] || !shown.MatchString(p.Title+"\n"+p.Text+"\n"+p.URL) {
 					continue
 				}
 				seen[p.URL] = true

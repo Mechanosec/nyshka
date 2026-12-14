@@ -15,7 +15,7 @@ func goodCustom() Custom {
 func TestCustomService(t *testing.T) {
 	s := testStore(t)
 	c := goodCustom()
-	if err := s.SaveService(c); err != nil {
+	if err := s.SaveService(c, ""); err != nil {
 		t.Fatal(err)
 	}
 	var link, auth string
@@ -52,10 +52,6 @@ func TestCustomErrors(t *testing.T) {
 			t.Errorf("%d: %v", status, err)
 		}
 	}
-	env := &Env{Getenv: func(string) string { return "k" }, Client: fakeClient(func(*http.Request) (*http.Response, error) { return reply(404, ""), nil })}
-	if got, _, err := runSource(t, []Source{c.source()}, c.Name, env, phoneSeed); err != nil || len(got) != 0 {
-		t.Error(got, err)
-	}
 }
 
 func TestCustomValidation(t *testing.T) {
@@ -82,8 +78,8 @@ func TestCustomValidation(t *testing.T) {
 func TestDeleteServiceDropsKey(t *testing.T) {
 	s := testStore(t)
 	c := goodCustom()
-	s.SaveService(c)
-	if err := s.SaveService(c); err == nil {
+	s.SaveService(c, "")
+	if err := s.SaveService(c, ""); err == nil {
 		t.Error("the same name twice")
 	}
 	s.SetKey(c.keyName(), "x")

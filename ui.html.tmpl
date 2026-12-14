@@ -27,12 +27,14 @@
 <h2 id="status" role="status"></h2>
 <progress id="progress" value="0" max="1" aria-label="Перевірено джерел"></progress>
 <p id="waiting" class="muted"></p>
-<div class="wrap"><table><thead><tr><th>Тип</th><th>Значення</th><th>Джерело</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="failed" class="fail"></p>
+<div class="wrap"><table><thead><tr><th>Тип</th><th>Значення</th><th>Певність</th><th>Джерело</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 </body></html>{{end}}
 
 {{define "history"}}{{template "top" .}}
 <p class="muted">Звіти зберігаються лише на цьому комп'ютері: {{.Data.Dir}}/history</p>
+{{if .Data.Broken}}<p class="fail">Пошкоджених звітів, які не вдалося прочитати: {{.Data.Broken}}</p>{{end}}
 {{if .Data.List}}<section><div class="wrap"><table>
 <thead><tr><th>Зачіпка</th><th>Тип</th><th>Коли</th><th>Знайдено</th><th></th></tr></thead>
 <tbody>{{range .Data.List}}<tr><td class="value"><a href="/report/{{.ID}}">{{clean .Seed.Value}}</a></td><td>{{kind .Seed.Kind}}</td><td>{{.StartedAt.Local.Format "2006-01-02 15:04"}}</td>
@@ -58,8 +60,11 @@
 <h2 class="seed deeper">Свої сервіси</h2>
 {{range .Data.Custom}}<section><h2>{{clean .Name}}</h2>
 <p>Перевіряє: {{range $i, $k := .Kinds}}{{if $i}}, {{end}}{{kind $k}}{{end}}. {{if .Tail}}Ключ: {{.Tail}}{{else if .NeedsKey}}<span class="fail">Немає ключа</span>{{end}}</p>
-<p class="muted"><code>{{clean .URL}}</code></p>
+<p class="muted"><code>{{clean .Shown}}</code></p>
 <p>Показує: {{range $i, $f := .Fields}}{{if $i}}, {{end}}{{label $f.Type}}{{end}}</p>
+{{if .NeedsKey}}<form class="bar" method="post" action="/keys"><input type="hidden" name="name" value="custom:{{.Name}}">
+<input class="field" type="password" name="value" required autocomplete="off" aria-label="Ключ {{clean .Name}}" placeholder="{{if .Tail}}Новий ключ{{else}}Встав ключ{{end}}">
+<button class="act">{{if .Tail}}Замінити{{else}}Додати{{end}}</button></form>{{end}}
 <div class="bar"><form method="post" action="/services/delete" data-confirm="Видалити сервіс разом із ключем?"><input type="hidden" name="name" value="{{.Name}}"><button class="act risk">Видалити</button></form></div>
 </section>{{end}}
 <section><h2>Додати свій сервіс</h2>
@@ -67,7 +72,7 @@
 <form id="custom">
 <label class="stack">Назва<input class="field" name="name" required maxlength="40" autocomplete="off"></label>
 <fieldset><legend>Що перевіряє</legend>{{range .Kinds}}<label><input type="checkbox" name="kind" value="{{.}}"> {{kind .}}</label> {{end}}</fieldset>
-<label class="stack">Адреса: <code>{}</code> - значення, <code>{key}</code> - ключ<input class="field" name="url" required autocomplete="off" placeholder="https://api.example.com/lookup?number={}"></label>
+<label class="stack">Адреса: <code>{}</code> - значення, <code>{digits}</code> - лише його цифри (для номерів), <code>{key}</code> - ключ<input class="field" name="url" required autocomplete="off" placeholder="https://api.example.com/lookup?number={}"></label>
 <label class="stack">Заголовок, якщо потрібен<input class="field" name="header" autocomplete="off" placeholder="X-Api-Key: {key}"></label>
 <label class="stack">Ключ, якщо потрібен<input class="field" type="password" name="key" autocomplete="off"></label>
 <label class="stack">Значення для проби<input class="field" name="test" required autocomplete="off" placeholder="Те, про що сервіс точно щось знає"></label>
@@ -75,7 +80,7 @@
 <p id="customError" class="fail" role="alert"></p>
 <div id="pick" hidden>
 <h2>Що показувати</h2>
-<p class="muted">Це відповідь сервісу. Підпиши потрібні рядки, решту лиши порожніми. «Нік», «Email», «IP», «Хост» і «Посилання» nyshka зможе перевіряти далі.</p>
+<p class="muted">Це відповідь сервісу. Підпиши потрібні рядки, решту лиши порожніми. Показано до 100 полів; поля з крапкою в назві пропущено. «Нік», «Email», «IP», «Хост» і «Посилання» nyshka зможе перевіряти далі.</p>
 <div class="wrap"><table><thead><tr><th>Поле</th><th>Приклад</th><th>Підпис</th></tr></thead><tbody id="samples"></tbody></table></div>
 <div class="bar"><button class="act main" id="save" type="button">Зберегти сервіс</button></div>
 </div>

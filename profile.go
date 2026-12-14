@@ -39,7 +39,7 @@ var (
 	gluedRe   = regexp.MustCompile(`([a-z])\.[A-Z][a-z]+$`) // "bob.dev.Thanks": a lost space after a sentence
 	urlRe     = regexp.MustCompile(`(?i)https?://\S+`)
 	linkRe    = regexp.MustCompile(`(?i)https?://[^\s<>"']+|\b(?:[a-z0-9-]+\.)+[a-z]{2,24}/[^\s<>"']*`)
-	dateForms = []string{time.RFC3339, "2006-01-02", "Jan 2, 2006"}
+	dateForms = []string{time.RFC3339, time.DateTime, "2006-01-02", "Jan 2, 2006"}
 )
 
 // hrefs returns link targets. The visible text of a link may be shortened, and mentions are other people.
@@ -200,6 +200,9 @@ func plainText(s string) string {
 // day turns Unix time (seconds or milliseconds) or a known date format into YYYY-MM-DD.
 func day(s string) string {
 	if n, err := strconv.ParseInt(s, 10, 64); err == nil {
+		if n >= 1900 && n <= 2100 {
+			return s // a year
+		}
 		if n > 1e11 {
 			n /= 1000
 		}
@@ -312,10 +315,12 @@ func profileNick(link string) string {
 // anyone can link to a stranger, so only a mutual link suggests one owner.
 func CrossLinks(findings []Finding) []Finding {
 	accounts := map[string]string{} // canonical URL -> site
+	sites := map[string]bool{}
 	for _, f := range findings {
 		if f.Type == "account" {
 			for _, e := range f.Evidence {
 				accounts[canonical(e.URL)] = f.Value
+				sites[f.Value] = true
 			}
 		}
 	}
@@ -329,7 +334,7 @@ func CrossLinks(findings []Finding) []Finding {
 		}
 		for _, e := range f.Evidence {
 			p := pair{e.Source, to}
-			if _, seen := links[p]; !seen && p.from != p.to {
+			if _, seen := links[p]; !seen && p.from != p.to && sites[p.from] { // a lookup service links to nobody
 				links[p] = e
 				order = append(order, p)
 			}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -16,9 +17,11 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -56,36 +59,41 @@ var services = []Service{
 		}},
 }
 
-// checkKey returns errBadKey if the service refused the key, another error if it did not answer.
-// Any other answer means the key was accepted: refusals come before everything else.
+// checkKey returns nil only if the service clearly accepted the key and errBadKey only if it
+// clearly refused it. Firewalls, limits and Wi-Fi login pages prove neither.
 func (s Service) checkKey(ctx context.Context, env *Env, key string) error {
 	link, headers := s.check(key)
 	r, err := env.Client.Get(ctx, link, headers)
 	if err != nil {
-		return err
+		return errors.New("сервіс не відповів")
 	}
-	if r.Status == 401 || r.Status == 403 || strings.Contains(string(r.Body), "SUBSCRIPTION_TOKEN_INVALID") {
+	var object map[string]any
+	isJSON := json.Unmarshal(r.Body, &object) == nil
+	switch {
+	case r.Status == 401, isJSON && r.Status == 403, bytes.Contains(r.Body, []byte("SUBSCRIPTION_TOKEN_INVALID")):
 		return errBadKey
+	case r.Status == 200 && isJSON:
+		return nil
 	}
-	if r.Status >= 500 {
-		return r.Err()
-	}
-	return nil
+	return fmt.Errorf("неочікувана відповідь, HTTP %d", r.Status)
 }
 
 type server struct {
-	env    *Env
-	store  *Store
-	token  string // printed in the terminal, works until the server stops
-	launch string // given to the browser on start, works once: process lists are public
-	cookie string // cookies are shared by all ports of a host, so the name holds the port
+	env     *Env
+	store   *Store
+	host    string // own random name: browsers send cookies to every port of a host
+	token   string // printed in the terminal, works until the server stops
+	launch  string // for the browser opened on start, works once
+	session string // the cookie; differs from the token, so it cannot be used as a link
+	cookie  string
 
 	mu    sync.Mutex
 	flash string
 }
 
 func newServer(env *Env, port string) *server {
-	return &server{env: env, store: env.Store, token: rand.Text(), launch: rand.Text(), cookie: "nyshka_" + port}
+	return &server{env: env, store: env.Store, token: rand.Text(), launch: rand.Text(), session: rand.Text(),
+		host: "nyshka-" + strings.ToLower(rand.Text()[:10]) + ".localhost", cookie: "nyshka_" + port}
 }
 
 func (s *server) handler() http.Handler {
@@ -132,13 +140,13 @@ func (s *server) guard(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer") // the first address holds the token
 		h.Set("Cache-Control", "no-store")
 		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
-		// A foreign domain may be pointed at 127.0.0.1 to get around the same-origin rule.
+		// Other names are refused: a foreign domain may be pointed at 127.0.0.1.
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil {
 			host = r.Host
 		}
-		if host != "127.0.0.1" && host != "localhost" {
-			http.Error(w, "Невідома адреса", http.StatusForbidden)
+		if host != s.host {
+			http.Error(w, "Відкрий посилання, яке nyshka показала в терміналі.", http.StatusForbidden)
 			return
 		}
 		if t := r.URL.Query().Get("token"); t != "" && r.Method == http.MethodGet && r.URL.Path == "/" {
@@ -149,12 +157,18 @@ func (s *server) guard(next http.Handler) http.Handler {
 			}
 			s.mu.Unlock()
 			if once || same(t, s.token) {
-				http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: s.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
-				http.Redirect(w, r, "/", http.StatusSeeOther)
+				http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: s.session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+				// Not a redirect: after one, the browser would still treat the visit as coming from outside.
+				h.Set("Content-Type", "text/html; charset=utf-8")
+				io.WriteString(w, `<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><a href="/">Відкрити nyshka</a>`)
 				return
 			}
 		}
-		if c, err := r.Cookie(s.cookie); err != nil || !same(c.Value, s.token) {
+		if from := r.Header.Get("Sec-Fetch-Site"); from == "cross-site" || from == "same-site" {
+			http.Error(w, "Запит з іншого сайту відхилено.", http.StatusForbidden)
+			return
+		}
+		if c, err := r.Cookie(s.cookie); err != nil || !same(c.Value, s.session) {
 			http.Error(w, "Немає доступу. Відкрий посилання, яке nyshka показала в терміналі.", http.StatusForbidden)
 			return
 		}
@@ -246,12 +260,12 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) history(w http.ResponseWriter, _ *http.Request) {
-	list, err := s.store.History()
+	list, broken, err := s.store.History()
 	if err != nil {
 		http.Error(w, "Не вдалося прочитати історію: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	s.page(w, "history", "Історія", map[string]any{"List": list, "Dir": s.store.Data})
+	s.page(w, "history", "Історія", map[string]any{"List": list, "Broken": broken, "Dir": s.store.Data})
 }
 
 func (s *server) report(w http.ResponseWriter, r *http.Request) {
@@ -322,8 +336,14 @@ func (s *server) services(w http.ResponseWriter, _ *http.Request) {
 func (s *server) saveKey(w http.ResponseWriter, r *http.Request) {
 	name, key := r.PostFormValue("name"), strings.TrimSpace(r.PostFormValue("value"))
 	i := slices.IndexFunc(services, func(x Service) bool { return x.Key == name })
-	if i < 0 || key == "" || len(key) > 500 || isControl(key) {
+	custom, _ := s.store.Services()
+	own := slices.ContainsFunc(custom, func(c Custom) bool { return c.keyName() == name })
+	if i < 0 && !own || key == "" || len(key) > 500 || isControl(key) {
 		s.back(w, r, "/services", "", errors.New("порожній або неправильний ключ"))
+		return
+	}
+	if own {
+		s.back(w, r, "/services", "Ключ збережено. Чи він працює, покаже наступна перевірка.", s.store.SetKey(name, key))
 		return
 	}
 	x := services[i]
@@ -336,7 +356,7 @@ func (s *server) saveKey(w http.ResponseWriter, r *http.Request) {
 	}
 	message := x.Name + ": ключ працює і збережений."
 	if err != nil {
-		message = x.Name + ": ключ збережено, але перевірити його не вдалося, сервіс не відповів."
+		message = x.Name + ": ключ збережено, але перевірити його не вдалося: " + err.Error() + "."
 	}
 	s.back(w, r, "/services", message, s.store.SetKey(name, key))
 }
@@ -362,9 +382,15 @@ func (s *server) tryService(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	seed, err := ParseSeed(r.PostFormValue("test"), c.Kinds[0])
+	var seed Seed
+	var err error
+	for _, k := range c.Kinds {
+		if seed, err = ParseSeed(r.PostFormValue("test"), k); err == nil {
+			break
+		}
+	}
 	if err != nil {
-		fail(w, fmt.Errorf("значення для проби: %w", err))
+		fail(w, errors.New("значення для проби не схоже на те, що перевіряє сервіс"))
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), defaultTimeout)
@@ -384,7 +410,7 @@ func (s *server) tryService(w http.ResponseWriter, r *http.Request) {
 	}
 	samples := flatten(resp.Body)
 	if len(samples) == 0 {
-		fail(w, errors.New("сервіс відповів, але даних у відповіді немає, спробуй інше значення"))
+		fail(w, errors.New("сервіс відповів, але придатних полів у відповіді немає, спробуй інше значення"))
 		return
 	}
 	answer(w, 200, samples)
@@ -392,15 +418,13 @@ func (s *server) tryService(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) addService(w http.ResponseWriter, r *http.Request) {
 	c, key := customFrom(r), strings.TrimSpace(r.PostFormValue("key"))
-	if err := s.store.SaveService(c); err != nil {
-		fail(w, err)
+	if len(key) > 500 || isControl(key) {
+		fail(w, errors.New("неправильний ключ"))
 		return
 	}
-	if key != "" {
-		if err := s.store.SetKey(c.keyName(), key); err != nil {
-			fail(w, err)
-			return
-		}
+	if err := s.store.SaveService(c, key); err != nil {
+		fail(w, err)
+		return
 	}
 	s.mu.Lock()
 	s.flash = "Сервіс «" + c.Name + "» додано."
@@ -419,6 +443,21 @@ func fieldType(text string) string {
 		}
 	}
 	return text
+}
+
+// launchFile passes the link to the browser through a private file:
+// other users of the computer can read command lines.
+func (s *server) launchFile(port string) (string, error) {
+	if s.store.Data == "" {
+		return "", errNoFolder
+	}
+	if err := os.MkdirAll(s.store.Data, 0o700); err != nil {
+		return "", err
+	}
+	path := filepath.Join(s.store.Data, "open-"+port+".html")
+	link := "http://" + s.host + ":" + port + "/?token=" + s.launch
+	os.Remove(path) // a leftover of a killed run
+	return path, os.WriteFile(path, []byte(`<!DOCTYPE html><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=`+link+`"><a href="`+link+`">nyshka</a>`), 0o600)
 }
 
 const uiUsage = `Використання: nyshka ui [--port ПОРТ]
@@ -448,10 +487,14 @@ func runUI(ctx context.Context, args []string, env *Env, stderr io.Writer, open 
 	}
 	_, actual, _ := net.SplitHostPort(l.Addr().String())
 	s := newServer(env, actual)
-	base := "http://127.0.0.1:" + actual + "/?token="
-	fmt.Fprintf(stderr, "nyshka працює. Якщо браузер не відкрився, відкрий сам:\n\n  %s%s\n\nЗупинити: Ctrl+C\n", base, s.token)
+	fmt.Fprintf(stderr, "nyshka працює. Якщо браузер не відкрився, відкрий сам:\n\n  http://%s:%s/?token=%s\n\nЗупинити: Ctrl+C\n", s.host, actual, s.token)
 	if open != nil {
-		if err := open(base + s.launch); err != nil {
+		path, err := s.launchFile(actual)
+		if err == nil {
+			defer os.Remove(path)
+			err = open(path)
+		}
+		if err != nil {
 			fmt.Fprintln(stderr, "Браузер не відкрився:", err)
 		}
 	}
@@ -477,6 +520,7 @@ func browser() func(string) error {
 	}
 	return func(link string) error {
 		cmd := exec.Command(path, link)
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // Ctrl+C here must not close the browser
 		if err := cmd.Start(); err != nil {
 			return err
 		}

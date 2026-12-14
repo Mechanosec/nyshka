@@ -19,6 +19,7 @@ if (run) {
   let controller;
   const waiting = new Set();
   let total = 0;
+  let failed = [];
 
   const show = (text) => { $("#status").textContent = text; };
   const warn = (event) => event.preventDefault(); // leaving the page stops the check
@@ -45,6 +46,10 @@ if (run) {
       show(`Перевіряю: ${event.seed} (${event.kind})`);
     } else {
       waiting.delete(`${event.seed}\n${event.result.name}`);
+      if (event.result.status === "failed") {
+        failed.push(`${event.result.name} (${event.result.reason})`);
+        $("#failed").textContent = `Не вдалося перевірити: ${failed.join(", ")}`;
+      }
       for (const row of event.rows) {
         const tr = document.createElement("tr");
         const value = cell(row.value, "value");
@@ -57,7 +62,7 @@ if (run) {
           if (row.link === row.value) value.replaceChildren(a);
           else value.append(document.createElement("br"), a);
         }
-        tr.append(cell(row.type, row.fact ? "fact" : "guess"), value, cell(row.source));
+        tr.append(cell(row.type), value, cell(row.fact ? "факт" : "гіпотеза", row.fact ? "fact" : "guess"), cell(row.source));
         $("#rows").append(tr);
       }
     }
@@ -68,6 +73,8 @@ if (run) {
     controller = new AbortController();
     waiting.clear();
     total = 0;
+    failed = [];
+    $("#failed").textContent = "";
     $("#rows").replaceChildren();
     $("#live").hidden = false;
     show("Починаю…");

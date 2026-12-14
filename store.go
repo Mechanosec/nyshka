@@ -13,14 +13,13 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
+	"syscall"
 	"time"
 )
 
 // Store keeps keys, custom services and reports in owner-only files.
 type Store struct {
 	Config, Data string // empty when there is no home folder
-	mu           sync.Mutex
 }
 
 func userStore() *Store {
@@ -76,6 +75,25 @@ func writeJSON(path string, v any) error {
 	return os.Rename(f.Name(), path)
 }
 
+// lock protects the settings from other goroutines and other running copies of nyshka.
+func (s *Store) lock() (unlock func(), err error) {
+	if s.Config == "" {
+		return nil, errNoFolder
+	}
+	if err := os.MkdirAll(s.Config, 0o700); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(filepath.Join(s.Config, ".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return func() { f.Close() }, nil // closing releases the lock
+}
+
 func (s *Store) keysPath() string     { return filepath.Join(s.Config, "keys.json") }
 func (s *Store) servicesPath() string { return filepath.Join(s.Config, "services.json") }
 
@@ -89,11 +107,15 @@ func (s *Store) Keys() (map[string]string, error) {
 
 // SetKey saves a key; an empty value deletes it.
 func (s *Store) SetKey(name, value string) error {
-	if s.Config == "" {
-		return errNoFolder
+	unlock, err := s.lock()
+	if err != nil {
+		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer unlock()
+	return s.setKey(name, value)
+}
+
+func (s *Store) setKey(name, value string) error {
 	keys, err := s.Keys()
 	if err != nil {
 		return err
@@ -123,15 +145,16 @@ func (s *Store) Services() ([]Custom, error) {
 	return list, readJSON(s.servicesPath(), &list)
 }
 
-func (s *Store) SaveService(c Custom) error {
+// SaveService adds a service and its key, if there is one.
+func (s *Store) SaveService(c Custom, key string) error {
 	if err := c.validate(); err != nil {
 		return err
 	}
-	if s.Config == "" {
-		return errNoFolder
+	unlock, err := s.lock()
+	if err != nil {
+		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer unlock()
 	list, err := s.Services()
 	if err != nil {
 		return err
@@ -139,24 +162,29 @@ func (s *Store) SaveService(c Custom) error {
 	if slices.ContainsFunc(list, func(x Custom) bool { return strings.EqualFold(x.Name, c.Name) }) {
 		return errors.New("сервіс із такою назвою вже є")
 	}
+	if key != "" { // first: a key without a service harms nobody, the reverse does
+		if err := s.setKey(c.keyName(), key); err != nil {
+			return err
+		}
+	}
 	return writeJSON(s.servicesPath(), append(list, c))
 }
 
 func (s *Store) DeleteService(name string) error {
-	if s.Config == "" {
-		return errNoFolder
-	}
-	s.mu.Lock()
-	list, err := s.Services()
-	if err == nil {
-		list = slices.DeleteFunc(list, func(x Custom) bool { return x.Name == name })
-		err = writeJSON(s.servicesPath(), list)
-	}
-	s.mu.Unlock()
+	unlock, err := s.lock()
 	if err != nil {
 		return err
 	}
-	return s.SetKey(Custom{Name: name}.keyName(), "")
+	defer unlock()
+	list, err := s.Services()
+	if err != nil {
+		return err
+	}
+	list = slices.DeleteFunc(list, func(x Custom) bool { return x.Name == name })
+	if err := writeJSON(s.servicesPath(), list); err != nil {
+		return err
+	}
+	return s.setKey(Custom{Name: name}.keyName(), "")
 }
 
 // Saved is one line of the history.
@@ -210,27 +238,30 @@ func (s *Store) DeleteReport(id string) error {
 	return os.Remove(path)
 }
 
-// History lists saved reports, newest first.
+// History lists saved reports, newest first, and counts the damaged ones.
 // ponytail: reads every report; keep an index if thousands make the page slow.
-func (s *Store) History() ([]Saved, error) {
+func (s *Store) History() (out []Saved, broken int, err error) {
 	if s.Data == "" {
-		return nil, nil
+		return nil, 0, nil
 	}
 	files, err := os.ReadDir(filepath.Join(s.Data, "history"))
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return nil, 0, nil
 	}
-	var out []Saved
 	for _, f := range files {
 		id := strings.TrimSuffix(f.Name(), ".json")
+		if !reportID.MatchString(id) {
+			continue
+		}
 		r, err := s.LoadReport(id)
 		if err != nil {
-			continue // one damaged file must not hide the others
+			broken++ // one damaged file must not hide the others
+			continue
 		}
 		out = append(out, Saved{id, r.Seed, r.StartedAt, len(byLevel(r, Fact)), len(byLevel(r, Hypothesis))})
 	}
 	slices.SortFunc(out, func(a, b Saved) int { return cmp.Or(b.StartedAt.Compare(a.StartedAt), strings.Compare(a.ID, b.ID)) })
-	return out, err
+	return out, broken, err
 }
 
 func (s *Store) ClearHistory() error {

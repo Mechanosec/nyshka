@@ -90,7 +90,8 @@ func review(text, date, link string) Finding {
 }
 
 var (
-	ciBlockRe  = regexp.MustCompile(`(?s)class="profile-block( phonebook)?".*?<h3>(.*?)</h3>`)
+	ciNumberRe = regexp.MustCompile(`(?s)id="number-variants">(.*?)</h2>`)
+	ciBlockRe  = regexp.MustCompile(`(?s)^( phonebook)?".*?<h3>(.*?)</h3>`)
 	ciMetaRe   = regexp.MustCompile(`(?s)<div class="meta (address|category)">(.*?)</div>`)
 	ciRatingRe = regexp.MustCompile(`(Позитивне|Негативні) \(<span[^>]*>(\d+)<`)
 	ciReviewRe = regexp.MustCompile(`class="summary"><p[^>]*>((?:[^<]|<br\s*/?>)*)</p></div>\s*<div class="comment-edit`)
@@ -113,23 +114,22 @@ func callInsider(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		return nil, err
 	}
 	page := string(r.Body)
-	if !strings.Contains(page, `id="number-variants"`) {
+	if m := ciNumberRe.FindStringSubmatch(page); m == nil || !strings.Contains(onlyDigits(plainText(m[1])), uaDigits(n)) {
 		return nil, errLayout
 	}
 	var out []Finding
-	blocks := ciBlockRe.FindAllStringSubmatchIndex(page, -1)
-	for i, b := range blocks {
-		name := plainText(page[b[4]:b[5]])
-		if b[2] >= 0 {
+	for _, block := range strings.Split(page, `class="profile-block`)[1:] {
+		b := ciBlockRe.FindStringSubmatch(block)
+		if b == nil {
+			continue
+		}
+		name := plainText(b[2])
+		if b[1] != "" {
 			out = append(out, guess("phone_name", name, link))
 			continue
 		}
 		out = append(out, guess("org", name, link))
-		end := len(page)
-		if i+1 < len(blocks) {
-			end = blocks[i+1][0]
-		}
-		for _, m := range ciMetaRe.FindAllStringSubmatch(page[b[1]:end], -1) {
+		for _, m := range ciMetaRe.FindAllStringSubmatch(block, -1) {
 			out = append(out, guess(map[string]string{"address": "address", "category": "activity"}[m[1]], plainText(m[2]), link))
 		}
 	}
@@ -180,11 +180,13 @@ func ktoZvonil(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 			continue
 		}
 		for _, g := range doc.Graph {
-			switch g.Type {
-			case "ItemPage":
+			if g.Type == "ItemPage" {
 				known = g.About.Identifier == digits
 				_, verdict, _ = strings.Cut(g.Name, "? ")
-			case "Product":
+			}
+		}
+		for _, g := range doc.Graph {
+			if g.Type == "Product" {
 				value := "КтоЗвонил: " + verdict
 				if g.Rating.Reviews != "" {
 					value += ", відгуків " + g.Rating.Reviews.String()
