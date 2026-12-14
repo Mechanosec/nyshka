@@ -1,0 +1,159 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/netip"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
+
+type fakeDNS struct {
+	ip  []netip.Addr
+	mx  []*net.MX
+	ns  []*net.NS
+	txt map[string][]string
+	ptr []string
+	err error
+}
+
+func (f fakeDNS) LookupNetIP(context.Context, string, string) ([]netip.Addr, error) {
+	return f.ip, f.err
+}
+func (f fakeDNS) LookupMX(context.Context, string) ([]*net.MX, error) { return f.mx, f.err }
+func (f fakeDNS) LookupNS(context.Context, string) ([]*net.NS, error) { return f.ns, f.err }
+func (f fakeDNS) LookupTXT(_ context.Context, n string) ([]string, error) {
+	return f.txt[n], f.err
+}
+func (f fakeDNS) LookupAddr(context.Context, string) ([]string, error) { return f.ptr, f.err }
+
+// runSource runs one named source and returns "type=value" strings.
+func runSource(t *testing.T, sources []Source, name string, env *Env, seed Seed) ([]string, []Finding, error) {
+	t.Helper()
+	i := slices.IndexFunc(sources, func(s Source) bool { return s.Name == name })
+	if i < 0 {
+		t.Fatalf("no source %q", name)
+	}
+	if env.Getenv == nil {
+		env.Getenv = func(string) string { return "" }
+	}
+	f, err := sources[i].Run(context.Background(), env, seed)
+	var flat []string
+	for _, x := range f {
+		flat = append(flat, x.Type+"="+x.Value)
+	}
+	return flat, f, err
+}
+
+func domainRun(t *testing.T, name, domain string, env *Env) ([]string, error) {
+	got, _, err := runSource(t, DomainSources(domain), name, env, Seed{KindDomain, domain})
+	return got, err
+}
+
+func wantList(t *testing.T, got []string, want ...string) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+const crtURL = "https://crt.sh/?q=%25.example.com&output=json"
+
+func TestCrtshFilters(t *testing.T) {
+	body := `[{"name_value":"*.a.example.com\nsubjectname@example.com\nexample.com\nevil-example.com\nB.example.com"}]`
+	got, err := domainRun(t, "crt.sh", "example.com", &Env{Client: stubClient(t, map[string]Response{crtURL: {200, []byte(body)}})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "subdomain=a.example.com", "subdomain=b.example.com")
+}
+
+func TestCrtshStatus(t *testing.T) {
+	for _, c := range []struct {
+		resp Response
+		fail bool
+	}{{Response{404, nil}, true}, {Response{200, []byte("[]")}, false}, {Response{200, []byte("<html>")}, true}} {
+		got, err := domainRun(t, "crt.sh", "example.com", &Env{Client: stubClient(t, map[string]Response{crtURL: c.resp})})
+		if (err != nil) != c.fail || len(got) != 0 {
+			t.Errorf("%d: %v, %v", c.resp.Status, got, err)
+		}
+	}
+}
+
+const rdapBody = `{"status":["active"],
+"events":[{"eventAction":"registration","eventDate":"1995-08-14T04:00:00Z"},{"eventAction":"expiration","eventDate":"2027-08-13T04:00:00Z"}],
+"nameservers":[{"ldhName":"NS1.EXAMPLE.NET"}],
+"entities":[{"roles":["registrar"],"vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","Best Registrar"]]]}]}`
+
+func TestRDAPWalksUp(t *testing.T) {
+	env := &Env{Client: stubClient(t, map[string]Response{
+		"https://rdap.org/domain/www.example.com": {404, nil},
+		"https://rdap.org/domain/example.com":     {200, []byte(rdapBody)},
+	})}
+	got, err := domainRun(t, "RDAP", "www.example.com", env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "registered_domain=example.com", "registrar=Best Registrar", "registered=1995-08-14",
+		"expires=2027-08-13", "domain_status=active", "ns=ns1.example.net")
+}
+
+func TestRDAPStatus(t *testing.T) {
+	const u = "https://rdap.org/domain/example.com"
+	for _, c := range []struct {
+		resp Response
+		err  string
+	}{
+		{Response{404, nil}, ""},
+		{Response{501, nil}, "HTTP 501"},
+		{Response{404, []byte(`{"title":"No RDAP service is available for this resource"}`)}, "не підтримує RDAP"},
+	} {
+		got, err := domainRun(t, "RDAP", "example.com", &Env{Client: stubClient(t, map[string]Response{u: c.resp})})
+		if len(got) != 0 || (err == nil) != (c.err == "") || err != nil && !strings.Contains(err.Error(), c.err) {
+			t.Errorf("%d: %v, %v", c.resp.Status, got, err)
+		}
+	}
+}
+
+func TestDomainDNS(t *testing.T) {
+	env := &Env{DNS: fakeDNS{
+		ip:  []netip.Addr{netip.MustParseAddr("::ffff:8.8.8.8"), netip.MustParseAddr("2001:4860::1")},
+		mx:  []*net.MX{{Host: "mx.example.com.", Pref: 10}},
+		ns:  []*net.NS{{Host: "ns.example.com."}},
+		txt: map[string][]string{"example.com": {"hello"}},
+	}}
+	for name, want := range map[string][]string{
+		"DNS A/AAAA": {"ip=8.8.8.8", "ip=2001:4860::1"}, "DNS MX": {"mx=mx.example.com"},
+		"DNS NS": {"ns=ns.example.com"}, "DNS TXT": {"txt=hello"},
+	} {
+		got, err := domainRun(t, name, "example.com", env)
+		if err != nil {
+			t.Error(err)
+		}
+		wantList(t, got, want...)
+	}
+}
+
+func TestDNSNotFoundIsEmpty(t *testing.T) {
+	for _, name := range []string{"DNS A/AAAA", "DNS MX", "DNS NS", "DNS TXT"} {
+		if _, err := domainRun(t, name, "example.com", &Env{DNS: fakeDNS{err: &net.DNSError{IsNotFound: true}}}); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if _, err := domainRun(t, name, "example.com", &Env{DNS: fakeDNS{err: errors.New("servfail")}}); err == nil {
+			t.Errorf("%s: want error", name)
+		}
+	}
+}
+
+func TestWayback(t *testing.T) {
+	u := "https://web.archive.org/cdx/search/cdx?url=example.com&matchType=domain&output=json&fl=original&collapse=urlkey&limit=1000"
+	body := `[["original"],["http://Old.example.com:80/a"],["https://example.com/b"]]`
+	got, err := domainRun(t, "Wayback", "example.com", &Env{Client: stubClient(t, map[string]Response{u: {200, []byte(body)}})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "subdomain=old.example.com", "archived_url=http://Old.example.com:80/a", "archived_url=https://example.com/b")
+}

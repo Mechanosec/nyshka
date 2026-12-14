@@ -36,7 +36,10 @@ type Source struct {
 	Run     func(context.Context, *Env, Seed) ([]Finding, error)
 }
 
-var ErrNoKey = errors.New("немає ключа")
+var (
+	ErrNoKey  = errors.New("немає ключа")
+	errBadKey = errors.New("ключ відхилено")
+)
 
 // RunAll queries every source in parallel; one failure never affects the others.
 func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
