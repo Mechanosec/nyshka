@@ -27,6 +27,8 @@ func IPSources() []Source {
 		{Name: "GreyNoise", Run: greyNoise},
 		{Name: "Tor", Run: torRelay},
 		stopForumSpam("ip"),
+		{Name: "THC", Run: thcIP},
+		{Name: "Контакт для скарг", Run: abuseContact},
 		{Name: "Shodan", Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 			key := env.Getenv("NYSHKA_SHODAN_KEY")
 			if key == "" {

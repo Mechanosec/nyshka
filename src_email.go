@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 )
 
 func mailDomain(email string) string { return email[strings.LastIndex(email, "@")+1:] }
@@ -27,7 +28,10 @@ func EmailSources() []Source {
 		onMailDomain("DMARC", func(d string) Source { return txtSource("DMARC", "dmarc", "_dmarc."+d, "v=DMARC1") }),
 		{Name: "Gravatar", Run: gravatar},
 		{Name: "GitHub, коміти", Run: githubCommits},
+		{Name: "GitHub, профілі", Run: githubUsers},
 		{Name: "OpenPGP", Run: pgpKey},
+		{Name: "Wikidata", Run: wikidata},
+		{Name: "OpenStreetMap", Timeout: 60 * time.Second, Run: openStreetMap},
 		{Name: "Ubuntu Keyserver", Run: ubuntuKeys},
 		{Name: "Launchpad", Run: launchpad},
 		{Name: "npm", Run: npm},

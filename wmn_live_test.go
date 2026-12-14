@@ -53,12 +53,12 @@ func TestUpdateWMN(t *testing.T) {
 		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			absent, err := s.has(context.Background(), client, "zqxjv83kd0qwe")
+			absent, _, err := s.has(context.Background(), client, "zqxjv83kd0qwe")
 			if absent || err != nil {
 				return
 			}
 			for _, nick := range s.Known {
-				if found, err := s.has(context.Background(), client, nick); err == nil && found {
+				if found, _, err := s.has(context.Background(), client, nick); err == nil && found {
 					keep[i] = true
 					return
 				}

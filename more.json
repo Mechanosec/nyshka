@@ -1,0 +1,4865 @@
+{
+ "source": "Addresses from Maigret (MIT, (c) Soxoj) and Sherlock (MIT, (c) Sherlock Project); rules measured by nyshka",
+ "sites": [
+  {
+   "name": "WordPressOrg",
+   "uri_check": "https://profiles.wordpress.org/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "GooglePlayStore",
+   "uri_check": "https://play.google.com/store/apps/developer?id={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "KONAMI"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pinterest",
+   "uri_check": "https://www.pinterest.com/{account}/",
+   "e_code": 200,
+   "e_string": "\"@type\":\"ProfilePage\"",
+   "m_code": 200,
+   "m_string": "User not found.",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Medium",
+   "uri_check": "https://medium.com/feed/@{account}",
+   "uri_pretty": "https://medium.com/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SourceForge",
+   "uri_check": "https://sourceforge.net/u/{account}/profile",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Launchpad",
+   "uri_check": "https://launchpad.net/~{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SlideShare",
+   "uri_check": "https://www.slideshare.net/{account}",
+   "e_code": 200,
+   "e_string": "strippedTitle",
+   "m_code": 200,
+   "m_string": "noindex,nofollow",
+   "known": [
+    "KumarSurya7"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "StackOverflow",
+   "uri_check": "https://api.stackexchange.com/2.3/users?order=desc&sort=name&inname={account}&site=stackoverflow",
+   "uri_pretty": "https://stackoverflow.com/users/filter?search={account}",
+   "e_code": 200,
+   "e_string": "\"items\":[{",
+   "m_code": 200,
+   "m_string": "\"items\":[]",
+   "known": [
+    "maigret"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ThemeForest",
+   "uri_check": "https://themeforest.net/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Xing",
+   "uri_check": "https://www.xing.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Ivan_Ivanov"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Gofundme",
+   "uri_check": "https://www.gofundme.com/f/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adamcoussins"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Giphy",
+   "uri_check": "https://giphy.com/channel/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "theabbie"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Naver",
+   "uri_check": "https://blog.naver.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Trello",
+   "uri_check": "https://trello.com/1/Members/{account}",
+   "uri_pretty": "https://trello.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Slashdot",
+   "uri_check": "https://slashdot.org/~{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "DigitalOcean",
+   "uri_check": "https://www.digitalocean.com/community/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^\\.]+$",
+   "known": [
+    "red"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Laracast",
+   "uri_check": "https://laracasts.com/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9_-]{3,}$",
+   "known": [
+    "user1"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "BitBucket",
+   "uri_check": "https://api.bitbucket.org/2.0/workspaces/{account}",
+   "uri_pretty": "https://bitbucket.org/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9-_]{1,30}$",
+   "known": [
+    "atlassian"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Jimdo",
+   "uri_check": "https://{account}.jimdosite.com",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^\\.]+$",
+   "known": [
+    "jenny"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "kofi",
+   "uri_check": "https://ko-fi.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^\\.]+$",
+   "known": [
+    "yeahkenny"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "IBM Video",
+   "uri_check": "https://video.ibm.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "nasahdtv"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Strava",
+   "uri_check": "https://www.strava.com/athletes/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^\\.]+$",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ImageShack",
+   "uri_check": "https://imageshack.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "LiveInternet",
+   "uri_check": "https://www.liveinternet.ru/users/{account}/profile",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "marrietta"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Packagist",
+   "uri_check": "https://packagist.org/packages/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "psr"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Geeksfor Geeks",
+   "uri_check": "https://www.geeksforgeeks.org/profile/{account}",
+   "e_code": 200,
+   "e_string": "institute_name",
+   "m_code": 200,
+   "m_string": "<title>undefined   | GeeksforGeeks Profile",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Codecanyon",
+   "uri_check": "https://codecanyon.net/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "HackerNoon",
+   "uri_check": "https://us-central1-hackernoon-app.cloudfunctions.net/profilesApi/?handle={account}",
+   "uri_pretty": "https://hackernoon.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "god"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Wattpad",
+   "uri_check": "https://www.wattpad.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Dogstho7951"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Tistory",
+   "uri_check": "https://{account}.tistory.com/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "notice"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Matrix",
+   "uri_check": "https://matrix-client.matrix.org/_matrix/client/v3/profile/@{account}:matrix.org",
+   "uri_pretty": "https://matrix.to/#/@{account}:matrix.org",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "soxoj"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "GamesRadar",
+   "uri_check": "https://www.gamesradar.com/uk/author/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jordan-gerblick"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Donorbox",
+   "uri_check": "https://donorbox.org/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "theabbie"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Steemit",
+   "uri_check": "https://steemit.com/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "apiprincz"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "CTAN",
+   "uri_check": "https://ctan.org/author/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "briggs"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "OpenCollective",
+   "uri_check": "https://opencollective.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "sindresorhus"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Mix",
+   "uri_check": "https://mix.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "HackerOne",
+   "uri_check": "https://hackerone.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "nahamsec"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Bible.com",
+   "uri_check": "https://www.bible.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "john"
+   ],
+   "cat": "religion"
+  },
+  {
+   "name": "Contently",
+   "uri_check": "https://{account}.contently.com/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "jordanteicher"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "OpenSource",
+   "uri_check": "https://opensource.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "seth"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pikabu",
+   "uri_check": "https://pikabu.ru/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Framer",
+   "uri_check": "https://www.framer.com/@{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "hunter"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ItemFix",
+   "uri_check": "https://www.itemfix.com/c/{account}",
+   "e_code": 200,
+   "e_string": "user_token",
+   "m_code": 200,
+   "m_string": "<title>ItemFix - Channel: </title>",
+   "known": [
+    "William_Pickton"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "musicbrainz.org",
+   "uri_check": "https://musicbrainz.org/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "DarkAdonis"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Hackerrank",
+   "uri_check": "https://www.hackerrank.com/rest/contests/master/hackers/{account}/profile",
+   "uri_pretty": "https://www.hackerrank.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^\\.]+$",
+   "known": [
+    "uheara_konen"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Minds",
+   "uri_check": "https://www.minds.com/api/v1/channel/{account}",
+   "uri_pretty": "https://www.minds.com/{account}",
+   "e_code": 200,
+   "e_string": "\"status\":\"success\"",
+   "m_code": 200,
+   "m_string": "ChannelNotFoundException",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "JouwWeb",
+   "uri_check": "https://{account}.jouwweb.nl",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9-]+$",
+   "known": [
+    "voorbeeld"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Velog",
+   "uri_check": "https://velog.io/@{account}/posts",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "qlgks1"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Kwork",
+   "uri_check": "https://kwork.ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Jigsawplanet",
+   "uri_check": "https://www.jigsawplanet.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "lnk.bio",
+   "uri_check": "https://lnk.bio/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "tamirawill"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "GTA5-Mods",
+   "uri_check": "https://www.gta5-mods.com/users/{account}",
+   "e_code": 200,
+   "e_string": "user-panel panel",
+   "m_code": 200,
+   "m_string": "doesn't exist.",
+   "known": [
+    "STK10"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "WebNode",
+   "uri_check": "https://{account}.webnode.cz/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^\\.]+$",
+   "known": [
+    "radkabalcarova"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "TheOdysseyOnline",
+   "uri_check": "https://www.theodysseyonline.com/user/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ariellelewis"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Ccm",
+   "uri_check": "https://ccm.net/profile/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "VideoHive",
+   "uri_check": "https://videohive.net/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "theabbie"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Globalvoices",
+   "uri_check": "https://globalvoices.org/author/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "7iber"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "are.na",
+   "uri_check": "https://www.are.na/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "nate-cassel"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Webador",
+   "uri_check": "https://{account}.webador.com",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9-]+$",
+   "known": [
+    "test"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "LyricsTranslate",
+   "uri_check": "https://lyricstranslate.com/sco/translator/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "charming43"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Rarible",
+   "uri_check": "https://rarible.com/marketplace/api/v4/urls/{account}",
+   "uri_pretty": "https://rarible.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Aufeminin",
+   "uri_check": "https://www.aufeminin.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "N4g",
+   "uri_check": "https://n4g.com/user/home/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Redtube",
+   "uri_check": "https://www.redtube.com/amateur/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "crystallust"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Listal",
+   "uri_check": "https://{account}.listal.com/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Paragraph",
+   "uri_check": "https://paragraph.com/api/blogs/@{account}",
+   "uri_pretty": "https://paragraph.com/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "vitalik"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "telescope.ac",
+   "uri_check": "https://telescope.ac/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "theabbie"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "theyeshivaworld.com",
+   "uri_check": "https://www.theyeshivaworld.com/coffeeroom/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "tunaisafish"
+   ],
+   "cat": "religion"
+  },
+  {
+   "name": "Goldderby",
+   "uri_check": "https://www.goldderby.com/members/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "dakardii"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Acomics",
+   "uri_check": "https://acomics.ru/-{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Garage"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "gizchina.com",
+   "uri_check": "https://www.gizchina.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Noelp"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Brusheezy",
+   "uri_check": "https://www.brusheezy.com/members/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "artistmef"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Advego",
+   "uri_check": "https://advego.com/profile/{account}/author/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Competitor"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Overclockers",
+   "uri_check": "https://overclockers.ru/cpubase/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Rasamaha"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Open Game Art",
+   "uri_check": "https://opengameart.org/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ski"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Topcoder",
+   "uri_check": "https://api.topcoder.com/v6/members/{account}",
+   "uri_pretty": "https://profiles.topcoder.com/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9_.]+$",
+   "known": [
+    "USER"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "picturepush.com",
+   "uri_check": "https://{account}.picturepush.com/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "yoskark"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Tiendanube",
+   "uri_check": "https://{account}.mitiendanube.com/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Dcinside",
+   "uri_check": "https://gallog.dcinside.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "anrbrb"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "PromoDJ",
+   "uri_check": "https://promodj.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "shor.by",
+   "uri_check": "https://shor.by/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "0gs0"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Linuxfr",
+   "uri_check": "https://linuxfr.org/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "kvraudio.com/forum",
+   "uri_check": "https://www.kvraudio.com/forum/memberlist.php?mode=viewprofile&un={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "AndrewLMacaulay"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Spark",
+   "uri_check": "https://spark.ru/startup/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "green"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Tripline",
+   "uri_check": "https://www.tripline.net/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Dealabs",
+   "uri_check": "https://www.dealabs.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "nick": "[a-z0-9]{4,16}",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Wishlistr",
+   "uri_check": "https://www.wishlistr.com/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "mel.fm",
+   "uri_check": "https://mel.fm/blog/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "sos-detskie-derevni"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "DeepDreamGenerator",
+   "uri_check": "https://deepdreamgenerator.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "beasternchen"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "1x",
+   "uri_check": "https://1x.com/{account}",
+   "e_code": 200,
+   "e_string": "create_exhibition_name",
+   "m_code": 200,
+   "m_string": "1x.com • In Pursuit of the Sublime",
+   "known": [
+    "michaelafiresova"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "monkey.org",
+   "uri_check": "https://monkey.org/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "chunk"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "many.link",
+   "uri_check": "https://many.link/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "lartisto"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "sessionize.com",
+   "uri_check": "https://sessionize.com/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "theabbie"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Mydealz",
+   "uri_check": "https://www.mydealz.de/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Infourok",
+   "uri_check": "https://infourok.ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "artemeva-evgeniya-evgenevna"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "viblo.asia",
+   "uri_check": "https://viblo.asia/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "donerightlabs"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "partnerkin.com",
+   "uri_check": "https://partnerkin.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "test"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Chatujme.cz",
+   "uri_check": "https://profil.chatujme.cz/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^.]+$",
+   "known": [
+    "david"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "ManifoldMarkets",
+   "uri_check": "https://manifold.markets/{account}",
+   "e_code": 200,
+   "e_string": ">Payments</div>",
+   "m_code": 200,
+   "m_string": "Less than 1% chance anything exists at this url.",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "phatwalletforums.com",
+   "uri_check": "https://phatwalletforums.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ronzilla"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "c3.hu",
+   "uri_check": "https://www.c3.hu/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ejsport"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Illustrators",
+   "uri_check": "https://illustrators.ru/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "red"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Spletnik",
+   "uri_check": "https://spletnik.ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "www.whonix.org",
+   "uri_check": "https://www.whonix.org/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "0brand"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "paperblog.fr",
+   "uri_check": "https://www.paperblog.fr/users/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "romy21"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Mouthshut",
+   "uri_check": "https://www.mouthshut.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "idpf.org/forums",
+   "uri_check": "https://idpf.org/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "serslildskece"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "wirtube.de",
+   "uri_check": "https://wirtube.de/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "charles_clark"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "glitter-graphics.com",
+   "uri_check": "https://www.glitter-graphics.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "morticia"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "clarity.fm",
+   "uri_check": "https://clarity.fm/{account}",
+   "e_code": 200,
+   "e_string": "user-profile-image",
+   "m_code": 200,
+   "m_string": "On Demand Business Advice</title",
+   "known": [
+    "theabbie"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "smart-lab.ru",
+   "uri_check": "https://smart-lab.ru/profile/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Weblancer",
+   "uri_check": "https://www.weblancer.net/users/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "alraa"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "3ddd",
+   "uri_check": "https://3ddd.ru/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "profi.ru",
+   "uri_check": "https://profi.ru/profile/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "EgorovRV"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "myslo.ru",
+   "uri_check": "https://myslo.ru/user/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "admin"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Zora",
+   "uri_check": "https://zora.co/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jacob"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "KingMods",
+   "uri_check": "https://www.kingmods.net/nl/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "zioficus"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ncnews.co",
+   "uri_check": "https://ncnews.co/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "John-Kusolo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "InterPals",
+   "uri_check": "https://www.interpals.net/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "Ani World",
+   "uri_check": "https://aniworld.to/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "gem.wiki",
+   "uri_check": "https://www.gem.wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Gregorclark"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pokemondb.net",
+   "uri_check": "https://pokemondb.net/pokebase/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Vines"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "news2.ru",
+   "uri_check": "https://www.news2.ru/profile/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 303,
+   "m_string": "",
+   "known": [
+    "treffmans"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pixelfed.de",
+   "uri_check": "https://pixelfed.de/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "tercean"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "fusionauth.io/community/forum",
+   "uri_check": "https://fusionauth.io/community/forum/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "dan"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Kakuyomu",
+   "uri_check": "https://kakuyomu.jp/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Vero",
+   "uri_check": "https://vero.co/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Soop",
+   "uri_check": "https://api-channel.sooplive.co.kr/v1.1/channel/{account}/station",
+   "uri_pretty": "https://www.sooplive.co.kr/station/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "udkn"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "wevolver.com",
+   "uri_check": "https://www.wevolver.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "samir.jaber"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pxlmo.com",
+   "uri_check": "https://pxlmo.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "pxlmo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "numer.ai",
+   "uri_check": "https://numer.ai/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "deepimpact6680"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Vjudge",
+   "uri_check": "https://VJudge.net/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "tokitsukaze"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "TheSimsResource",
+   "uri_check": "https://www.thesimsresource.com/members/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "DanSimsFantasy"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "wox.cc",
+   "uri_check": "https://wox.cc/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "toaru"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Topmate",
+   "uri_check": "https://topmate.io/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "consumerrights.wiki",
+   "uri_check": "https://consumerrights.wiki/w/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Matt78"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "grassrootsmotorsports.com",
+   "uri_check": "https://grassrootsmotorsports.com/members/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "914Driver"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Erome",
+   "uri_check": "https://www.erome.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "bob"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "tasvideos.org",
+   "uri_check": "https://tasvideos.org/Users/Profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "InputEvelution"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "skeptikon.fr",
+   "uri_check": "https://skeptikon.fr/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "largumentarium"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "talkleft.com",
+   "uri_check": "https://www.talkleft.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "CaptHowdy"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "VLR",
+   "uri_check": "https://www.vlr.gg/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "optms"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Trisquel",
+   "uri_check": "https://trisquel.info/it/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "redfox"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Galaxy Club",
+   "uri_check": "https://www.galaxyclub.nl/forums/gebruiker/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "berke"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "merveilles.town",
+   "uri_check": "https://merveilles.town/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "rek"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "vidlii.com",
+   "uri_check": "https://www.vidlii.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "SyifaBurger"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Hoobly",
+   "uri_check": "https://www.hoobly.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "lankadevelopers.lk",
+   "uri_check": "https://lankadevelopers.lk/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "nubelle"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "resourcespace.com",
+   "uri_check": "https://www.resourcespace.com/knowledge-base/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "searching-in-resourcespace"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "laravel.io/forum",
+   "uri_check": "https://laravel.io/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "harris10"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "galgame.dev",
+   "uri_check": "https://galgame.dev/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "hwjking"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "makertube.net",
+   "uri_check": "https://makertube.net/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "astrocohors_solar_video"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "webcamscenter.com",
+   "uri_check": "https://webcamscenter.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "wwarda"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "quantconnect.com/forum",
+   "uri_check": "https://www.quantconnect.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "eden-wheeler"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "E621",
+   "uri_check": "https://e621.net/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "dosgamesarchive.com",
+   "uri_check": "https://www.dosgamesarchive.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "sunrise-games"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Gingerbread",
+   "uri_check": "https://www.gingerbread.org.uk/members/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SeoClerks",
+   "uri_check": "https://www.seoclerks.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "NhacCuaTui",
+   "uri_check": "https://www.nhaccuatui.com/user/{account}.html",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "admin"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "lionking.org",
+   "uri_check": "https://lionking.org/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "kiara"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "lightstalking.com",
+   "uri_check": "https://www.lightstalking.com/author/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jasonrow"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "applefritter.com",
+   "uri_check": "https://www.applefritter.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "aurbo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "det.social",
+   "uri_check": "https://det.social/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "AchimTheobald"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "bitpapa.com",
+   "uri_check": "https://bitpapa.com/ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Larisa70"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Ruby China",
+   "uri_check": "https://ruby-china.org/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "huacnlee"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "reactor.cc",
+   "uri_check": "https://reactor.cc/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "Пышь"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Fragment",
+   "uri_check": "https://fragment.com/username/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "durov"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "usamimi.info",
+   "uri_check": "https://usamimi.info/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "abi"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ikiwiki.info",
+   "uri_check": "https://ikiwiki.info/users/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jon"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "physicsoverflow.org",
+   "uri_check": "https://physicsoverflow.org/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "TwoBs"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Nothing Community",
+   "uri_check": "https://nothing.community/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Carl"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Clozemaster",
+   "uri_check": "https://www.clozemaster.com/players/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "green"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "princexml.com/forum",
+   "uri_check": "https://www.princexml.com/forum/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 303,
+   "m_string": "",
+   "known": [
+    "mikeday"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "999.md",
+   "uri_check": "https://999.md/ru/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ivanov25"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "taittsuu.com",
+   "uri_check": "https://taittsuu.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "sphere"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "friendica.world",
+   "uri_check": "https://friendica.world/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "protestation"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "superspl.at",
+   "uri_check": "https://superspl.at/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "thetax1"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "imgsrc.ru",
+   "uri_check": "https://imgsrc.ru/main/user.php?user={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "tilvids.com",
+   "uri_check": "https://tilvids.com/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "vecinos_latin_american_history_vids"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "AjaxShowtime",
+   "uri_check": "https://www.ajaxshowtime.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Spielmacher"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Allhockey",
+   "uri_check": "https://allhockey.ru/blog/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Dmitri Nikulin"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Runitonce",
+   "uri_check": "https://www.runitonce.com/users/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "swebbtv.se",
+   "uri_check": "https://swebbtv.se/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "swebbtv"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "oshwlab.com",
+   "uri_check": "https://oshwlab.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "zoey123"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "mover.uz",
+   "uri_check": "https://mover.uz/channel/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "AlterEgo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Showme",
+   "uri_check": "https://www.showme.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Stereo",
+   "uri_check": "https://stereo.ru/users/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[^\\.]+$",
+   "known": [
+    "Yamiha"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pr0gramm",
+   "uri_check": "https://pr0gramm.com/api/profile/info?name={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "cha0s"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Coddy",
+   "uri_check": "https://coddy.tech/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "loc210z"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pixey.org",
+   "uri_check": "https://pixey.org/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "stux"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pentester Lab",
+   "uri_check": "https://pentesterlab.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[\\w]{4,30}$",
+   "known": [
+    "0day"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Snooth",
+   "uri_check": "https://www.snooth.com/author/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "joshua"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "trump.wiki",
+   "uri_check": "https://www.trump.wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Agthorne"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "InDeLeiderstrui",
+   "uri_check": "https://www.indeleiderstrui.nl/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "yskonijn"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "te4.org",
+   "uri_check": "https://te4.org/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "llamakorn"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "icrontic.com",
+   "uri_check": "https://icrontic.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "primesuspect"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Nitro Type",
+   "uri_check": "https://www.nitrotype.com/racer/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "jianclash"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "bg3.wiki",
+   "uri_check": "https://bg3.wiki/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "HiddenDragon"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "kolektiva.media",
+   "uri_check": "https://kolektiva.media/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "backlashtv"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "spectra.video",
+   "uri_check": "https://spectra.video/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "mgfp"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SoylentNews",
+   "uri_check": "https://soylentnews.org/~{account}",
+   "e_code": 200,
+   "e_string": "class=\"data_head\"",
+   "m_code": 200,
+   "m_string": "The user you requested does not exist, no matter how much you wish this might be the case.",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "peertube.uno",
+   "uri_check": "https://peertube.uno/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "mksviii"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "anvil.works",
+   "uri_check": "https://anvil.works/forum/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "divyeshlakhotia"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "diggita.com",
+   "uri_check": "https://diggita.com/api/v3/user?username={account}",
+   "uri_pretty": "https://diggita.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "SimoneViaggiatore"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SchrijvenOnline",
+   "uri_check": "https://schrijvenonline.org/gebruiker/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "renate-van-holst"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "mstdn.science",
+   "uri_check": "https://mstdn.science/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "gleb"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "privetsochi.ru",
+   "uri_check": "https://privetsochi.ru/profile/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "anick"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Shophelp",
+   "uri_check": "https://shophelp.ru/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "green"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pepper PL",
+   "uri_check": "https://www.pepper.pl/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "FireChicken"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "tinkerine.com",
+   "uri_check": "https://tinkerine.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "h1988me"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Flashflashrevolution",
+   "uri_check": "https://www.flashflashrevolution.com/profile/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Proglib",
+   "uri_check": "https://proglib.io/u/{account}/posts",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "red"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "textkit.com/greek-latin-forum",
+   "uri_check": "https://www.textkit.com/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "mwh"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "emoji.gg",
+   "uri_check": "https://emoji.gg/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "decaydrop"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Spells8",
+   "uri_check": "https://forum.spells8.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "susurrus"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Promodescuentos",
+   "uri_check": "https://www.promodescuentos.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Crypto Hack",
+   "uri_check": "https://cryptohack.org/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "arabeyes.org",
+   "uri_check": "https://www.arabeyes.org/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Youssef"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "drupal.ru",
+   "uri_check": "https://drupal.ru/username/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "alex"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "outof.games",
+   "uri_check": "https://outof.games/members/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "demonxz95"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "peertube.wtf",
+   "uri_check": "https://peertube.wtf/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "userxeewlxw3"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pepper",
+   "uri_check": "https://www.pepper.ru/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "2d-3d",
+   "uri_check": "https://www.2d-3d.ru/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ngl.link",
+   "uri_check": "https://ngl.link/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "youbutdumberr"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "granotas.net",
+   "uri_check": "https://granotas.net/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "rana-baileys"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Preisjaeger",
+   "uri_check": "https://www.preisjaeger.at/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "Stefan"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "codesaya.com",
+   "uri_check": "https://codesaya.com/u/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ravlyandreasp"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "tunnel.ru",
+   "uri_check": "https://tunnel.ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "tunnel"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "CSSBattle",
+   "uri_check": "https://cssbattle.dev/player/{account}",
+   "e_code": 200,
+   "e_string": "\"player\":{\"id\"",
+   "m_code": 200,
+   "m_string": "\"player\":null",
+   "known": [
+    "beo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "poliverso.org",
+   "uri_check": "https://poliverso.org/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ferrante"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Islive",
+   "uri_check": "https://www.islive.nl/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Emma93"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "libertycity.ru",
+   "uri_check": "https://libertycity.ru/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "AlexShaixe"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "paperjale.eus",
+   "uri_check": "https://paperjale.eus/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Alex"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Voicesevas",
+   "uri_check": "https://voicesevas.ru/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "metapixl.com",
+   "uri_check": "https://metapixl.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "andre"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "F1Maximaal",
+   "uri_check": "https://www.f1maximaal.nl/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Supermax-"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "brogue.wiki",
+   "uri_check": "https://brogue.wiki/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Eel"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "www.kicksecure.com",
+   "uri_check": "https://www.kicksecure.com/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Adretest"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "fotofed.nl",
+   "uri_check": "https://fotofed.nl/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ruud"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "loma.ml",
+   "uri_check": "https://loma.ml/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "feb"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "desmotivaciones.es",
+   "uri_check": "https://desmotivaciones.es/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "oscar6897"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Imood",
+   "uri_check": "https://www.imood.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Aryion",
+   "uri_check": "https://aryion.com/g4/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ShaboJohnson"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "IDLProcycling",
+   "uri_check": "https://www.idlprocycling.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "gearguru33"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Nixp",
+   "uri_check": "https://www.nixp.ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "fly4life"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ovinnederland.nl",
+   "uri_check": "https://ovinnederland.nl/memberlist.php?mode=viewprofile&un={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Meltrain"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "fronteers.nl",
+   "uri_check": "https://www.fronteers.nl/nl/leden/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "anneke-sinnema"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "catodon.rocks",
+   "uri_check": "https://catodon.rocks/.well-known/webfinger?resource=acct:{account}@catodon.rocks",
+   "uri_pretty": "https://catodon.rocks/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "panos"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "breakintochat.com",
+   "uri_check": "https://breakintochat.com/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "DialupDownload"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "squeet.me",
+   "uri_check": "https://squeet.me/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "deutschewelle"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "labyrinth.zone",
+   "uri_check": "https://labyrinth.zone/.well-known/webfinger?resource=acct:{account}@labyrinth.zone",
+   "uri_pretty": "https://labyrinth.zone/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Clygro"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Autokadabra",
+   "uri_check": "https://autokadabra.ru/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ottawa.place",
+   "uri_check": "https://ottawa.place/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Pinchy63"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "stepmodifications.org",
+   "uri_check": "https://stepmodifications.org/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "1stGamer"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "clip.place",
+   "uri_check": "https://clip.place/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jogeha"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Wolpy",
+   "uri_check": "https://wolpy.com/{account}/profile",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "AppsTorrent",
+   "uri_check": "https://appstorrent.ru/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "mr.Editor"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "homsk.com",
+   "uri_check": "https://homsk.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "martin"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "urusai.social",
+   "uri_check": "https://urusai.social/.well-known/webfinger?resource=acct:{account}@urusai.social",
+   "uri_pretty": "https://urusai.social/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "askDNA"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "venera.social",
+   "uri_check": "https://venera.social/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "rlaimondas"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "peertube.stream",
+   "uri_check": "https://peertube.stream/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "raph"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "remix64.com",
+   "uri_check": "https://remix64.com/member/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "fluke73"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "bierista.nl",
+   "uri_check": "https://bierista.nl/profiles/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "finja.oldenhage"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "devs.live",
+   "uri_check": "https://devs.live/.well-known/webfinger?resource=acct:{account}@devs.live",
+   "uri_pretty": "https://devs.live/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "qlmar"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "nin.wiki",
+   "uri_check": "https://www.nin.wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Piggy"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "lrepacks.net",
+   "uri_check": "https://lrepacks.net/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "CAH9I"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "rimworldwiki.com",
+   "uri_check": "https://rimworldwiki.com/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "00Banshee00"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "wineberserkers.com/forum",
+   "uri_check": "https://www.wineberserkers.com/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Neal.Mollen"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "tubefree.org",
+   "uri_check": "https://tubefree.org/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ozoned"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "donotsta.re",
+   "uri_check": "https://donotsta.re/.well-known/webfinger?resource=acct:{account}@donotsta.re",
+   "uri_pretty": "https://donotsta.re/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "domi"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "incels.wiki",
+   "uri_check": "https://incels.wiki/w/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Mike"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "toobnix.org",
+   "uri_check": "https://toobnix.org/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "screwtape"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Omoimot",
+   "uri_check": "https://omoimot.ru/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "gbf.wiki",
+   "uri_check": "https://gbf.wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "ElGnomo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "adybov.ru/forum",
+   "uri_check": "https://adybov.ru/forum/memberlist.php?mode=viewprofile&un={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "TYMAH"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pkgbuild.com",
+   "uri_check": "https://pkgbuild.com/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jelle"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Newreporter",
+   "uri_check": "https://newreporter.org/author/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "lilya"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ben10club.org",
+   "uri_check": "https://ben10club.org/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "tactical-ochoa"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "impdb.org",
+   "uri_check": "https://impdb.org/index.php?title=User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "3loader"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "fediverse.tv",
+   "uri_check": "https://fediverse.tv/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "radioslibres"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "tankie.tube",
+   "uri_check": "https://tankie.tube/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "the_miscellaneous_marxist_leninist"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "zalicz.net",
+   "uri_check": "https://zalicz.net/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "-KaI-"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ciberlandia.pt",
+   "uri_check": "https://ciberlandia.pt/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "PureDeNoticias"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "mindlessselfindulgence.com/board",
+   "uri_check": "https://mindlessselfindulgence.com/members/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "_cat_"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Cad",
+   "uri_check": "https://cad.ru/ru/forum/index.php?PAGE_NAME=profile_view&UID={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "SergeT"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "emgu.com",
+   "uri_check": "https://emgu.com/wiki/index.php?title=User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Aamir.abbas765"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pirati.ca",
+   "uri_check": "https://pirati.ca/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "heluecht"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "hollowknight.wiki",
+   "uri_check": "https://hollowknight.wiki/w/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Polymeric"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "tardigram.com",
+   "uri_check": "https://tardigram.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "obijuan"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pensionerka.com",
+   "uri_check": "https://pensionerka.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Dennisgom"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Play.md",
+   "uri_check": "https://play.md/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "green"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "outerheaven.club",
+   "uri_check": "https://outerheaven.club/.well-known/webfinger?resource=acct:{account}@outerheaven.club",
+   "uri_pretty": "https://outerheaven.club/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "NeonPurpleStar"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "indymotion.fr",
+   "uri_check": "https://indymotion.fr/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "le_voisin_den_face"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "fair.tube",
+   "uri_check": "https://fair.tube/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "civicdatalab"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Escapetalk",
+   "uri_check": "https://escapetalk.nl/profiel/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "ironval"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "shitposter.world",
+   "uri_check": "https://shitposter.world/.well-known/webfinger?resource=acct:{account}@shitposter.world",
+   "uri_pretty": "https://shitposter.world/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "sourcreampringles_SoundCloud"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pychess",
+   "uri_check": "https://www.pychess.org/@/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "gbtami"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "shaiba.kz",
+   "uri_check": "https://shaiba.kz/user/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "zTz77"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "FR-Fans",
+   "uri_check": "https://www.fr-fans.nl/profiel/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "feyenaarder"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "steampunker.ru",
+   "uri_check": "https://steampunker.ru/profile/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Shelezyakin"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "AudioZ",
+   "uri_check": "https://audioz.download/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "hidera"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Soundgym",
+   "uri_check": "https://www.soundgym.co/member/profile?m={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "raydrcougso"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "exquisite.tube",
+   "uri_check": "https://exquisite.tube/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "netwerk_digitale_samenleving"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "cooked.wiki",
+   "uri_check": "https://cooked.wiki/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "majesstic"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "bonfire.cafe",
+   "uri_check": "https://bonfire.cafe/.well-known/webfinger?resource=acct:{account}@bonfire.cafe",
+   "uri_pretty": "https://bonfire.cafe/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "mayel"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Astroblogs",
+   "uri_check": "https://www.astroblogs.nl/forums/users/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "monique_"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Jeroen.nl",
+   "uri_check": "https://jeroen.nl/profiel/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jeronimo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Psyera",
+   "uri_check": "https://psyera.ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "eskariot"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "nerdica.net",
+   "uri_check": "https://nerdica.net/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "sergeypetrov"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "dalek.zone",
+   "uri_check": "https://dalek.zone/a/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "saruya"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "blob.cat",
+   "uri_check": "https://blob.cat/.well-known/webfinger?resource=acct:{account}@blob.cat",
+   "uri_pretty": "https://blob.cat/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "icedquinn"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pixelfed.ca",
+   "uri_check": "https://pixelfed.ca/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Shadow"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Gentlemint",
+   "uri_check": "https://gentlemint.com/users/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "zamoose"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "usamodelkina.ru",
+   "uri_check": "https://usamodelkina.ru/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "P13"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "forth-standard.org",
+   "uri_check": "https://forth-standard.org/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "nspies"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "computerfairi.es",
+   "uri_check": "https://computerfairi.es/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "JuiceThatToots"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "www.ffxiah.com",
+   "uri_check": "https://www.ffxiah.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "Genoxd"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "dubstepforum.com",
+   "uri_check": "https://www.dubstepforum.com/forum/memberlist.php?mode=viewprofile&un={account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "dubway"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Sexuria",
+   "uri_check": "https://sexuria.net/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Deposit888"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "pingvinus.ru",
+   "uri_check": "https://pingvinus.ru/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ksu"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Dartsnieuws",
+   "uri_check": "https://dartsnieuws.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Cockeledokes"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "luzeed.org",
+   "uri_check": "https://luzeed.org/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "kyva"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Trawelling",
+   "uri_check": "https://traewelling.de/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "lassestolley"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Status Cafe",
+   "uri_check": "https://status.cafe/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "profe.social",
+   "uri_check": "https://profe.social/users/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "ana.laura.ponce"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "vas3k.club",
+   "uri_check": "https://vas3k.club/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Lantos"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "wikimedia.org.au",
+   "uri_check": "https://wikimedia.org.au/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "99of9"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ichi.city",
+   "uri_check": "https://ichi.city/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "bet"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "dt125r.co.uk",
+   "uri_check": "https://dt125r.co.uk/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "calum"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "fgc.network",
+   "uri_check": "https://fgc.network/.well-known/webfinger?resource=acct:{account}@fgc.network",
+   "uri_pretty": "https://fgc.network/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "eventhubs"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "arcraiders.wiki",
+   "uri_check": "https://arcraiders.wiki/wiki/User:{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "Sandstorm"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "pagan.plus",
+   "uri_check": "https://pagan.plus/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Cat_LeFey"
+   ],
+   "cat": "religion"
+  },
+  {
+   "name": "PokeFarm",
+   "uri_check": "https://pokefarm.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Niet"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Minecraft-statistic",
+   "uri_check": "https://minecraft-statistic.net/ru/player/{account}.html",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Right"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "polyglot.city",
+   "uri_check": "https://polyglot.city/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "the_turtle"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Connosr",
+   "uri_check": "https://www.connosr.com/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "shitpost.cloud",
+   "uri_check": "https://shitpost.cloud/.well-known/webfinger?resource=acct:{account}@shitpost.cloud",
+   "uri_pretty": "https://shitpost.cloud/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Kensurgence"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "aep-emu.de",
+   "uri_check": "https://www.aep-emu.de/flarum/public/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "pYRo"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "callcentersindia.co.in",
+   "uri_check": "https://www.callcentersindia.co.in/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "zupersayko"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "stereophonic.space",
+   "uri_check": "https://stereophonic.space/.well-known/webfinger?resource=acct:{account}@stereophonic.space",
+   "uri_pretty": "https://stereophonic.space/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "captainepoch"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "porno.nl",
+   "uri_check": "https://www.porno.nl/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "katy-sweet"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "dflund.se",
+   "uri_check": "https://dflund.se/~{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "fernbom"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "nixnet.social",
+   "uri_check": "https://nixnet.social/.well-known/webfinger?resource=acct:{account}@nixnet.social",
+   "uri_pretty": "https://nixnet.social/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "disroot"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Grailed",
+   "uri_check": "https://www.grailed.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "TheMovieDB",
+   "uri_check": "https://www.themoviedb.org/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "CashApp",
+   "uri_check": "https://cash.app/${account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "hotdiggitydog"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Framapiaf",
+   "uri_check": "https://framapiaf.org/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9_]{1,30}$",
+   "known": [
+    "pylapp"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Ionic Forum",
+   "uri_check": "https://forum.ionicframework.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "theblue222"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Playstrategy",
+   "uri_check": "https://playstrategy.org/@/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "oruro"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Credly",
+   "uri_check": "https://www.credly.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "credly"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "All Things Worn",
+   "uri_check": "https://www.allthingsworn.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "pink"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Crowdin",
+   "uri_check": "https://crowdin.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9._-]{2,255}$",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "BOOTH",
+   "uri_check": "https://{account}.booth.pm/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "nick": "^[\\w@-]+?$",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SublimeForum",
+   "uri_check": "https://forum.sublimetext.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "mstdn.social",
+   "uri_check": "https://mstdn.social/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "MagicLike"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SpaceHey",
+   "uri_check": "https://spacehey.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Substack",
+   "uri_check": "https://{account}.substack.com/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9][a-zA-Z0-9_-]{1,60}$",
+   "known": [
+    "green"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "AllMyLinks",
+   "uri_check": "https://allmylinks.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-z0-9][a-z0-9-]{2,32}$",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Blitz Tactics",
+   "uri_check": "https://blitztactics.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Lance5500"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "addons.wago.io",
+   "uri_check": "https://addons.wago.io/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Bezuzyteczna",
+   "uri_check": "https://bezuzyteczna.pl/uzytkownicy/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Jackson"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Cryptomator Forum",
+   "uri_check": "https://community.cryptomator.org/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "michael"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Mamot",
+   "uri_check": "https://mamot.fr/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "nick": "^[a-zA-Z0-9_]{1,30}$",
+   "known": [
+    "anciensEnssat"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "LushStories",
+   "uri_check": "https://www.lushstories.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "chris_brown"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Caddy Community",
+   "uri_check": "https://caddy.community/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "taako_magnusen"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "mastodon.cloud",
+   "uri_check": "https://mastodon.cloud/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "TheAdmin"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Platzi",
+   "uri_check": "https://platzi.com/p/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "freddier"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Joplin Forum",
+   "uri_check": "https://discourse.joplinapp.org/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "laurent"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "social.tchncs.de",
+   "uri_check": "https://social.tchncs.de/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Milan"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Choice Community",
+   "uri_check": "https://choice.community/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "gordon"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "exophase",
+   "uri_check": "https://www.exophase.com/user/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "LottieFiles",
+   "uri_check": "https://lottiefiles.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "lottiefiles"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "fixya",
+   "uri_check": "https://www.fixya.com/users/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "mastodon.xyz",
+   "uri_check": "https://mastodon.xyz/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "TheKinrar"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "n8n Community",
+   "uri_check": "https://community.n8n.io/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "n8n"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "TnAFlix",
+   "uri_check": "https://www.tnaflix.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "hacker"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Python.org Discussions",
+   "uri_check": "https://discuss.python.org/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "pablogsal"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "HackTheBox",
+   "uri_check": "https://forum.hackthebox.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "angar"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "ShitpostBot5000",
+   "uri_check": "https://www.shitpostbot.com/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Nyaa.si",
+   "uri_check": "https://nyaa.si/user/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SEOForum",
+   "uri_check": "https://seoforum.com/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ko"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "leasehackr",
+   "uri_check": "https://forum.leasehackr.com/u/{account}/summary/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "adam"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Listed",
+   "uri_check": "https://listed.to/@{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "listed"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Needrom",
+   "uri_check": "https://www.needrom.com/author/{account}/",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "needrom"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Signal",
+   "uri_check": "https://community.signalusers.org/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jlund"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "APClips",
+   "uri_check": "https://apclips.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "onlybbyraq"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Airliners",
+   "uri_check": "https://www.airliners.net/user/{account}/profile/photos",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "yushinlin"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "PepperNL",
+   "uri_check": "https://nl.pepper.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "Dynaw"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Car Talk Community",
+   "uri_check": "https://community.cartalk.com/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "always_fixing"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "BioHacking",
+   "uri_check": "https://forum.dangerousthings.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "blue"
+   ],
+   "cat": "health"
+  },
+  {
+   "name": "Airbit",
+   "uri_check": "https://airbit.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "airbit"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "HackenProof (Hackers)",
+   "uri_check": "https://hackenproof.com/hackers/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 302,
+   "m_string": "",
+   "nick": "^[\\w-]{,34}$",
+   "known": [
+    "blazezaria"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Icons8 Community",
+   "uri_check": "https://community.icons8.com/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "thefourCraft"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Jupyter Community Forum",
+   "uri_check": "https://discourse.jupyter.org/u/{account}/summary",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "choldgraf"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Discord.bio",
+   "uri_check": "https://discords.com/api-v2/bio/details/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "robert"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Issuu",
+   "uri_check": "https://issuu.com/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "jenny"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Rclone Forum",
+   "uri_check": "https://forum.rclone.org/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "ncw"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Valorant Forums",
+   "uri_check": "https://valorantforums.com/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "Wolves"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "Pepperdeals",
+   "uri_check": "https://www.pepperdeals.se/profile/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 410,
+   "m_string": "",
+   "known": [
+    "Mark"
+   ],
+   "cat": "misc"
+  },
+  {
+   "name": "SWAPD",
+   "uri_check": "https://swapd.co/u/{account}",
+   "e_code": 200,
+   "e_string": "{account}",
+   "m_code": 404,
+   "m_string": "",
+   "known": [
+    "swapd"
+   ],
+   "cat": "misc"
+  }
+ ]
+}

@@ -92,7 +92,7 @@ type Lead struct {
 
 // NextSeeds lists what the findings allow to check next.
 func NextSeeds(seed Seed, findings []Finding) []Lead {
-	kinds := map[string]Kind{"ip": KindIP, "host": KindDomain, "mail_domain": KindDomain, "nick": KindNick, "email": KindEmail}
+	kinds := map[string]Kind{"ip": KindIP, "host": KindDomain, "mail_domain": KindDomain, "nick": KindNick, "email": KindEmail, "phone": KindPhone}
 	var out []Lead
 	key := func(s Seed) Seed { return Seed{s.Kind, strings.ToLower(s.Value)} }
 	seen := map[Seed]bool{key(seed): true}

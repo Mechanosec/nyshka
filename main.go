@@ -21,7 +21,7 @@ const usage = `Використання: nyshka [прапорці] <домен |
   -o ФАЙЛ      зберегти HTML-звіт
   --deep       перевірити й знайдені зачіпки: один крок, до 5 штук
   --extended   для email: чи зайнята адреса на сайтах; для ніка: ще й дорослі,
-               дейтингові, медичні та політичні сайти
+               дейтингові, медичні, релігійні та політичні сайти
   --json       вивести JSON
 
 Приклади:
@@ -60,15 +60,15 @@ func sourcesFor(env *Env, seed Seed) []Source {
 func builtInSources(seed Seed) []Source {
 	switch seed.Kind {
 	case KindDomain:
-		return DomainSources(seed.Value)
+		return append(DomainSources(seed.Value), SearchSource())
 	case KindIP:
-		return IPSources()
+		return append(IPSources(), SearchSource())
 	case KindEmail:
 		return append(EmailSources(), SearchSource())
 	case KindPhone:
 		return append(phoneSourcesFor(seed), SearchSource())
 	default:
-		return append(NickSources(), whatsMyName(wmnName, wmnSites), leakCheckSource, SearchSource())
+		return append(NickSources(), whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
 	}
 }
 

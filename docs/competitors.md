@@ -7,11 +7,11 @@
 | Утиліта | Сильна сторона | Що взято в nyshka |
 |---|---|---|
 | [WhatsMyName](https://github.com/WebBreacher/WhatsMyName) | 691 сайт із правилами «є» і «немає» | 267 сайтів, які пройшли відбір і живу перевірку |
-| [Sherlock](https://github.com/sherlock-project/sherlock), [Maigret](https://github.com/soxoj/maigret) | сотні й тисячі сайтів для ніка | нічого: добрих правил WhatsMyName досить, а більший список без перевірки дає більше хибних збігів |
-| [theHarvester](https://github.com/laramies/theHarvester), [subfinder](https://github.com/projectdiscovery/subfinder) | багато джерел піддоменів | Subdomain Center |
+| [Sherlock](https://github.com/sherlock-project/sherlock), [Maigret](https://github.com/soxoj/maigret) | сотні й тисячі сайтів для ніка | 401 сайт: із 863 популярних кандидатів лишилися ті, що наживо відрізнили справжній нік від двох вигаданих |
+| [theHarvester](https://github.com/laramies/theHarvester), [subfinder](https://github.com/projectdiscovery/subfinder) | багато джерел піддоменів | Subdomain Center, THC |
 | [SpiderFoot](https://github.com/smicallef/spiderfoot) | найширший набір джерел; останній коміт у клоні 2023 року | ідея перевіряти репутацію: GreyNoise, StopForumSpam, вузли Tor |
 | [PhoneInfoga](https://github.com/sundowndev/phoneinfoga) | розбір номера й пошукові запити | нічого: це вже є |
-| [holehe](https://github.com/megadose/holehe), [user-scanner](https://github.com/kaifcodec/user-scanner) | показують, де зареєстровано email | 12 перевірок «чи зайнята адреса» за прапорцем `--extended`; форм входу й відновлення пароля не взято, бо вони можуть надіслати людині лист |
+| [holehe](https://github.com/megadose/holehe), [user-scanner](https://github.com/kaifcodec/user-scanner) | показують, де зареєстровано email | 16 перевірок «чи зайнята адреса» за прапорцем `--extended`; форм входу й відновлення пароля не взято, бо вони можуть надіслати людині лист |
 | [GHunt](https://github.com/mxrch/GHunt) | дані акаунта Google | нічого: довелося б зберігати сесію, яка дає доступ до всього акаунта Google. Запускай GHunt окремо |
 
 ## Правила, за якими відбирали
@@ -28,6 +28,7 @@
 | AnubisDB | сміття для `example.com`, порожньо для справжнього домену |
 | AlienVault OTX, URLhaus, пошук людей у GitLab | вимагають входу або ключа |
 | Common Crawl, Columbus | не відповіли |
+| Telguarder, tellows, slick.ly, UnknownPhone | забороняють ботів у `robots.txt` або показують перевірку на бота |
 | Перевірки пошти з чужими ключами застосунків, вигаданим ID пристрою або перевіркою на бота (Spotify, Flipboard, Quizlet, Replit та інші) | довелося б прикидатися іншою програмою |
 
 LeakCheck і Hudson Rock показують лише назви витоків, типи даних і дату зараження. Частини логінів і паролів, які є у відповіді Hudson Rock, `nyshka` не читає.

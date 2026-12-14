@@ -37,7 +37,7 @@ func TestLiveMail(t *testing.T) {
 	client := NewClient().staying()
 	for _, r := range mailRules {
 		t.Run(r.Name, func(t *testing.T) {
-			for email, want := range map[string]bool{"test@test.com": true, "zqxjv83kd0qwe@gmail.com": false} {
+			for email, want := range map[string]bool{"test@gmail.com": true, "zqxjv83kd0qwe@gmail.com": false} {
 				if got, err := r.taken(context.Background(), client, email); err != nil || got != want {
 					t.Errorf("%s: taken=%v err=%v", email, got, err)
 				}

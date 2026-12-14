@@ -86,6 +86,12 @@ func DomainSources(domain string) []Source {
 			return urlscanDomain(ctx, env, domain)
 		}},
 		subdomainCenter(domain),
+		{Name: "THC", Run: thcDomain},
+		{Name: "Сервіси за DNS", Run: dnsServices},
+		{Name: "DNS SOA і CAA", Run: soaAndCAA},
+		{Name: "Microsoft 365", Run: microsoft365},
+		{Name: "Wikidata", Run: wikidata},
+		{Name: "OpenStreetMap", Timeout: 60 * time.Second, Run: openStreetMap},
 	}
 }
 

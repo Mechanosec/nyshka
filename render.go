@@ -26,7 +26,7 @@ var labels = map[string]string{
 	"network": "Мережа", "owner": "Власник мережі", "country": "Країна", "host": "Хост", "port": "Порт",
 	"tag": "Мітка", "org": "Організація", "os": "ОС", "vuln": "Вразливість", "spf": "SPF", "dmarc": "DMARC",
 	"name": "Ім'я", "profile": "Профіль", "location": "Місце", "job_title": "Посада", "account": "Акаунт",
-	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "spam": "Спам", "signed_up": "Пошта зареєстрована", "leaked": "Типи даних у витоках", "infected": "Комп'ютер заражено викрадачем паролів", "line_type": "Тип номера",
+	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "spam": "Спам", "signed_up": "Пошта зареєстрована", "leaked": "Типи даних у витоках", "infected": "Комп'ютер заражено викрадачем паролів", "line_type": "Тип номера", "phone": "Телефон", "service": "Сервіс", "caa": "Дозволений центр сертифікатів", "abuse": "Скарги на мережу",
 	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",

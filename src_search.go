@@ -20,16 +20,22 @@ const (
 	searchName  = "Пошук у вебі"
 	adSites     = "(site:olx.ua OR site:prom.ua OR site:work.ua OR site:dom.ria.com OR site:auto.ria.com)"
 	socialSites = "(site:facebook.com OR site:instagram.com OR site:linkedin.com OR site:t.me OR site:x.com OR site:tiktok.com)"
+	forumSites  = "(site:github.com OR site:reddit.com OR site:pastebin.com OR site:stackoverflow.com OR site:youtube.com OR site:dou.ua)"
 	documents   = "(filetype:pdf OR filetype:docx OR filetype:xlsx)"
 )
 
 // searchQueries are exact-match queries; phones are searched in every common spelling.
 func searchQueries(seed Seed) []string {
 	values := []string{seed.Value}
-	extra := []string{documents}
+	extra := []string{documents, socialSites}
 	switch seed.Kind {
+	case KindIP:
+		return []string{`"` + seed.Value + `"`}
+	case KindDomain:
+		return []string{"site:" + seed.Value + " " + documents, "site:" + seed.Value + " (контакти OR contacts OR email)",
+			`"@` + seed.Value + `"`, `"` + seed.Value + `" -site:` + seed.Value}
 	case KindNick:
-		extra = []string{socialSites}
+		extra = []string{socialSites, forumSites}
 	case KindPhone:
 		extra = []string{adSites, socialSites, documents}
 		if n, err := phonenumbers.Parse(seed.Value, ""); err == nil {
@@ -55,6 +61,8 @@ func searchQueries(seed Seed) []string {
 	return out
 }
 
+var errPlan = errors.New("безкоштовний план Serper не дозволяє частину запитів")
+
 type page struct{ Title, URL, Text string }
 
 // seedMatcher finds the seed in a search result: search engines loosen exact queries.
@@ -75,6 +83,10 @@ func seedMatcher(seed Seed) *regexp.Regexp {
 			forms += "|" + spaced(local)
 		}
 		return regexp.MustCompile(`(?:^|\D)(?:` + forms + `)(?:\D|$)`)
+	case KindIP:
+		return regexp.MustCompile(`(?:^|[^\d.:a-f])` + regexp.QuoteMeta(seed.Value) + `(?:$|\.?[^\d.:a-f]|:\d+\b|[.:]$)`)
+	case KindDomain:
+		return regexp.MustCompile(`(?i)(?:^|[^a-z0-9-])` + regexp.QuoteMeta(seed.Value) + `(?:$|[^a-z0-9.-]|\.(?:$|[^a-z0-9]))`)
 	case KindEmail:
 		return regexp.MustCompile(`(?i)(?:^|[^a-z0-9._%+-])` + regexp.QuoteMeta(seed.Value) + `(?:$|[^a-z0-9.-]|\.(?:$|[^a-z0-9]))`)
 	}
@@ -101,6 +113,7 @@ func SearchSource() Source {
 			return nil, ErrNoKey
 		}
 		var out []Finding
+		var refused error
 		seen, hidden := map[string]bool{}, map[string]bool{}
 		shown := seedMatcher(seed)
 		for i, q := range searchQueries(seed) {
@@ -112,6 +125,10 @@ func SearchSource() Source {
 				}
 			}
 			pages, err := search(ctx, env, key, q)
+			if err == errPlan {
+				refused = err
+				continue
+			}
 			if err != nil {
 				return out, err // what was found so far stays in the report
 			}
@@ -131,12 +148,16 @@ func SearchSource() Source {
 					value += ": " + p.Text
 				}
 				out = append(out, guess("mention", value, p.URL))
-				if seed.Kind == KindPhone { // an address next to the number is often its owner's
-					for _, e := range findEmails(p.Text) {
+				for _, e := range findEmails(p.Text) {
+					// An address next to a number is often its owner's.
+					if seed.Kind == KindPhone || seed.Kind == KindDomain && (strings.HasSuffix(e, "@"+seed.Value) || strings.HasSuffix(e, "."+seed.Value)) {
 						out = append(out, guess("email", e, p.URL))
 					}
 				}
 			}
+		}
+		if refused != nil {
+			return out, refused
 		}
 		if len(out) == 0 && len(hidden) > 0 {
 			return nil, emptyNote(fmt.Sprintf("відкинуто сторінок: %d, у їх описі й адресі немає точного збігу", len(hidden)))
@@ -159,6 +180,9 @@ func serper(ctx context.Context, env *Env, key, query string) ([]page, error) {
 	}
 	if bytes.Contains(r.Body, []byte("Not enough credits")) {
 		return nil, errors.New("вичерпано ліміт ключа")
+	}
+	if bytes.Contains(r.Body, []byte("not allowed for free accounts")) {
+		return nil, errPlan
 	}
 	var body struct {
 		Organic []struct{ Title, Link, Snippet string }

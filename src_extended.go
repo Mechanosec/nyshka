@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -25,7 +26,7 @@ func extendedSources(seed Seed) []Source {
 	case KindEmail:
 		return []Source{registrations(mailRules)}
 	case KindNick:
-		return []Source{whatsMyName(sensitiveName, wmnSensitive)}
+		return []Source{whatsMyName(sensitiveName, slices.Concat(wmnSensitive, moreSensitive))}
 	}
 	return nil
 }

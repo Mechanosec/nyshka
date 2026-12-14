@@ -52,7 +52,9 @@ func PhoneSources() []Source {
 		{Name: "Call Insider", Run: callInsider},
 		{Name: "КтоЗвонил", Run: ktoZvonil},
 		{Name: "OpenStreetMap", Timeout: 60 * time.Second, Run: openStreetMap},
-		{Name: "Wikidata", Run: wikidataPhone},
+		{Name: "CallFilter", Run: callFilter},
+		{Name: "Телефонний довідник", Run: phoneDirectory},
+		{Name: "Wikidata", Run: wikidata},
 	}
 }
 
@@ -221,16 +223,7 @@ func storedFormats(n *phonenumbers.PhoneNumber) []string {
 }
 
 func openStreetMap(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
-	n, err := phonenumbers.Parse(seed.Value, "")
-	if err != nil {
-		return nil, err
-	}
-	q := "[out:json][timeout:40];("
-	for _, v := range storedFormats(n) {
-		for _, key := range []string{"phone", "contact:phone", "contact:mobile"} {
-			q += `nwr["` + key + `"="` + v + `"];`
-		}
-	}
+	q := "[out:json][timeout:40];(" + osmFilters(seed)
 	r, err := env.Client.Get(ctx, "https://overpass-api.de/api/interpreter?data="+url.QueryEscape(q+");out tags 10;"), nil)
 	if err != nil {
 		return nil, err
@@ -265,50 +258,23 @@ func openStreetMap(ctx context.Context, env *Env, seed Seed) ([]Finding, error) 
 			}
 		}
 		add("address", strings.Join(address, ", "))
-		if mail := cmp.Or(e.Tags["email"], e.Tags["contact:email"]); realEmail(mail) {
-			add("email", strings.ToLower(mail))
+		if mail := strings.ToLower(cmp.Or(e.Tags["email"], e.Tags["contact:email"])); realEmail(mail) && mail != seed.Value {
+			add("email", mail)
 		}
-		add("link", asLink(cmp.Or(e.Tags["website"], e.Tags["contact:website"])))
+		if seed.Kind != KindDomain {
+			add("link", asLink(cmp.Or(e.Tags["website"], e.Tags["contact:website"])))
+		}
+		if seed.Kind != KindPhone {
+			add("phone", cmp.Or(e.Tags["phone"], e.Tags["contact:phone"]))
+		}
 	}
 	return out, nil
 }
 
-func wikidataPhone(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
-	n, err := phonenumbers.Parse(seed.Value, "")
-	if err != nil {
-		return nil, err
-	}
-	q := `SELECT ?i ?iLabel ?site WHERE { VALUES ?p {"` + strings.Join(storedFormats(n), `" "`) + `"} ?i wdt:P1329 ?p.
-		OPTIONAL { ?i wdt:P856 ?site } SERVICE wikibase:label { bd:serviceParam wikibase:language "uk,en" } } LIMIT 10`
-	r, err := env.Client.Get(ctx, "https://query.wikidata.org/sparql?format=json&query="+url.QueryEscape(q), nil)
-	if err != nil {
-		return nil, err
-	}
-	type value struct{ Value string }
-	var body struct {
-		Results struct {
-			Bindings []struct {
-				I     value
-				Label value `json:"iLabel"`
-				Site  value
-			}
-		}
-	}
-	if err := decode(r, &body); err != nil {
-		return nil, err
-	}
-	var out []Finding
-	for _, b := range body.Results.Bindings {
-		out = append(out, guess("org", b.Label.Value, b.I.Value))
-		if l := asLink(b.Site.Value); l != "" {
-			out = append(out, guess("link", l, b.I.Value))
-		}
-	}
-	return onePerValue(out), nil
-}
-
-// phoneSourcesFor leaves out the Ukrainian directory for foreign numbers.
+// phoneSourcesFor leaves out the Ukrainian directories for foreign numbers.
 func phoneSourcesFor(seed Seed) []Source {
 	n, err := phonenumbers.Parse(seed.Value, "")
-	return slices.DeleteFunc(PhoneSources(), func(s Source) bool { return s.Name == "Call Insider" && (err != nil || uaDigits(n) == "") })
+	return slices.DeleteFunc(PhoneSources(), func(s Source) bool {
+		return slices.Contains([]string{"Call Insider", "CallFilter", "Телефонний довідник"}, s.Name) && (err != nil || uaDigits(n) == "")
+	})
 }

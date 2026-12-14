@@ -101,8 +101,8 @@ func TestOpenStreetMap(t *testing.T) {
 }
 
 func TestWikidataPhone(t *testing.T) {
-	body := `{"results":{"bindings":[{"i":{"value":"http://www.wikidata.org/entity/Q1"},"iLabel":{"value":"Посольство"},"site":{"value":"http://embassy.example.com/ua"}},
-	{"i":{"value":"http://www.wikidata.org/entity/Q1"},"iLabel":{"value":"Посольство"},"site":{"value":"http://embassy.example.com/en"}}]}}`
+	body := `{"results":{"bindings":[{"i":{"value":"http://www.wikidata.org/entity/Q1"},"iLabel":{"value":"Посольство"},"p":{"value":"http://www.wikidata.org/prop/direct/P856"},"x":{"value":"http://embassy.example.com/ua"}},
+	{"i":{"value":"http://www.wikidata.org/entity/Q1"},"iLabel":{"value":"Посольство"},"p":{"value":"http://www.wikidata.org/prop/direct/P856"},"x":{"value":"http://embassy.example.com/en"}}]}}`
 	got, _, err := runSource(t, PhoneSources(), "Wikidata", phoneEnv(200, body, nil), phoneSeed)
 	if err != nil {
 		t.Fatal(err)
