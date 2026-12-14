@@ -1,0 +1,137 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+var testTime = time.Date(2026, 12, 14, 10, 30, 0, 0, time.UTC)
+
+func testReport(f ...Finding) Report {
+	for i := range f {
+		if f[i].Evidence == nil {
+			f[i].Evidence = []Evidence{{Source: "crt.sh", At: testTime}}
+		}
+	}
+	return Report{Seed: Seed{KindDomain, "example.com"}, StartedAt: testTime, Findings: f}
+}
+
+func render(t *testing.T, f func(io.Writer, Report) error, r Report) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := f(&b, r); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+func TestTextCap(t *testing.T) {
+	var f []Finding
+	for i := range 25 {
+		f = append(f, Finding{Type: "subdomain", Value: fmt.Sprintf("h%02d.example.com", i), Level: Fact})
+	}
+	r := testReport(f...)
+	text := render(t, RenderText, r)
+	if strings.Count(text, ".example.com") != 20 || !strings.Contains(text, "ще 5, дивись -o або --json") {
+		t.Error(text)
+	}
+	for name, out := range map[string]string{"html": render(t, RenderHTML, r), "json": render(t, RenderJSON, r)} {
+		if !strings.Contains(out, "h24.example.com") {
+			t.Errorf("%s is truncated", name)
+		}
+	}
+}
+
+func TestTextBlocks(t *testing.T) {
+	r := testReport(Finding{Type: "account", Value: "GitHub", Level: Hypothesis,
+		Evidence: []Evidence{{Source: "GitHub", URL: "https://github.com/bob", At: testTime}}})
+	r.Sources = []SourceResult{{"Wayback", Failed, "тайм-аут"}, {"DNS MX", Empty, ""}, {"Shodan", Skipped, "немає ключа"}}
+	r.Next = []string{"nyshka 8.8.8.8"}
+	r.SearchLinks = []Link{{"Google", "https://www.google.com/search?q=x"}}
+	text := render(t, RenderText, r)
+	pos := -1
+	for _, want := range []string{"example.com (домен)", "ФАКТИ", "(немає)", "ГІПОТЕЗИ", "https://github.com/bob",
+		"НЕ ВДАЛОСЯ ПЕРЕВІРИТИ", "Wayback", "тайм-аут", "ПРОПУЩЕНО", "Shodan", "НІЧОГО НЕ ЗНАЙДЕНО", "DNS MX",
+		"ПОШУК ВРУЧНУ", "google.com", "ДАЛІ", "nyshka 8.8.8.8"} {
+		i := strings.Index(text, want)
+		if i <= pos {
+			t.Fatalf("%q missing or out of order in:\n%s", want, text)
+		}
+		pos = i
+	}
+	if text := render(t, RenderText, testReport()); strings.Contains(text, "ПРОПУЩЕНО") || strings.Contains(text, "ДАЛІ") {
+		t.Errorf("empty blocks shown:\n%s", text)
+	}
+}
+
+func TestHostileValues(t *testing.T) {
+	r := testReport(
+		Finding{Type: "txt", Value: "\x1b[31mred‮\u009b1m\nnew", Level: Fact},
+		Finding{Type: "mention", Value: "<script>alert(1)</script>", Level: Hypothesis,
+			Evidence: []Evidence{{Source: "s", URL: "javascript:alert(1)", At: testTime}}})
+	r.Sources = []SourceResult{{"x", Failed, "\x1b[2J"}}
+	text, html := render(t, RenderText, r), render(t, RenderHTML, r)
+	for _, bad := range []string{"\x1b", "‮", "\u009b", "red\n"} {
+		if strings.Contains(text, bad) || strings.Contains(html, bad) {
+			t.Errorf("%q survived", bad)
+		}
+	}
+	if strings.Contains(html, "<script") || strings.Contains(html, "javascript:") || strings.Contains(text, "javascript:") {
+		t.Error(html)
+	}
+}
+
+func TestHTMLSelfContained(t *testing.T) {
+	r := testReport(Finding{Type: "ip", Value: "8.8.8.8", Level: Fact},
+		Finding{Type: "account", Value: "GitHub", Level: Hypothesis, Evidence: []Evidence{{Source: "GitHub", URL: "https://github.com/bob", At: testTime}}})
+	html := render(t, RenderHTML, r)
+	for _, bad := range []string{"<script", "<link", "<img", "@import"} {
+		if strings.Contains(html, bad) {
+			t.Errorf("contains %s", bad)
+		}
+	}
+	if !strings.Contains(html, `href="https://github.com/bob"`) || !strings.Contains(html, "noreferrer") {
+		t.Error("no clickable link")
+	}
+	if n := strings.Count(html, `class="at"`); n != 2 {
+		t.Errorf("%d timestamps", n)
+	}
+}
+
+func TestJSONShape(t *testing.T) {
+	out := render(t, RenderJSON, Report{Seed: Seed{KindIP, "8.8.8.8"}})
+	var m map[string]any
+	if err := json.Unmarshal([]byte(out), &m); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"findings", "sources", "next", "search_links"} {
+		if _, ok := m[k].([]any); !ok {
+			t.Errorf("%s = %v", k, m[k])
+		}
+	}
+}
+
+func TestWriteReport(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "r.html")
+	if err := WriteReport(path, testReport()); err != nil {
+		t.Fatal(err)
+	}
+	st, _ := os.Stat(path)
+	before, _ := os.ReadFile(path)
+	if st.Mode().Perm() != 0o600 {
+		t.Error(st.Mode())
+	}
+	if err := WriteReport(path, testReport(Finding{Type: "ip", Value: "1.1.1.1", Level: Fact})); err == nil {
+		t.Error("overwrote the report")
+	}
+	if after, _ := os.ReadFile(path); !bytes.Equal(before, after) {
+		t.Error("content changed")
+	}
+}

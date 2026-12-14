@@ -1,0 +1,211 @@
+package main
+
+import (
+	"bytes"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"html/template"
+	"io"
+	"net/url"
+	"os"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+const maxPerType = 20 // terminal only; files always hold everything
+
+var labels = map[string]string{
+	"ip": "IP", "mx": "Пошта (MX)", "ns": "DNS-сервер", "txt": "TXT", "subdomain": "Піддомен",
+	"archived_url": "Адреса в архіві", "registered_domain": "Основний домен", "registrar": "Реєстратор",
+	"registered": "Зареєстровано", "expires": "Діє до", "domain_status": "Статус домену",
+	"network": "Мережа", "owner": "Власник мережі", "country": "Країна", "host": "Хост", "port": "Порт",
+	"tag": "Мітка", "org": "Організація", "os": "ОС", "vuln": "Вразливість", "spf": "SPF", "dmarc": "DMARC",
+	"name": "Ім'я", "profile": "Профіль", "location": "Місце", "job_title": "Посада", "account": "Акаунт",
+	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "line_type": "Тип номера",
+	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
+}
+
+var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон"}
+
+func label(typ string) string {
+	if l := labels[typ]; l != "" {
+		return l
+	}
+	return Clean(typ)
+}
+
+// Clean makes untrusted text safe to print: no escape codes, no invisible direction marks.
+func Clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n' || r == '\t' || r == '\r':
+			return ' '
+		case unicode.IsControl(r) || unicode.Is(unicode.Cf, r):
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// webURL returns a cleaned link, or "" unless it is plain http(s).
+func webURL(s string) string {
+	s = Clean(s)
+	if u, err := url.Parse(s); err != nil || u.Scheme != "http" && u.Scheme != "https" {
+		return ""
+	}
+	return s
+}
+
+func byLevel(r Report, l Level) (out []Finding) {
+	for _, f := range r.Findings {
+		if f.Level == l {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func byStatus(r Report, s Status) (out []SourceResult) {
+	for _, x := range r.Sources {
+		if x.Status == s {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+func pad(s string, n int) string {
+	return s + strings.Repeat(" ", max(0, n-utf8.RuneCountInString(s)))
+}
+
+func RenderText(w io.Writer, r Report) error {
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "%s (%s)\n", Clean(r.Seed.Value), kindNames[r.Seed.Kind])
+	textFindings(&b, "ФАКТИ", byLevel(r, Fact), false)
+	textFindings(&b, "ГІПОТЕЗИ", byLevel(r, Hypothesis), true)
+	for _, block := range []struct {
+		title  string
+		status Status
+	}{{"НЕ ВДАЛОСЯ ПЕРЕВІРИТИ", Failed}, {"ПРОПУЩЕНО", Skipped}} {
+		if list := byStatus(r, block.status); len(list) > 0 {
+			fmt.Fprintf(&b, "\n%s\n", block.title)
+			for _, s := range list {
+				fmt.Fprintf(&b, "  %s %s\n", pad(s.Name, 18), Clean(s.Reason))
+			}
+		}
+	}
+	if list := byStatus(r, Empty); len(list) > 0 {
+		var names []string
+		for _, s := range list {
+			names = append(names, s.Name)
+		}
+		fmt.Fprintf(&b, "\nНІЧОГО НЕ ЗНАЙДЕНО\n  %s\n", strings.Join(names, ", "))
+	}
+	if len(r.SearchLinks) > 0 {
+		b.WriteString("\nПОШУК ВРУЧНУ\n")
+		for _, l := range r.SearchLinks {
+			fmt.Fprintf(&b, "  %s %s\n", pad(l.Title, 18), l.URL)
+		}
+	}
+	if len(r.Next) > 0 {
+		b.WriteString("\nДАЛІ\n")
+		for _, n := range r.Next {
+			fmt.Fprintf(&b, "  %s\n", Clean(n))
+		}
+	}
+	_, err := w.Write(b.Bytes())
+	return err
+}
+
+func textFindings(b *bytes.Buffer, title string, list []Finding, links bool) {
+	fmt.Fprintf(b, "\n%s\n", title)
+	if len(list) == 0 {
+		b.WriteString("  (немає)\n")
+	}
+	var order []string
+	groups := map[string][]Finding{}
+	for _, f := range list {
+		if groups[f.Type] == nil {
+			order = append(order, f.Type)
+		}
+		groups[f.Type] = append(groups[f.Type], f)
+	}
+	for _, typ := range order {
+		group := groups[typ]
+		for _, f := range group[:min(len(group), maxPerType)] {
+			var names []string
+			link := ""
+			for _, e := range f.Evidence {
+				names = append(names, e.Source)
+				if link == "" {
+					link = webURL(e.URL)
+				}
+			}
+			fmt.Fprintf(b, "  %s %s  [%s]", pad(label(typ), 18), pad(Clean(f.Value), 30), strings.Join(names, ", "))
+			if links && link != "" {
+				b.WriteString("  " + link)
+			}
+			b.WriteString("\n")
+		}
+		if extra := len(group) - maxPerType; extra > 0 {
+			fmt.Fprintf(b, "  %s ще %d, дивись -o або --json\n", pad("", 18), extra)
+		}
+	}
+}
+
+func RenderJSON(w io.Writer, r Report) error {
+	// Scripts should always get lists, never null.
+	if r.Findings == nil {
+		r.Findings = []Finding{}
+	}
+	if r.Sources == nil {
+		r.Sources = []SourceResult{}
+	}
+	if r.Next == nil {
+		r.Next = []string{}
+	}
+	if r.SearchLinks == nil {
+		r.SearchLinks = []Link{}
+	}
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	return enc.Encode(r)
+}
+
+//go:embed report.html.tmpl
+var reportHTML string
+
+var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
+	"clean": Clean, "label": label, "web": webURL,
+	"kind": func(k Kind) string { return kindNames[k] },
+}).Parse(reportHTML))
+
+func RenderHTML(w io.Writer, r Report) error {
+	return reportTmpl.Execute(w, map[string]any{
+		"R": r, "Facts": byLevel(r, Fact), "Guesses": byLevel(r, Hypothesis),
+		"Failed": byStatus(r, Failed), "Skipped": byStatus(r, Skipped), "Empty": byStatus(r, Empty),
+	})
+}
+
+// WriteReport saves an owner-only HTML file and refuses to replace an existing one.
+func WriteReport(path string, r Report) error {
+	var b bytes.Buffer
+	if err := RenderHTML(&b, r); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b.Bytes())
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(path)
+	}
+	return err
+}

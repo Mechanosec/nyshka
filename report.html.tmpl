@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>nyshka: {{clean .R.Seed.Value}}</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 70rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { overflow-wrap: anywhere; }
+h2 { margin-top: 2rem; }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .4rem .8rem .4rem 0; border-bottom: 1px solid #8886; }
+td.value { overflow-wrap: anywhere; min-width: 14rem; }
+.at { opacity: .75; font-size: .85em; white-space: nowrap; }
+code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>{{clean .R.Seed.Value}}</h1>
+<p>Тип: {{kind .R.Seed.Kind}}. Перевірено: {{.R.StartedAt.Format "2006-01-02 15:04:05 MST"}}</p>
+{{define "table"}}{{if .}}<div class="wrap"><table>
+<thead><tr><th scope="col">Тип</th><th scope="col">Значення</th><th scope="col">Джерело й час</th></tr></thead>
+<tbody>{{range .}}
+<tr><td>{{label .Type}}</td><td class="value">{{clean .Value}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if $u}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
+</tbody></table></div>{{else}}<p>(немає)</p>{{end}}{{end}}
+<h2>Факти</h2>
+<p>Джерело прямо повернуло ці дані.</p>
+{{template "table" .Facts}}
+<h2>Гіпотези</h2>
+<p>Збіги та припущення, які треба перевірити вручну.</p>
+{{template "table" .Guesses}}
+{{if .Failed}}<h2>Не вдалося перевірити</h2>
+<ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul>{{end}}
+{{if .Skipped}}<h2>Пропущено</h2>
+<ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul>{{end}}
+{{if .Empty}}<h2>Нічого не знайдено</h2>
+<ul>{{range .Empty}}<li>{{.Name}}</li>{{end}}</ul>{{end}}
+{{if .R.SearchLinks}}<h2>Пошук вручну</h2>
+<ul>{{range .R.SearchLinks}}<li><a href="{{.URL}}" rel="noreferrer noopener">{{.Title}}</a></li>{{end}}</ul>{{end}}
+{{if .R.Next}}<h2>Далі</h2>
+<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul>{{end}}
+</body>
+</html>
