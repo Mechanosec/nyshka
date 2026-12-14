@@ -2,8 +2,11 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"os"
 	"path/filepath"
@@ -103,7 +106,7 @@ func TestHostileValues(t *testing.T) {
 			t.Errorf("%q survived", bad)
 		}
 	}
-	if strings.Contains(html, "<script") || strings.Contains(html, "javascript:") || strings.Contains(text, "javascript:") {
+	if strings.Contains(html, "<script>alert") || strings.Count(html, "<script") != 1 || strings.Contains(html, "javascript:") || strings.Contains(text, "javascript:") {
 		t.Error(html)
 	}
 }
@@ -112,7 +115,7 @@ func TestHTMLSelfContained(t *testing.T) {
 	r := testReport(Finding{Type: "ip", Value: "8.8.8.8", Level: Fact},
 		Finding{Type: "account", Value: "GitHub", Level: Hypothesis, Evidence: []Evidence{{Source: "GitHub", URL: "https://github.com/bob", At: testTime}}})
 	html := render(t, RenderHTML, r)
-	for _, bad := range []string{"<script", "<link", "<img", "@import"} {
+	for _, bad := range []string{"src=", "<link", "<img", "@import"} {
 		if strings.Contains(html, bad) {
 			t.Errorf("contains %s", bad)
 		}
@@ -122,6 +125,36 @@ func TestHTMLSelfContained(t *testing.T) {
 	}
 	if n := strings.Count(html, `class="at"`); n != 2 {
 		t.Errorf("%d timestamps", n)
+	}
+}
+
+// The policy must allow exactly our script, so injected markup can never run.
+func TestHTMLScriptMatchesPolicy(t *testing.T) {
+	out := render(t, RenderHTML, testReport(Finding{Type: "ip", Value: "8.8.8.8", Level: Fact}))
+	_, rest, _ := strings.Cut(out, "<script>")
+	script, _, ok := strings.Cut(rest, "</script>")
+	sum := sha256.Sum256([]byte(script))
+	want := "script-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	if !ok || len(script) < 100 || !strings.Contains(html.UnescapeString(out), want) {
+		t.Errorf("policy does not match the script, want %s", want)
+	}
+	if strings.Contains(out, "unsafe-eval") || strings.Contains(html.UnescapeString(out), "script-src 'unsafe-inline'") {
+		t.Error("policy is too wide")
+	}
+}
+
+func TestHTMLSummaryAndEmptyBlocks(t *testing.T) {
+	r := testReport(Finding{Type: "account", Value: "GitHub", Level: Hypothesis,
+		Evidence: []Evidence{{Source: "GitHub", URL: "https://github.com/bob", At: testTime}}})
+	r.Sources = []SourceResult{{"a", Empty, ""}, {"b", Empty, ""}, {"c", Failed, "x"}}
+	out := render(t, RenderHTML, r)
+	for _, want := range []string{"Фактів: 0", "Гіпотез: 1", "Не вдалося перевірити: 1", ">https://github.com/bob</a>", "a, b"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q", want)
+		}
+	}
+	if strings.Contains(out, "<h2>Факти") {
+		t.Error("empty facts block shown")
 	}
 }
 

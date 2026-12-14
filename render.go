@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -200,8 +202,25 @@ func escapeControls(s string) string {
 //go:embed report.html.tmpl
 var reportHTML string
 
+//go:embed report.js
+var reportJS string
+
+// reportJSHash lets the report's Content-Security-Policy run our script and nothing else.
+var reportJSHash = func() string {
+	sum := sha256.Sum256([]byte(reportJS))
+	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
+}()
+
+// pageLink returns the address of a found page: for these types it is the finding itself.
+func pageLink(f Finding) string {
+	if (f.Type != "account" && f.Type != "mention") || len(f.Evidence) == 0 {
+		return ""
+	}
+	return webURL(f.Evidence[0].URL)
+}
+
 var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
-	"clean": Clean, "label": label, "web": webURL,
+	"clean": Clean, "label": label, "web": webURL, "pageLink": pageLink,
 	"kind": func(k Kind) string { return kindNames[k] },
 }).Parse(reportHTML))
 
@@ -209,6 +228,7 @@ func RenderHTML(w io.Writer, r Report) error {
 	return reportTmpl.Execute(w, map[string]any{
 		"R": r, "Facts": byLevel(r, Fact), "Guesses": byLevel(r, Hypothesis),
 		"Failed": byStatus(r, Failed), "Skipped": byStatus(r, Skipped), "Empty": byStatus(r, Empty),
+		"Script": template.JS(reportJS), "ScriptHash": reportJSHash,
 	})
 }
 

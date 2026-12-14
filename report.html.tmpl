@@ -1,46 +1,75 @@
+{{define "table"}}<div class="wrap"><table>
+<thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
+<tbody>{{range .}}{{$link := pageLink .}}
+<tr><td class="type">{{label .Type}}</td><td class="value">{{clean .Value}}{{if $link}}<br><a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (not $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
+</tbody></table></div>{{end -}}
 <!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src '{{.ScriptHash}}'">
 <title>nyshka: {{clean .R.Seed.Value}}</title>
 <style>
-:root { color-scheme: light dark; }
-body { font: 16px/1.5 system-ui, sans-serif; max-width: 70rem; margin: 2rem auto; padding: 0 1rem; }
-h1 { overflow-wrap: anywhere; }
-h2 { margin-top: 2rem; }
-.wrap { overflow-x: auto; }
+:root { color-scheme: light dark; --bg: #f5f6f8; --card: #fff; --text: #1c2126; --muted: #59636e; --line: #dde1e6; --link: #0b5cad; --fact: #1a7f37; --guess: #9a6700; --fail: #b42318; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171a; --card: #1d2125; --text: #e6e9ec; --muted: #a0a9b3; --line: #343a41; --link: #7cb7ff; --fact: #57c478; --guess: #e0b13c; --fail: #ff8f85; }
+}
+* { box-sizing: border-box; }
+body { font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); max-width: 70rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { margin: 0; overflow-wrap: anywhere; }
+h2 { margin: 0; font-size: 1.2rem; }
+a { color: var(--link); overflow-wrap: anywhere; }
+p, ul { margin: .4rem 0 0; }
+.muted, .at { color: var(--muted); }
+.at { font-size: .85em; }
+.summary { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; padding: 0; list-style: none; }
+.summary li { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .8rem; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem 1.2rem; margin-top: 1rem; }
+.fact { color: var(--fact); }
+.guess { color: var(--guess); }
+.fail { color: var(--fail); }
+.wrap { overflow-x: auto; margin-top: .8rem; }
 table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; vertical-align: top; padding: .4rem .8rem .4rem 0; border-bottom: 1px solid #8886; }
-td.value { overflow-wrap: anywhere; min-width: 14rem; }
-.at { opacity: .75; font-size: .85em; white-space: nowrap; }
+th, td { text-align: left; vertical-align: top; padding: .45rem 1rem .45rem 0; border-top: 1px solid var(--line); }
+th { border-top: 0; }
+th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+th button::after { content: " ↕"; color: var(--muted); }
+th[aria-sort="ascending"] button::after { content: " ↑"; }
+th[aria-sort="descending"] button::after { content: " ↓"; }
+tbody tr:hover { background: var(--bg); }
+@media (max-width: 40rem) { th, td { padding-right: .6rem; } section { padding: .8rem; } }
+td.value { overflow-wrap: anywhere; min-width: 9rem; }
+#tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+#search { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--muted); border-radius: .5rem; padding: .45rem .7rem; width: min(24rem, 100%); }
 code { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <h1>{{clean .R.Seed.Value}}</h1>
-<p>Тип: {{kind .R.Seed.Kind}}. Перевірено: {{.R.StartedAt.Format "2006-01-02 15:04:05 MST"}}</p>
-{{define "table"}}{{if .}}<div class="wrap"><table>
-<thead><tr><th scope="col">Тип</th><th scope="col">Значення</th><th scope="col">Джерело й час</th></tr></thead>
-<tbody>{{range .}}
-<tr><td>{{label .Type}}</td><td class="value">{{clean .Value}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if $u}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
-</tbody></table></div>{{else}}<p>(немає)</p>{{end}}{{end}}
-<h2>Факти</h2>
-<p>Джерело прямо повернуло ці дані.</p>
-{{template "table" .Facts}}
-<h2>Гіпотези</h2>
-<p>Збіги та припущення, які треба перевірити вручну.</p>
-{{template "table" .Guesses}}
-{{if .Failed}}<h2>Не вдалося перевірити</h2>
-<ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul>{{end}}
-{{if .Skipped}}<h2>Пропущено</h2>
-<ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul>{{end}}
-{{if .Empty}}<h2>Нічого не знайдено</h2>
-<ul>{{range .Empty}}<li>{{.Name}}</li>{{end}}</ul>{{end}}
-{{if .R.SearchLinks}}<h2>Пошук вручну</h2>
-<ul>{{range .R.SearchLinks}}<li><a href="{{.URL}}" rel="noreferrer noopener">{{.Title}}</a></li>{{end}}</ul>{{end}}
-{{if .R.Next}}<h2>Далі</h2>
-<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul>{{end}}
+<p class="muted">Тип: {{kind .R.Seed.Kind}}. Перевірено: {{.R.StartedAt.Format "2006-01-02 15:04:05 MST"}}</p>
+<ul class="summary">
+<li class="fact">Фактів: {{len .Facts}}</li>
+<li class="guess">Гіпотез: {{len .Guesses}}</li>
+{{if .Failed}}<li class="fail">Не вдалося перевірити: {{len .Failed}}</li>{{end}}
+</ul>
+<div id="tools" hidden><label for="search">Пошук у звіті</label><input id="search" type="search" autocomplete="off"><span id="count" class="muted" role="status"></span></div>
+{{if .Facts}}<section><h2 class="fact">Факти</h2>
+<p class="muted">Джерело прямо повернуло ці дані.</p>
+{{template "table" .Facts}}</section>{{end}}
+{{if .Guesses}}<section><h2 class="guess">Гіпотези</h2>
+<p class="muted">Збіги та припущення, які треба перевірити вручну.</p>
+{{template "table" .Guesses}}</section>{{end}}
+{{if .Failed}}<section><h2 class="fail">Не вдалося перевірити</h2>
+<ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
+{{if .R.SearchLinks}}<section><h2>Пошук вручну</h2>
+<ul>{{range .R.SearchLinks}}<li><a href="{{.URL}}" rel="noreferrer noopener">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
+{{if .R.Next}}<section><h2>Далі</h2>
+<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul></section>{{end}}
+{{if .Skipped}}<section><h2>Пропущено</h2>
+<ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
+{{if .Empty}}<section><h2>Нічого не знайдено</h2>
+<p>{{range $i, $s := .Empty}}{{if $i}}, {{end}}{{$s.Name}}{{end}}</p></section>{{end}}
+<script>{{.Script}}</script>
 </body>
 </html>
