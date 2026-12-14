@@ -1,4 +1,8 @@
-{{define "table"}}<div class="wrap"><table>
+{{define "nav"}}<nav><b>nyshka</b>
+<a href="/"{{if eq . "search"}} aria-current="page"{{end}}>Пошук</a>
+<a href="/history"{{if eq . "history"}} aria-current="page"{{end}}>Історія</a>
+<a href="/services"{{if eq . "services"}} aria-current="page"{{end}}>Сервіси</a></nav>
+{{end}}{{define "table"}}<div class="wrap"><table>
 <thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
 <tbody>{{range .}}{{$link := pageLink .}}
 <tr><td class="type">{{label .Type}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
@@ -11,7 +15,7 @@
 {{if .Failed}}<section><h2 class="fail">Не вдалося перевірити</h2>
 <ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
 {{if .R.Next}}<section><h2>Далі</h2>
-<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul></section>{{end}}
+{{if .UI}}<div class="bar">{{range .Leads}}<a class="act" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">Перевірити {{clean .Value}}</a>{{end}}</div>{{else}}<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul>{{end}}</section>{{end}}
 {{if .Skipped}}<section><h2>Пропущено</h2>
 <ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
 {{if .Empty}}<section><h2>Нічого не знайдено</h2>
@@ -24,43 +28,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src '{{.ScriptHash}}'">
 <title>nyshka: {{clean .R.Seed.Value}}</title>
 <style>
-:root { color-scheme: light dark; --bg: #f5f6f8; --card: #fff; --text: #1c2126; --muted: #59636e; --line: #dde1e6; --link: #0b5cad; --fact: #1a7f37; --guess: #9a6700; --fail: #b42318; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #14171a; --card: #1d2125; --text: #e6e9ec; --muted: #a0a9b3; --line: #343a41; --link: #7cb7ff; --fact: #57c478; --guess: #e0b13c; --fail: #ff8f85; }
-}
-* { box-sizing: border-box; }
-body { font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); max-width: 70rem; margin: 0 auto; padding: 2rem 1rem; }
-h1 { margin: 0; overflow-wrap: anywhere; }
-h2 { margin: 0; font-size: 1.2rem; }
-a { color: var(--link); overflow-wrap: anywhere; }
-p, ul { margin: .4rem 0 0; }
-.muted, .at { color: var(--muted); }
-.at { font-size: .85em; }
-.summary { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; padding: 0; list-style: none; }
-.summary li { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .8rem; }
-section { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem 1.2rem; margin-top: 1rem; }
-.fact { color: var(--fact); }
-.guess { color: var(--guess); }
-.fail { color: var(--fail); }
-.wrap { overflow-x: auto; margin-top: .8rem; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; vertical-align: top; padding: .45rem 1rem .45rem 0; border-top: 1px solid var(--line); }
-th { border-top: 0; }
-th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
-th button::after { content: " ↕"; color: var(--muted); }
-th[aria-sort="ascending"] button::after { content: " ↑"; }
-th[aria-sort="descending"] button::after { content: " ↓"; }
-tbody tr:hover { background: var(--bg); }
-@media (max-width: 40rem) { th, td { padding-right: .6rem; } section { padding: .8rem; } }
-td.value { overflow-wrap: anywhere; min-width: 9rem; }
-#tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
-#search { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--muted); border-radius: .5rem; padding: .45rem .7rem; width: min(24rem, 100%); }
-.deeper { margin-top: 2.5rem; border-top: 2px solid var(--line); padding-top: 1.5rem; }
-.seed { font-size: 1.5rem; overflow-wrap: anywhere; }
-code { overflow-wrap: anywhere; }
-</style>
+{{.CSS}}</style>
 </head>
 <body>
+{{if .UI}}{{template "nav" "report"}}<div class="bar"><a class="act" href="/report/{{.UI}}/export">Зберегти HTML</a></div>{{end}}
 <h1>{{clean .R.Seed.Value}}</h1>
 <p class="muted">Тип: {{kind .R.Seed.Kind}}. Перевірено: {{.R.StartedAt.Format "2006-01-02 15:04:05 MST"}}</p>
 <ul class="summary">

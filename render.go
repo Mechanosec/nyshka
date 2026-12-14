@@ -226,6 +226,9 @@ func escapeControls(s string) string {
 //go:embed report.html.tmpl
 var reportHTML string
 
+//go:embed style.css
+var reportCSS string
+
 //go:embed report.js
 var reportJS string
 
@@ -251,18 +254,26 @@ var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"kind": func(k Kind) string { return kindNames[k] },
 }).Parse(reportHTML))
 
-func RenderHTML(w io.Writer, r Report) error {
-	view := htmlView(r)
-	view["Script"], view["ScriptHash"] = template.JS(reportJS), reportJSHash
+func RenderHTML(w io.Writer, r Report) error { return renderHTML(w, r, "") }
+
+// renderHTML adds navigation when the report is shown in the web interface under this ID.
+func renderHTML(w io.Writer, r Report, id string) error {
+	view := htmlView(r, id)
+	view["Script"], view["ScriptHash"], view["CSS"] = template.JS(reportJS), reportJSHash, template.CSS(reportCSS)
 	return reportTmpl.Execute(w, view)
 }
 
-func htmlView(r Report) map[string]any {
+func htmlView(r Report, id string) map[string]any {
 	var deeper []map[string]any
 	for _, d := range r.Deeper {
-		deeper = append(deeper, htmlView(d))
+		deeper = append(deeper, htmlView(d, id))
+	}
+	leads := []Seed{}
+	for _, l := range NextSeeds(r.Seed, r.Findings) {
+		leads = append(leads, l.Seed)
 	}
 	return map[string]any{
+		"UI": id, "Leads": leads[:min(len(leads), 2*maxNext)],
 		"R": r, "Deeper": deeper, "Facts": byLevel(r, Fact), "Guesses": byLevel(r, Hypothesis),
 		"Failed": byStatus(r, Failed), "Skipped": byStatus(r, Skipped), "Empty": byStatus(r, Empty),
 	}

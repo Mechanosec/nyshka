@@ -175,6 +175,8 @@ func walk(v any, path []string) []string {
 			return []string{x}
 		case json.Number:
 			return []string{x.String()}
+		case bool:
+			return []string{strconv.FormatBool(x)}
 		}
 		return nil
 	}

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -65,7 +64,7 @@ func SearchSource() Source {
 			search, key = brave, env.Getenv("NYSHKA_SEARCH_KEY")
 		}
 		if key == "" {
-			return nil, fmt.Errorf("%w NYSHKA_SERPER_KEY, див. README", ErrNoKey)
+			return nil, ErrNoKey
 		}
 		var out []Finding
 		seen := map[string]bool{}

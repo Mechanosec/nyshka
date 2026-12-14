@@ -19,7 +19,7 @@ func TestRunAllIsolatesFailure(t *testing.T) {
 		fixed("b", nil, nil), fixed("c", nil, errors.New("HTTP 502")), fixed("d", nil, ErrNoKey),
 	}
 	r := RunAll(context.Background(), &Env{}, Seed{KindDomain, "example.com"}, src)
-	for i, want := range []SourceResult{{"a", Found, ""}, {"b", Empty, ""}, {"c", Failed, "HTTP 502"}, {"d", Skipped, "немає ключа"}} {
+	for i, want := range []SourceResult{{"a", Found, ""}, {"b", Empty, ""}, {"c", Failed, "HTTP 502"}, {"d", Skipped, ErrNoKey.Error()}} {
 		if r.Sources[i] != want {
 			t.Errorf("source %d = %+v", i, r.Sources[i])
 		}

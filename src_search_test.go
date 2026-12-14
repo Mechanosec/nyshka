@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -23,7 +22,7 @@ func searchEnv(key string, status int, body string, asked *[]string) *Env {
 }
 
 func TestSearchNeedsKey(t *testing.T) {
-	if _, _, err := runSource(t, []Source{SearchSource()}, searchName, &Env{Client: stubClient(t, nil)}, mailSeed); !errors.Is(err, ErrNoKey) || !strings.Contains(err.Error(), "NYSHKA_SERPER_KEY") {
+	if _, _, err := runSource(t, []Source{SearchSource()}, searchName, &Env{Client: stubClient(t, nil)}, mailSeed); err != ErrNoKey {
 		t.Fatal(err)
 	}
 }

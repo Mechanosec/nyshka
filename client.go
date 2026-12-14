@@ -49,9 +49,11 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	}
 	req.Header.Del("Referer")
 	if req.URL.Host != via[0].URL.Host {
-		req.Header.Del("hibp-api-key")
-		req.Header.Del("X-Subscription-Token")
-		req.Header.Del("X-API-KEY")
+		for name := range req.Header { // any other header may hold a key
+			if name != "User-Agent" && name != "Accept" {
+				req.Header.Del(name)
+			}
+		}
 	}
 	return nil
 }

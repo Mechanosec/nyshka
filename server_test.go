@@ -1,0 +1,223 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"net/url"
+	"strings"
+	"testing"
+)
+
+type uiTest struct {
+	*testing.T
+	s      *server
+	h      http.Handler
+	cookie *http.Cookie
+}
+
+func newUI(t *testing.T, client *Client) *uiTest {
+	store := testStore(t)
+	env := offline(fakeDNS{ip: []netip.Addr{netip.MustParseAddr("8.8.8.8")}})
+	env.Store, env.Getenv = store, store.Getenv
+	if client != nil {
+		env.Client = client
+	}
+	u := &uiTest{T: t, s: newServer(env, "8080")}
+	u.h = u.s.handler()
+	w := u.send("GET", "/?token="+u.s.token, nil, nil)
+	if w.Code != 303 || len(w.Result().Cookies()) != 1 {
+		t.Fatal(w.Code, w.Header())
+	}
+	u.cookie = w.Result().Cookies()[0]
+	return u
+}
+
+func (u *uiTest) send(method, path string, form url.Values, change func(*http.Request)) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, "http://127.0.0.1:8080"+path, strings.NewReader(form.Encode()))
+	if form != nil {
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	if u.cookie != nil {
+		r.AddCookie(u.cookie)
+	}
+	if change != nil {
+		change(r)
+	}
+	w := httptest.NewRecorder()
+	u.h.ServeHTTP(w, r)
+	return w
+}
+
+func TestUIRejectsOutsiders(t *testing.T) {
+	u := newUI(t, nil)
+	if !u.cookie.HttpOnly || u.cookie.SameSite != http.SameSiteStrictMode {
+		t.Error(u.cookie)
+	}
+	for name, change := range map[string]func(*http.Request){
+		"no cookie":     func(r *http.Request) { r.Header.Del("Cookie") },
+		"wrong cookie":  func(r *http.Request) { r.Header.Set("Cookie", u.cookie.Name+"=x") },
+		"DNS rebinding": func(r *http.Request) { r.Host = "evil.example.com:8080" },
+	} {
+		for _, path := range []string{"/", "/history", "/services", "/ui.js", "/report/x"} {
+			if w := u.send("GET", path, nil, change); w.Code != 403 {
+				t.Errorf("%s %s: %d", name, path, w.Code)
+			}
+		}
+	}
+	for _, path := range []string{"/run", "/keys", "/keys/delete", "/services", "/services/try", "/services/delete", "/history/delete", "/history/clear"} {
+		w := u.send("POST", path, url.Values{}, func(r *http.Request) {
+			r.Header.Set("Sec-Fetch-Site", "same-site")
+			r.Header.Set("Origin", "http://127.0.0.1:3000")
+		})
+		if w.Code != 403 {
+			t.Errorf("foreign POST %s: %d", path, w.Code)
+		}
+		if w := u.send("GET", path, nil, nil); path != "/services" && w.Code < 400 {
+			t.Errorf("GET %s changes something: %d", path, w.Code)
+		}
+	}
+	if w := u.send("GET", "/?token=wrong", nil, func(r *http.Request) { r.Header.Del("Cookie") }); w.Code != 403 {
+		t.Error(w.Code)
+	}
+}
+
+func TestLaunchCodeWorksOnce(t *testing.T) {
+	u := newUI(t, nil)
+	code := u.s.launch
+	u.cookie = nil
+	if w := u.send("GET", "/?token="+code, nil, nil); w.Code != 303 {
+		t.Error(w.Code)
+	}
+	if w := u.send("GET", "/?token="+code, nil, nil); w.Code != 403 {
+		t.Error("the code seen in the process list still works")
+	}
+}
+
+func TestUIHeaders(t *testing.T) {
+	h := newUI(t, nil).send("GET", "/", nil, nil).Header()
+	if !strings.Contains(h.Get("Content-Security-Policy"), "default-src 'none'") || h.Get("Referrer-Policy") != "no-referrer" || h.Get("Cache-Control") != "no-store" {
+		t.Error(h)
+	}
+}
+
+func TestUIKeys(t *testing.T) {
+	status := 200
+	u := newUI(t, fakeClient(func(*http.Request) (*http.Response, error) {
+		if status == 0 {
+			return nil, errors.New("offline")
+		}
+		return reply(status, "{}"), nil
+	}))
+	const secret = "abcdefghijklmnop9876"
+	save := func(name, value string) string {
+		u.send("POST", "/keys", url.Values{"name": {name}, "value": {value}}, nil)
+		return u.send("GET", "/services", nil, nil).Body.String()
+	}
+	if page := save("NYSHKA_SERPER_KEY", " "+secret+"\n"); strings.Contains(page, secret) || !strings.Contains(page, "9876") || !strings.Contains(page, "працює") {
+		t.Error(page)
+	}
+	if u.s.env.Getenv("NYSHKA_SERPER_KEY") != secret {
+		t.Error("not saved")
+	}
+	status = 403
+	if page := save("NYSHKA_SERPER_KEY", "bad-bad-bad-bad"); !strings.Contains(page, "відхилив") || u.s.env.Getenv("NYSHKA_SERPER_KEY") != secret {
+		t.Error("a rejected key replaced a good one")
+	}
+	status = 0
+	if page := save("NYSHKA_HIBP_KEY", secret); !strings.Contains(page, "не вдалося") || u.s.env.Getenv("NYSHKA_HIBP_KEY") != secret {
+		t.Error("offline: the key must be saved with a warning")
+	}
+	save("PATH", "x")
+	if k, _ := u.s.store.Keys(); k["PATH"] != "" {
+		t.Error("unknown name saved")
+	}
+	u.send("POST", "/keys/delete", url.Values{"name": {"NYSHKA_SERPER_KEY"}}, nil)
+	if u.s.env.Getenv("NYSHKA_SERPER_KEY") != "" {
+		t.Error("not deleted")
+	}
+}
+
+func TestUIRunAndHistory(t *testing.T) {
+	u := newUI(t, nil)
+	if w := u.send("POST", "/run", url.Values{"q": {"192.168.1.1"}}, nil); w.Code != 400 {
+		t.Error(w.Code)
+	}
+	out := u.send("POST", "/run", url.Values{"q": {"example.com"}}, nil).Body.String()
+	if !strings.Contains(out, `"value":"8.8.8.8"`) || !strings.Contains(out, `"crt.sh"`) || !strings.Contains(out, `"done":"`) {
+		t.Fatal(out)
+	}
+	list, _ := u.s.store.History()
+	if len(list) != 1 {
+		t.Fatal(list)
+	}
+	id := list[0].ID
+	if page := u.send("GET", "/history", nil, nil).Body.String(); !strings.Contains(page, "example.com") || !strings.Contains(page, id) {
+		t.Error(page)
+	}
+	page := u.send("GET", "/report/"+id, nil, nil).Body.String()
+	if !strings.Contains(page, "<nav") || !strings.Contains(page, "q=8.8.8.8") {
+		t.Error(page)
+	}
+	w := u.send("GET", "/report/"+id+"/export", nil, nil)
+	if strings.Contains(w.Body.String(), "<nav") || !strings.Contains(w.Header().Get("Content-Disposition"), "attachment") {
+		t.Error(w.Header())
+	}
+	u.send("POST", "/history/delete", url.Values{"id": {id}}, nil)
+	if w := u.send("GET", "/report/"+id, nil, nil); w.Code != 404 {
+		t.Error(w.Code)
+	}
+}
+
+func TestStoppedRunIsNotSaved(t *testing.T) {
+	u := newUI(t, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	u.send("POST", "/run", url.Values{"q": {"example.com"}}, func(r *http.Request) { *r = *r.WithContext(ctx) })
+	if list, _ := u.s.store.History(); len(list) != 0 {
+		t.Error(list)
+	}
+}
+
+func TestUIEscapesUntrustedText(t *testing.T) {
+	u := newUI(t, nil)
+	r := testReport(Finding{Type: "bio", Value: "<script>alert(1)</script>", Level: Hypothesis, Evidence: []Evidence{{Source: "<b>x"}}})
+	r.Seed.Value = "<img src=x>"
+	id, _ := u.s.store.SaveReport(r)
+	for _, path := range []string{"/history", "/report/" + id} {
+		if page := u.send("GET", path, nil, nil).Body.String(); strings.Contains(page, "<script>alert") || strings.Contains(page, "<img") || strings.Contains(page, "<b>x") {
+			t.Error(path)
+		}
+	}
+}
+
+func TestUICustomService(t *testing.T) {
+	u := newUI(t, fakeClient(func(*http.Request) (*http.Response, error) { return reply(200, `{"company":"Ромашка"}`), nil }))
+	form := url.Values{"name": {"Мій"}, "kind": {"phone"}, "url": {"https://api.example.com/{}?k={key}"}, "key": {"SECRET-SECRET-SECRET"}, "test": {"0445550100"}}
+	if w := u.send("POST", "/services/try", form, nil); w.Code != 200 || !strings.Contains(w.Body.String(), `"path":"company"`) {
+		t.Fatal(w.Code, w.Body)
+	}
+	if l, _ := u.s.store.Services(); len(l) != 0 {
+		t.Error("a trial was saved")
+	}
+	if w := u.send("POST", "/services", form, nil); w.Code != 400 {
+		t.Error("saved without fields", w.Code)
+	}
+	form["path"], form["label"] = []string{"company", "other"}, []string{"org", ""}
+	if w := u.send("POST", "/services", form, nil); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	l, _ := u.s.store.Services()
+	if len(l) != 1 || len(l[0].Fields) != 1 || u.s.env.Getenv(l[0].keyName()) != "SECRET-SECRET-SECRET" {
+		t.Error(l)
+	}
+	if page := u.send("GET", "/services", nil, nil).Body.String(); !strings.Contains(page, "Мій") || strings.Contains(page, "SECRET-SECRET") {
+		t.Error(page)
+	}
+	u.send("POST", "/services/delete", url.Values{"name": {"Мій"}}, nil)
+	if l, _ := u.s.store.Services(); len(l) != 0 {
+		t.Error(l)
+	}
+}

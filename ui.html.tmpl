@@ -1,0 +1,84 @@
+{{define "top"}}<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · nyshka</title>
+<link rel="stylesheet" href="/ui.css">
+<script src="/ui.js" defer></script>
+</head>
+<body>
+{{template "nav" .Page}}
+<h1>{{.Title}}</h1>
+{{if .Flash}}<section class="flash" role="status">{{clean .Flash}}</section>{{end}}
+{{end}}
+
+{{define "search"}}{{template "top" .}}
+<form id="run">
+<div class="bar">
+<input class="field grow" name="q" required autocomplete="off" autofocus aria-label="Що перевірити" placeholder="Домен, IP, нік, email або телефон">
+<select class="field" name="type" aria-label="Тип"><option value="">Тип: сам</option>{{range .Kinds}}<option value="{{.}}">{{kind .}}</option>{{end}}</select>
+<button class="act main" id="start">Перевірити</button>
+<button class="act" id="stop" type="button" hidden>Зупинити</button>
+</div>
+<div class="bar"><label><input type="checkbox" name="deep" value="1"> Перевірити й знайдені зачіпки (довше, більше шуму)</label></div>
+</form>
+<section id="live" hidden>
+<h2 id="status" role="status"></h2>
+<progress id="progress" value="0" max="1" aria-label="Перевірено джерел"></progress>
+<p id="waiting" class="muted"></p>
+<div class="wrap"><table><thead><tr><th>Тип</th><th>Значення</th><th>Джерело</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</body></html>{{end}}
+
+{{define "history"}}{{template "top" .}}
+<p class="muted">Звіти зберігаються лише на цьому комп'ютері: {{.Data.Dir}}/history</p>
+{{if .Data.List}}<section><div class="wrap"><table>
+<thead><tr><th>Зачіпка</th><th>Тип</th><th>Коли</th><th>Знайдено</th><th></th></tr></thead>
+<tbody>{{range .Data.List}}<tr><td class="value"><a href="/report/{{.ID}}">{{clean .Seed.Value}}</a></td><td>{{kind .Seed.Kind}}</td><td>{{.StartedAt.Local.Format "2006-01-02 15:04"}}</td>
+<td>фактів {{.Facts}}, гіпотез {{.Guesses}}</td>
+<td><form method="post" action="/history/delete" data-confirm="Видалити цей звіт? Повернути його не можна."><input type="hidden" name="id" value="{{.ID}}"><button class="act" aria-label="Видалити звіт {{clean .Seed.Value}}">Видалити</button></form></td></tr>{{end}}</tbody>
+</table></div></section>
+<div class="bar"><form method="post" action="/history/clear" data-confirm="Видалити всі звіти? Повернути їх не можна."><button class="act risk">Видалити всі</button></form></div>
+{{else}}<section>Ще немає жодного звіту. <a href="/">Перевірити щось</a></section>{{end}}
+</body></html>{{end}}
+
+{{define "services"}}{{template "top" .}}
+<p class="muted">Без ключів nyshka теж працює, але з ними знаходить більше. Ключі лежать у {{.Data.Path}}/keys.json, прочитати файл може лише твій користувач. Він не зашифрований.</p>
+{{range .Data.Built}}<section><h2>{{.Name}}</h2>
+<p>{{.What}}. <a href="{{.URL}}" rel="noreferrer noopener" target="_blank">Отримати ключ</a></p>
+{{if .FromEnv}}<p class="fact">Ключ {{.Tail}} задано змінною {{.Key}}. Вона важливіша за ключ, збережений тут.</p>
+{{else}}{{if .Tail}}<p class="fact">Ключ є: {{.Tail}}</p>{{end}}
+<div class="bar"><form class="bar" method="post" action="/keys"><input type="hidden" name="name" value="{{.Key}}">
+<input class="field" type="password" name="value" required autocomplete="off" aria-label="Ключ {{.Name}}" placeholder="{{if .Tail}}Новий ключ{{else}}Встав ключ{{end}}">
+<button class="act">{{if .Tail}}Замінити{{else}}Додати{{end}}</button></form>
+{{if .Tail}}<form method="post" action="/keys/delete"><input type="hidden" name="name" value="{{.Key}}"><button class="act risk">Видалити</button></form>{{end}}</div>{{end}}
+</section>{{end}}
+
+<h2 class="seed deeper">Свої сервіси</h2>
+{{range .Data.Custom}}<section><h2>{{clean .Name}}</h2>
+<p>Перевіряє: {{range $i, $k := .Kinds}}{{if $i}}, {{end}}{{kind $k}}{{end}}. {{if .Tail}}Ключ: {{.Tail}}{{else if .NeedsKey}}<span class="fail">Немає ключа</span>{{end}}</p>
+<p class="muted"><code>{{clean .URL}}</code></p>
+<p>Показує: {{range $i, $f := .Fields}}{{if $i}}, {{end}}{{label $f.Type}}{{end}}</p>
+<div class="bar"><form method="post" action="/services/delete" data-confirm="Видалити сервіс разом із ключем?"><input type="hidden" name="name" value="{{.Name}}"><button class="act risk">Видалити</button></form></div>
+</section>{{end}}
+<section><h2>Додати свій сервіс</h2>
+<p class="muted">Підходять сервіси, які на звичайний запит (GET) відповідають у форматі JSON. Адресу й спосіб передати ключ шукай у документації сервісу.</p>
+<form id="custom">
+<label class="stack">Назва<input class="field" name="name" required maxlength="40" autocomplete="off"></label>
+<fieldset><legend>Що перевіряє</legend>{{range .Kinds}}<label><input type="checkbox" name="kind" value="{{.}}"> {{kind .}}</label> {{end}}</fieldset>
+<label class="stack">Адреса: <code>{}</code> - значення, <code>{key}</code> - ключ<input class="field" name="url" required autocomplete="off" placeholder="https://api.example.com/lookup?number={}"></label>
+<label class="stack">Заголовок, якщо потрібен<input class="field" name="header" autocomplete="off" placeholder="X-Api-Key: {key}"></label>
+<label class="stack">Ключ, якщо потрібен<input class="field" type="password" name="key" autocomplete="off"></label>
+<label class="stack">Значення для проби<input class="field" name="test" required autocomplete="off" placeholder="Те, про що сервіс точно щось знає"></label>
+<div class="bar"><button class="act main" id="try">Спробувати</button></div>
+<p id="customError" class="fail" role="alert"></p>
+<div id="pick" hidden>
+<h2>Що показувати</h2>
+<p class="muted">Це відповідь сервісу. Підпиши потрібні рядки, решту лиши порожніми. «Нік», «Email», «IP», «Хост» і «Посилання» nyshka зможе перевіряти далі.</p>
+<div class="wrap"><table><thead><tr><th>Поле</th><th>Приклад</th><th>Підпис</th></tr></thead><tbody id="samples"></tbody></table></div>
+<div class="bar"><button class="act main" id="save" type="button">Зберегти сервіс</button></div>
+</div>
+<datalist id="types">{{range .Data.Types}}<option value="{{label .}}"></option>{{end}}</datalist>
+</form></section>
+</body></html>{{end}}

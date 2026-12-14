@@ -28,7 +28,18 @@ type Env struct {
 	Client *Client
 	DNS    Resolver
 	Getenv func(string) string
-	slots  chan struct{} // shared limit of parallel sources; nil means a limit per RunAll
+	Store  *Store // saved keys and custom services; may be nil
+	// Progress, if set, is told when sources start and when each one ends, from several goroutines.
+	Progress func(Progress)
+	slots    chan struct{} // shared limit of parallel sources; nil means a limit per RunAll
+}
+
+// Progress is one step of a running check: the start of all sources or the result of one.
+type Progress struct {
+	Seed     Seed
+	Names    []string
+	Result   *SourceResult
+	Findings []Finding
 }
 
 type Source struct {
@@ -39,7 +50,7 @@ type Source struct {
 }
 
 var (
-	ErrNoKey  = errors.New("немає ключа")
+	ErrNoKey  = errors.New("немає ключа, додай його в nyshka ui")
 	errBadKey = errors.New("ключ відхилено")
 )
 
@@ -47,6 +58,15 @@ var (
 func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
 	report := Report{Seed: seed, StartedAt: time.Now(), Sources: make([]SourceResult, len(sources))}
 	found := make([][]Finding, len(sources))
+	progress := env.Progress
+	if progress == nil {
+		progress = func(Progress) {}
+	}
+	names := make([]string, len(sources))
+	for i, s := range sources {
+		names[i] = s.Name
+	}
+	progress(Progress{Seed: seed, Names: names})
 	slots := env.slots
 	if slots == nil {
 		slots = make(chan struct{}, maxParallel)
@@ -57,6 +77,7 @@ func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			found[i], report.Sources[i] = runOne(ctx, env, seed, s)
+			progress(Progress{Seed: seed, Result: &report.Sources[i], Findings: found[i]})
 		})
 	}
 	wg.Wait()
