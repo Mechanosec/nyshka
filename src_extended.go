@@ -34,6 +34,7 @@ func extendedSources(seed Seed) []Source {
 // mailRule asks a site whether an address is taken. Only such checks belong here:
 // a sign-up, sign-in or password reset attempt may send a letter to the owner.
 type mailRule struct {
+	Site                  string // its home page
 	Name, URL, Type, Body string // "{}" stands for the address
 	Taken, Free           string // regexps
 }
@@ -92,7 +93,7 @@ func registrations(rules []mailRule) Source {
 			if errs[i] != nil {
 				bad++
 			} else if taken[i] {
-				out = append(out, fact("signed_up", rule.Name, ""))
+				out = append(out, fact("signed_up", rule.Name, rule.Site))
 			}
 		}
 		if bad > 0 {

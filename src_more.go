@@ -77,7 +77,7 @@ func xposedOrNot(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 	}
 	var out []Finding
 	for _, name := range slices.Concat(body.Breaches...) {
-		out = append(out, guess("breach", name, "https://xposedornot.com/"))
+		out = append(out, guess("breach", name, "https://xposedornot.com/breach/"+url.PathEscape(name)))
 	}
 	return out, nil
 }

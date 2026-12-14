@@ -4,8 +4,8 @@
 <a href="/services"{{if eq . "services"}} aria-current="page"{{end}}>Сервіси</a></nav>
 {{end}}{{define "table"}}<div class="wrap"><table>
 <thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
-<tbody>{{range .}}{{$link := pageLink .}}
-<tr><td class="type">{{label .Type}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
+<tbody>{{range .}}{{$link := pageLink .Finding}}
+<tr><td class="type">{{label .Type}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}{{with .Check}} <a class="check" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">перевірити</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
 </tbody></table></div>{{end}}{{define "blocks"}}{{if .Facts}}<section><h2 class="fact">Факти</h2>
 <p class="muted">Джерело прямо повернуло ці дані.</p>
 {{template "table" .Facts}}</section>{{end}}

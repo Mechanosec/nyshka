@@ -90,7 +90,7 @@ func TestGitHubCommits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantList(t, got, "name=Bob B", "nick=bobby")
+	wantList(t, got, "name=Bob B", "nick=bobby", "account=GitHub")
 	if f[0].Level != Hypothesis { // anyone can put any email into a commit
 		t.Error(f)
 	}

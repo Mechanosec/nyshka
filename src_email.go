@@ -114,7 +114,10 @@ func githubCommits(ctx context.Context, env *Env, seed Seed) ([]Finding, error) 
 			out = append(out, guess("name", n, c.URL))
 		}
 		if c.Author != nil && c.Author.Login != "" {
-			out = append(out, guess("nick", c.Author.Login, c.URL))
+			out = append(out, guess("nick", c.Author.Login, c.URL), guess("account", "GitHub", "https://github.com/"+c.Author.Login))
+		}
+		if repo, _, ok := strings.Cut(c.URL, "/commit/"); ok {
+			out = append(out, guess("repo", strings.TrimPrefix(repo, "https://github.com/"), repo))
 		}
 	}
 	if body.Incomplete && len(out) == 0 {
@@ -170,7 +173,7 @@ func hibp(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		if !b.IsVerified || b.IsFabricated {
 			add, value = guess, value+", не підтверджено"
 		}
-		out = append(out, add("breach", value, "https://haveibeenpwned.com/"))
+		out = append(out, add("breach", value, "https://haveibeenpwned.com/Breach/"+url.PathEscape(b.Name)))
 	}
 	return out, nil
 }

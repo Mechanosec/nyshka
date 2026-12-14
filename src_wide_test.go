@@ -32,14 +32,14 @@ func TestWikidataDomain(t *testing.T) {
 }
 
 func TestOpenStreetMapByEmailAndDomain(t *testing.T) {
-	body := `{"elements":[{"type":"node","id":1,"tags":{"name":"Shop","phone":"+380441112233","website":"https://example.com","email":"bob@example.com"}}]}`
+	body := `{"elements":[{"type":"node","id":1,"tags":{"name":"Shop","phone":"+380441112233; +380441112244","website":"https://example.com","email":"bob@example.com"}}]}`
 	got, _, err := one(t, builtInSources(mailSeed), "OpenStreetMap", mailSeed, 200, body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantList(t, got, "org=Shop", "link=https://example.com", "phone=+380441112233")
+	wantList(t, got, "org=Shop", "link=https://example.com", "phone=+380441112233", "phone=+380441112244")
 	got, _, _ = domainOne(t, "OpenStreetMap", 200, body)
-	wantList(t, got, "org=Shop", "email=bob@example.com", "phone=+380441112233")
+	wantList(t, got, "org=Shop", "email=bob@example.com", "phone=+380441112233", "phone=+380441112244")
 	if !strings.Contains(osmFilters(mailSeed), `["contact:email"="bob@example.com"]`) || !strings.Contains(osmFilters(domainSeed), `["website"="https://www.example.com/"]`) {
 		t.Error(osmFilters(mailSeed), osmFilters(domainSeed))
 	}

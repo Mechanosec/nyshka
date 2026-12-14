@@ -131,7 +131,7 @@ func runOne(ctx context.Context, env *Env, seed Seed, s Source) ([]Finding, Sour
 	switch {
 	case errors.As(err, &note):
 		result.Reason = err.Error()
-	case errors.Is(err, ErrNoKey):
+	case errors.Is(err, ErrNoKey), errors.Is(err, errBusy): // not checked, and not a fault of nyshka
 		result.Status, result.Reason = Skipped, err.Error()
 	case errors.Is(err, context.Canceled):
 		result.Status, result.Reason = Failed, "перервано"

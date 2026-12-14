@@ -222,28 +222,57 @@ func storedFormats(n *phonenumbers.PhoneNumber) []string {
 	return sortedUnique(out)
 }
 
+type osmElement struct {
+	Type string
+	ID   int64
+	Tags map[string]string
+}
+
+var errBusy = errors.New("сервер перевантажений, спробуй пізніше")
+
+// overpass asks the free map servers, which are often at capacity: a refusal comes at once,
+// so it pays to try the mirror and then the main server again.
+func overpass(ctx context.Context, env *Env, query string) ([]osmElement, error) {
+	const main, mirror = "overpass-api.de", "overpass.private.coffee"
+	for i, host := range []string{main, mirror, main, main} {
+		if i > 1 {
+			select {
+			case <-ctx.Done():
+			case <-time.After(time.Duration(i) * 2 * env.Client.Backoff):
+			}
+		}
+		r, err := env.Client.Get(ctx, "https://"+host+"/api/interpreter?data="+url.QueryEscape(query), nil)
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return nil, ctx.Err()
+		}
+		if ctx.Err() != nil {
+			break
+		}
+		if err != nil || r.Status >= 500 || r.Status == http.StatusTooManyRequests {
+			continue
+		}
+		var body struct {
+			Remark   string
+			Elements []osmElement
+		}
+		if err := decode(r, &body); err != nil {
+			return nil, err
+		}
+		if len(body.Elements) > 0 || !strings.Contains(body.Remark, "error") {
+			return body.Elements, nil
+		}
+	}
+	return nil, errBusy
+}
+
 func openStreetMap(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 	q := "[out:json][timeout:40];(" + osmFilters(seed)
-	r, err := env.Client.Get(ctx, "https://overpass-api.de/api/interpreter?data="+url.QueryEscape(q+");out tags 10;"), nil)
+	elements, err := overpass(ctx, env, q+");out tags 10;")
 	if err != nil {
 		return nil, err
 	}
-	var body struct {
-		Remark   string
-		Elements []struct {
-			Type string
-			ID   int64
-			Tags map[string]string
-		}
-	}
-	if err := decode(r, &body); err != nil {
-		return nil, err
-	}
-	if strings.Contains(body.Remark, "error") && len(body.Elements) == 0 {
-		return nil, errors.New("сервер не встиг виконати запит")
-	}
 	var out []Finding
-	for _, e := range body.Elements {
+	for _, e := range elements {
 		link := fmt.Sprintf("https://www.openstreetmap.org/%s/%d", e.Type, e.ID)
 		add := func(typ, value string) {
 			if value != "" {
@@ -265,7 +294,9 @@ func openStreetMap(ctx context.Context, env *Env, seed Seed) ([]Finding, error) 
 			add("link", asLink(cmp.Or(e.Tags["website"], e.Tags["contact:website"])))
 		}
 		if seed.Kind != KindPhone {
-			add("phone", cmp.Or(e.Tags["phone"], e.Tags["contact:phone"]))
+			for _, p := range strings.Split(cmp.Or(e.Tags["phone"], e.Tags["contact:phone"]), ";") {
+				add("phone", strings.TrimSpace(p))
+			}
 		}
 	}
 	return out, nil

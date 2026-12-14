@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf16"
@@ -26,7 +27,7 @@ var labels = map[string]string{
 	"network": "Мережа", "owner": "Власник мережі", "country": "Країна", "host": "Хост", "port": "Порт",
 	"tag": "Мітка", "org": "Організація", "os": "ОС", "vuln": "Вразливість", "spf": "SPF", "dmarc": "DMARC",
 	"name": "Ім'я", "profile": "Профіль", "location": "Місце", "job_title": "Посада", "account": "Акаунт",
-	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "spam": "Спам", "signed_up": "Пошта зареєстрована", "leaked": "Типи даних у витоках", "infected": "Комп'ютер заражено викрадачем паролів", "line_type": "Тип номера", "phone": "Телефон", "service": "Сервіс", "caa": "Дозволений центр сертифікатів", "abuse": "Скарги на мережу",
+	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "spam": "Спам", "signed_up": "Пошта зареєстрована", "leaked": "Типи даних у витоках", "infected": "Комп'ютер заражено викрадачем паролів", "line_type": "Тип номера", "phone": "Телефон", "service": "Сервіс", "repo": "Репозиторій із комітами", "caa": "Дозволений центр сертифікатів", "abuse": "Скарги на мережу",
 	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
@@ -246,8 +247,14 @@ func pageLink(f Finding) string {
 	switch {
 	case f.Type == "link" || f.Type == "profile":
 		return webURL(f.Value)
-	case (f.Type == "account" || f.Type == "mention") && len(f.Evidence) > 0:
+	case slices.Contains([]string{"account", "mention", "signed_up", "repo"}, f.Type) && len(f.Evidence) > 0:
 		return webURL(f.Evidence[0].URL)
+	case f.Type == "breach": // a home page of a leak service explains nothing
+		for _, e := range f.Evidence {
+			if strings.Contains(strings.ToLower(e.URL), "/breach/") {
+				return webURL(e.URL)
+			}
+		}
 	}
 	return ""
 }
@@ -266,18 +273,36 @@ func renderHTML(w io.Writer, r Report, id string) error {
 	return reportTmpl.Execute(w, view)
 }
 
+// tableRow is a finding with a seed that the interface can check in one click.
+type tableRow struct {
+	Finding
+	Check *Seed
+}
+
 func htmlView(r Report, id string) map[string]any {
 	var deeper []map[string]any
 	for _, d := range r.Deeper {
 		deeper = append(deeper, htmlView(d, id))
 	}
 	leads := []Seed{}
+	checks := map[string]Seed{}
 	for _, l := range NextSeeds(r.Seed, r.Findings) {
 		leads = append(leads, l.Seed)
+		checks[l.From.Type+" "+l.From.Value] = l.Seed
+	}
+	rows := func(level Level) (out []tableRow) {
+		for _, f := range byLevel(r, level) {
+			row := tableRow{Finding: f}
+			if s, ok := checks[f.Type+" "+f.Value]; ok && id != "" { // a saved file has no server
+				row.Check = &s
+			}
+			out = append(out, row)
+		}
+		return out
 	}
 	return map[string]any{
 		"UI": id, "Leads": leads[:min(len(leads), 2*maxNext)],
-		"R": r, "Deeper": deeper, "Facts": byLevel(r, Fact), "Guesses": byLevel(r, Hypothesis),
+		"R": r, "Deeper": deeper, "Facts": rows(Fact), "Guesses": rows(Hypothesis),
 		"Failed": byStatus(r, Failed), "Skipped": byStatus(r, Skipped), "Empty": byStatus(r, Empty),
 	}
 }
