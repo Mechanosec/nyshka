@@ -82,11 +82,17 @@ nyshka --type nick ivan_dev --deep -o report.html
 
 | Зачіпка | Джерела |
 |---|---|
-| Домен | DNS, DMARC, RDAP, crt.sh, Cert Spotter, HackerTarget, urlscan.io, Wayback Machine |
-| IP | RDAP, зворотний DNS, RIPEstat, Shodan InternetDB, urlscan.io, Shodan (ключ) |
-| Нік | 24 сайти; з профілів читає ім'я, місто, опис, email, посилання, дати |
-| Email | DNS, SPF, DMARC, Gravatar, коміти на GitHub, OpenPGP, Have I Been Pwned (ключ) |
+| Домен | DNS, DMARC, RDAP, crt.sh, Cert Spotter, HackerTarget, Subdomain Center, urlscan.io, Wayback Machine |
+| IP | RDAP, зворотний DNS, RIPEstat, Shodan InternetDB, urlscan.io, ipwho.is, GreyNoise, вузли Tor, StopForumSpam, Shodan (ключ) |
+| Нік | 291 сайт: з 24 читає ім'я, місто, опис, email, посилання, дати; на решті 267 перевіряє, чи є акаунт |
+| Email | DNS, SPF, DMARC, Gravatar, коміти на GitHub, OpenPGP, Ubuntu Keyserver, Launchpad, npm, XposedOrNot (назви витоків), StopForumSpam, Have I Been Pwned (ключ) |
 | Телефон | країна, місто (для стаціонарних), тип, початковий оператор; Call Insider (лише українські), КтоЗвонил, OpenStreetMap, Wikidata |
+
+Список 267 сайтів узято з проєкту [WhatsMyName](https://github.com/WebBreacher/WhatsMyName) (Micah Hoffman, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) і змінено: лишилися тільки сайти, які наживо знайшли справжній нік і не знайшли вигаданий. Немає сайтів із захистом від ботів, адрес форм входу й реєстрації, а також дорослих, дейтингових, медичних і політичних сайтів. Якщо сайт знаходить нік, `nyshka` одразу питає його про випадковий: хто відповідає «є» на все, той не рахується.
+
+Оновити список: завантаж свіжий `wmn-data.json` і запусти `WMN=/шлях/wmn-data.json go test -tags live -run TestUpdateWMN -v .`
+
+Порівняння з іншими утилітами й причини, чому деяких джерел немає: [docs/competitors.md](docs/competitors.md).
 
 Для ніка, email і телефону є ще **пошук у вебі**: Google через Serper або Brave. Для телефону він сам перевіряє загальний пошук, оголошення (OLX, Prom, Work.ua, RIA), соцмережі й документи та лишає тільки сторінки, де видно цей номер. Потрібен ключ: без нього пошуковики блокують автоматичні запити. Кожне написання номера шукається ще й окремо, тому перевірка українського телефону витрачає до 11 запитів із ліміту ключа, ніка чи email - 2.
 

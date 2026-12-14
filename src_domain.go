@@ -85,6 +85,7 @@ func DomainSources(domain string) []Source {
 		{Name: "urlscan.io", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
 			return urlscanDomain(ctx, env, domain)
 		}},
+		subdomainCenter(domain),
 	}
 }
 

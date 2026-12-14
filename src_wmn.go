@@ -1,0 +1,162 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	wmnName    = "WhatsMyName"
+	wmnWorkers = 30
+)
+
+// wmnSite is one rule of the WhatsMyName project: the page of an existing nick answers
+// with e_code and contains e_string, the page of a missing one with m_code and m_string.
+type wmnSite struct {
+	Name       string            `json:"name"`
+	Check      string            `json:"uri_check"`
+	Pretty     string            `json:"uri_pretty,omitempty"`
+	FoundCode  int               `json:"e_code"`
+	Found      string            `json:"e_string"`
+	AbsentCode int               `json:"m_code"`
+	Absent     string            `json:"m_string"`
+	Strip      string            `json:"strip_bad_char,omitempty"`
+	Known      []string          `json:"known"`
+	Category   string            `json:"cat"`
+	Post       string            `json:"post_body,omitempty"`
+	Headers    map[string]string `json:"headers,omitempty"`
+	Protection []string          `json:"protection,omitempty"`
+	Valid      *bool             `json:"valid,omitempty"`
+}
+
+// wmn.json holds only the sites that passed TestUpdateWMN.
+//
+//go:embed wmn.json
+var wmnJSON []byte
+
+var wmnSites = func() []wmnSite {
+	var file struct{ Sites []wmnSite }
+	if err := json.Unmarshal(wmnJSON, &file); err != nil {
+		panic("wmn.json: " + err.Error())
+	}
+	return file.Sites
+}()
+
+var (
+	hostNickRe = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
+	// Addresses of sign-up and sign-in forms are off limits.
+	formRe = regexp.MustCompile(`(?i)regist|sign-?up|sign-?in|validate|username.?available|check_?user|user/exist|//auth|/auth/|authapi|//login\.`)
+)
+
+// allowed reports whether nyshka may use the rule: no forms, no bot protection,
+// no pretending to be a browser and no sites that reveal health, politics or sex life.
+func (s wmnSite) allowed() bool {
+	switch s.Category {
+	case "xx NSFW xx", "dating", "health", "political":
+		return false
+	}
+	switch s.Name {
+	case "HudsonRock", "Discord (Invite)": // a database of stolen data; servers instead of people
+		return false
+	}
+	return strings.HasPrefix(s.Check, "https://") && s.Post == "" && len(s.Protection) == 0 && len(s.Headers) == 0 &&
+		(s.Valid == nil || *s.Valid) && s.Found != "" && !formRe.MatchString(s.Check)
+}
+
+// accepts is false for nicks the site cannot have.
+func (s wmnSite) accepts(nick string) bool {
+	host, _, _ := strings.Cut(strings.TrimPrefix(s.Check, "https://"), "/")
+	return (s.Strip == "" || !strings.ContainsAny(nick, s.Strip)) && (!strings.Contains(host, "{account}") || hostNickRe.MatchString(nick))
+}
+
+func (s wmnSite) profile(nick string) string {
+	link := s.Pretty
+	if link == "" {
+		link = s.Check
+	}
+	return strings.ReplaceAll(link, "{account}", url.PathEscape(nick))
+}
+
+func (s wmnSite) has(ctx context.Context, c *Client, nick string) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, defaultTimeout)
+	defer cancel()
+	r, err := c.Get(ctx, strings.ReplaceAll(s.Check, "{account}", url.PathEscape(nick)), nil)
+	if err != nil {
+		return false, err
+	}
+	contains := func(text string) bool { return bytes.Contains(r.Body, []byte(text)) }
+	switch {
+	case r.Status == s.AbsentCode && s.Absent != "" && contains(s.Absent):
+		return false, nil
+	case r.Status == s.FoundCode && contains(s.Found):
+		return true, nil
+	case r.Status == s.AbsentCode && s.AbsentCode != s.FoundCode:
+		return false, nil
+	}
+	return false, errors.New("незрозуміла відповідь")
+}
+
+// staying returns a client that does not follow redirects: for many sites a redirect means "no such user".
+func (c *Client) staying() *Client {
+	h := *c.HTTP
+	h.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &Client{HTTP: &h, Backoff: c.Backoff}
+}
+
+// whatsMyName checks hundreds of sites as one source.
+func whatsMyName(list []wmnSite) Source {
+	return Source{Name: wmnName, Timeout: 2 * time.Minute, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+		client := env.Client.staying()
+		hits, failed := make([]bool, len(list)), make([]bool, len(list))
+		slots := make(chan struct{}, wmnWorkers)
+		asked := 0
+		var wg sync.WaitGroup
+		for i, s := range list {
+			if !s.accepts(seed.Value) {
+				continue
+			}
+			asked++
+			wg.Go(func() {
+				slots <- struct{}{}
+				defer func() { <-slots }()
+				found, err := s.has(ctx, client, seed.Value)
+				if err == nil && found {
+					// A site that also "has" a random nick answers yes to everyone.
+					var fake bool
+					fake, err = s.has(ctx, client, "zq"+strings.ToLower(rand.Text()[:10]))
+					hits[i] = err == nil && !fake
+					if fake {
+						err = errors.New("сайт підтверджує будь-який нік")
+					}
+				}
+				failed[i] = err != nil
+			})
+		}
+		wg.Wait()
+		var out []Finding
+		bad := 0
+		for i, s := range list {
+			if hits[i] {
+				out = append(out, guess("account", s.Name, s.profile(seed.Value)))
+			}
+			if failed[i] {
+				bad++
+			}
+		}
+		if bad > 0 {
+			return out, fmt.Errorf("без надійної відповіді сайтів: %d із %d", bad, asked)
+		}
+		return out, nil
+	}}
+}

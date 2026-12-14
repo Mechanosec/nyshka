@@ -28,6 +28,11 @@ func EmailSources() []Source {
 		{Name: "Gravatar", Run: gravatar},
 		{Name: "GitHub, коміти", Run: githubCommits},
 		{Name: "OpenPGP", Run: pgpKey},
+		{Name: "Ubuntu Keyserver", Run: ubuntuKeys},
+		{Name: "Launchpad", Run: launchpad},
+		{Name: "npm", Run: npm},
+		{Name: "XposedOrNot", Run: xposedOrNot},
+		stopForumSpam("email"),
 		{Name: "Have I Been Pwned", Run: hibp},
 	}
 }

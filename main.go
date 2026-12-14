@@ -63,7 +63,7 @@ func builtInSources(seed Seed) []Source {
 	case KindPhone:
 		return append(phoneSourcesFor(seed), SearchSource())
 	default:
-		return append(NickSources(), SearchSource())
+		return append(NickSources(), whatsMyName(wmnSites), SearchSource())
 	}
 }
 

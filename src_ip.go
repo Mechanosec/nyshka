@@ -23,6 +23,10 @@ func IPSources() []Source {
 		}},
 		{Name: "RIPEstat", Run: ripeStat},
 		{Name: "urlscan.io", Run: urlscanIP},
+		{Name: "ipwho.is", Run: ipWho},
+		{Name: "GreyNoise", Run: greyNoise},
+		{Name: "Tor", Run: torRelay},
+		stopForumSpam("ip"),
 		{Name: "Shodan", Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 			key := env.Getenv("NYSHKA_SHODAN_KEY")
 			if key == "" {
