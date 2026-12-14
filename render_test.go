@@ -71,6 +71,26 @@ func TestTextBlocks(t *testing.T) {
 	}
 }
 
+func TestTextShowsFactAccountLink(t *testing.T) {
+	text := render(t, RenderText, testReport(Finding{Type: "account", Value: "GitHub", Level: Fact,
+		Evidence: []Evidence{{Source: "Gravatar", URL: "https://github.com/bob", At: testTime}}}))
+	if !strings.Contains(text, "https://github.com/bob") {
+		t.Error(text)
+	}
+}
+
+func TestJSONEscapesTerminalControls(t *testing.T) {
+	const raw = "a\u009b1m\u202eb\U000e0001"
+	out := render(t, RenderJSON, testReport(Finding{Type: "txt", Value: raw, Level: Fact}))
+	if strings.ContainsAny(out, "\u009b\u202e\U000e0001") {
+		t.Error("raw control characters in JSON")
+	}
+	var r Report
+	if err := json.Unmarshal([]byte(out), &r); err != nil || r.Findings[0].Value != raw {
+		t.Errorf("data changed: %q, %v", r.Findings, err)
+	}
+}
+
 func TestHostileValues(t *testing.T) {
 	r := testReport(
 		Finding{Type: "txt", Value: "\x1b[31mred‮\u009b1m\nnew", Level: Fact},

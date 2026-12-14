@@ -33,8 +33,10 @@ func SearchLinks(seed Seed) []Link {
 	}
 }
 
+const searchName = "Brave Search"
+
 func SearchSource() Source {
-	return Source{Name: "Brave Search", Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+	return Source{Name: searchName, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		key := env.Getenv("NYSHKA_SEARCH_KEY")
 		if key == "" {
 			return nil, ErrNoKey

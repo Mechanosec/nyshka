@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"unicode"
+	"unicode/utf16"
 	"unicode/utf8"
 )
 
@@ -144,7 +145,7 @@ func textFindings(b *bytes.Buffer, title string, list []Finding, links bool) {
 				}
 			}
 			fmt.Fprintf(b, "  %s %s  [%s]", pad(label(typ), 18), pad(Clean(f.Value), 30), strings.Join(names, ", "))
-			if links && link != "" {
+			if link != "" && (links || typ == "account") {
 				b.WriteString("  " + link)
 			}
 			b.WriteString("\n")
@@ -169,10 +170,31 @@ func RenderJSON(w io.Writer, r Report) error {
 	if r.SearchLinks == nil {
 		r.SearchLinks = []Link{}
 	}
-	enc := json.NewEncoder(w)
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
-	return enc.Encode(r)
+	if err := enc.Encode(r); err != nil {
+		return err
+	}
+	_, err := io.WriteString(w, escapeControls(b.String()))
+	return err
+}
+
+// escapeControls writes invisible characters that encoding/json leaves raw as \\u escapes,
+// so the data is intact but printing it cannot drive the terminal.
+func escapeControls(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r != '\n' && unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
+			for _, u := range utf16.Encode([]rune{r}) {
+				fmt.Fprintf(&b, "\\u%04x", u)
+			}
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 //go:embed report.html.tmpl

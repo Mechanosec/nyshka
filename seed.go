@@ -31,7 +31,7 @@ var (
 	domainRe   = regexp.MustCompile(`^([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+([a-z]{2,63}|xn--[a-z0-9-]{1,59})$`)
 	mailUserRe = regexp.MustCompile(`^[a-z0-9_][a-z0-9._%+'-]{0,63}$`)
 	phoneRe    = regexp.MustCompile(`^(\+[0-9]+|0[0-9]{9}|380[0-9]{9})$`)
-	numericRe  = regexp.MustCompile(`^[0-9]+(\.[0-9]+)+$`)
+	numericRe  = regexp.MustCompile(`^([0-9]+(\.[0-9]+)+|[0-9]{9,})$`) // mistyped IP or phone
 	phoneNoise = strings.NewReplacer(" ", "", "(", "", ")", "", "-", "", " ", "")
 )
 
@@ -64,7 +64,7 @@ func ParseSeed(raw string, forced Kind) (Seed, error) {
 		s, err = parseDomain(s)
 	case KindNick:
 		if !nickRe.MatchString(s) || forced == "" && numericRe.MatchString(s) {
-			err = fmt.Errorf("не схоже на домен, IP, email, телефон чи нік: %q", s)
+			err = fmt.Errorf("не схоже на домен, IP, email, телефон чи нік: %q. Номер почни з +, для ніка додай --type nick", s)
 		}
 	default:
 		err = fmt.Errorf("невідомий тип %q: domain, ip, nick, email, phone", kind)

@@ -57,11 +57,15 @@ type Report struct {
 }
 
 // Merge joins findings with the same type and value. A fact outranks a hypothesis.
+// Pages and accounts differ by link: two sites may share a title.
 func Merge(in []Finding) []Finding {
 	out := []Finding{}
-	index := map[[2]string]int{}
+	index := map[[3]string]int{}
 	for _, f := range in {
-		key := [2]string{f.Type, f.Value}
+		key := [3]string{f.Type, f.Value}
+		if (f.Type == "mention" || f.Type == "account") && len(f.Evidence) > 0 {
+			key[2] = f.Evidence[0].URL
+		}
 		i, seen := index[key]
 		if !seen {
 			index[key] = len(out)

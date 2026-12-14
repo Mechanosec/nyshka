@@ -96,8 +96,10 @@ func run(args []string, env *Env, stdout, stderr io.Writer) int {
 	sources := sourcesFor(seed)
 	fmt.Fprintf(stderr, "Перевіряю %s (%s), джерел: %d…\n", seed.Value, kindNames[seed.Kind], len(sources))
 	report := RunAll(ctx, env, seed, sources)
-	if env.Getenv("NYSHKA_SEARCH_KEY") == "" {
-		report.SearchLinks = SearchLinks(seed)
+	for _, s := range report.Sources {
+		if s.Name == searchName && (s.Status == Skipped || s.Status == Failed) {
+			report.SearchLinks = SearchLinks(seed)
+		}
 	}
 
 	code := 0

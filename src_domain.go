@@ -43,10 +43,13 @@ func dnsErr(err error) error {
 
 func trimDot(s string) string { return strings.ToLower(strings.TrimSuffix(s, ".")) }
 
+// rooted keeps the resolver from retrying the name under the local search domain.
+func rooted(name string) string { return name + "." }
+
 func DomainSources(domain string) []Source {
 	return []Source{
 		{Name: "DNS A/AAAA", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
-			ips, err := env.DNS.LookupNetIP(ctx, "ip", domain)
+			ips, err := env.DNS.LookupNetIP(ctx, "ip", rooted(domain))
 			var out []Finding
 			for _, ip := range ips {
 				out = append(out, fact("ip", ip.Unmap().String(), ""))
@@ -55,7 +58,7 @@ func DomainSources(domain string) []Source {
 		}},
 		mxSource(domain),
 		{Name: "DNS NS", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
-			list, err := env.DNS.LookupNS(ctx, domain)
+			list, err := env.DNS.LookupNS(ctx, rooted(domain))
 			var out []Finding
 			for _, ns := range list {
 				out = append(out, fact("ns", trimDot(ns.Host), ""))
@@ -77,7 +80,7 @@ func DomainSources(domain string) []Source {
 
 func mxSource(domain string) Source {
 	return Source{Name: "DNS MX", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
-		list, err := env.DNS.LookupMX(ctx, domain)
+		list, err := env.DNS.LookupMX(ctx, rooted(domain))
 		var out []Finding
 		for _, mx := range list {
 			if h := trimDot(mx.Host); h != "" { // "." means the domain accepts no mail
@@ -91,7 +94,7 @@ func mxSource(domain string) Source {
 // txtSource returns TXT records of name that start with prefix.
 func txtSource(name, typ, host, prefix string) Source {
 	return Source{Name: name, Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
-		list, err := env.DNS.LookupTXT(ctx, host)
+		list, err := env.DNS.LookupTXT(ctx, rooted(host))
 		var out []Finding
 		for _, txt := range list {
 			if strings.HasPrefix(strings.ToLower(txt), strings.ToLower(prefix)) {
@@ -179,8 +182,9 @@ type rdapObject struct {
 	}
 }
 
-// entityName returns the vCard full name of the first entity with the role.
-func (o rdapObject) entityName(role string) string {
+// entityName returns the vCard full name of the first entity with the role
+// and, if kind is set, with that vCard kind.
+func (o rdapObject) entityName(role, kind string) string {
 	for _, e := range o.Entities {
 		if !slices.Contains(e.Roles, role) || len(e.VcardArray) < 2 {
 			continue
@@ -189,12 +193,14 @@ func (o rdapObject) entityName(role string) string {
 		if json.Unmarshal(e.VcardArray[1], &props) != nil {
 			continue
 		}
+		card := map[any]string{}
 		for _, p := range props {
-			if len(p) >= 4 && p[0] == "fn" {
-				if name, _ := p[3].(string); name != "" {
-					return name
-				}
+			if len(p) >= 4 {
+				card[p[0]], _ = p[3].(string)
 			}
+		}
+		if card["fn"] != "" && (kind == "" || card["kind"] == kind) {
+			return card["fn"]
 		}
 	}
 	return ""
@@ -216,9 +222,29 @@ func rdapGet(ctx context.Context, env *Env, link string) (o rdapObject, ok bool,
 	return o, err == nil, err
 }
 
+// Second-level labels under which registries sell names, e.g. com.ua or co.uk.
+// ponytail: short list instead of the full Public Suffix List; a suffix missing here
+// shows its own registration data. Use golang.org/x/net/publicsuffix if that happens.
+var (
+	genericSuffixes = strings.Fields("ac asn biz co com edu firm gen go gob gouv gov govt id in inc ind info ltd me mil mod muni ne net nhs nic nom or org plc police pp sch web")
+	uaSuffixes      = strings.Fields(`cherkassy cherkasy chernigov chernihiv chernivtsi chernovtsy ck cn cr crimea cv
+		dn dnepropetrovsk dnipropetrovsk donetsk dp if ivano-frankivsk kh kharkiv kharkov kherson khmelnitskiy
+		khmelnytskyi kiev kirovograd km kr ks kv kyiv lg lt lugansk luhansk lutsk lv lviv mk mykolaiv nikolaev od
+		odesa odessa pl poltava rivne rovno rv sb sebastopol sevastopol sm sumy te ternopil uz uzhgorod uzhhorod
+		vinnica vinnytsia vn volyn yalta zakarpattia zaporizhzhe zaporizhzhia zhitomir zhytomyr zp zt`)
+)
+
+func publicSuffix(d string) bool {
+	name, tld, _ := strings.Cut(d, ".")
+	return len(tld) == 2 && slices.Contains(genericSuffixes, name) || tld == "ua" && slices.Contains(uaSuffixes, name)
+}
+
 func rdapDomain(ctx context.Context, env *Env, domain string) ([]Finding, error) {
 	// Registries know only registered domains, so drop labels until one matches.
 	for d := domain; strings.Contains(d, "."); _, d, _ = strings.Cut(d, ".") {
+		if d != domain && publicSuffix(d) {
+			break
+		}
 		link := "https://rdap.org/domain/" + d
 		o, ok, err := rdapGet(ctx, env, link)
 		if err != nil {
@@ -236,7 +262,7 @@ func rdapDomain(ctx context.Context, env *Env, domain string) ([]Finding, error)
 		if d != domain {
 			add("registered_domain", d)
 		}
-		add("registrar", o.entityName("registrar"))
+		add("registrar", o.entityName("registrar", ""))
 		for _, action := range [][2]string{{"registration", "registered"}, {"expiration", "expires"}} {
 			for _, e := range o.Events {
 				if e.EventAction == action[0] {

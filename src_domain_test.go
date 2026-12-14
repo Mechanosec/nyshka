@@ -20,13 +20,22 @@ type fakeDNS struct {
 	err error
 }
 
-func (f fakeDNS) LookupNetIP(context.Context, string, string) ([]netip.Addr, error) {
-	return f.ip, f.err
+// rooted rejects names without the final dot: the system resolver would also
+// try them under the local search domain and return records of another host.
+func (f fakeDNS) rooted(name string) error {
+	if !strings.HasSuffix(name, ".") {
+		return errors.New("name is not rooted: " + name)
+	}
+	return f.err
 }
-func (f fakeDNS) LookupMX(context.Context, string) ([]*net.MX, error) { return f.mx, f.err }
-func (f fakeDNS) LookupNS(context.Context, string) ([]*net.NS, error) { return f.ns, f.err }
+
+func (f fakeDNS) LookupNetIP(_ context.Context, _, n string) ([]netip.Addr, error) {
+	return f.ip, f.rooted(n)
+}
+func (f fakeDNS) LookupMX(_ context.Context, n string) ([]*net.MX, error) { return f.mx, f.rooted(n) }
+func (f fakeDNS) LookupNS(_ context.Context, n string) ([]*net.NS, error) { return f.ns, f.rooted(n) }
 func (f fakeDNS) LookupTXT(_ context.Context, n string) ([]string, error) {
-	return f.txt[n], f.err
+	return f.txt[strings.TrimSuffix(n, ".")], f.rooted(n)
 }
 func (f fakeDNS) LookupAddr(context.Context, string) ([]string, error) { return f.ptr, f.err }
 
@@ -99,6 +108,19 @@ func TestRDAPWalksUp(t *testing.T) {
 	}
 	wantList(t, got, "registered_domain=example.com", "registrar=Best Registrar", "registered=1995-08-14",
 		"expires=2027-08-13", "domain_status=active", "ns=ns1.example.net")
+}
+
+// A free name must not inherit the registration data of its public suffix.
+func TestRDAPStopsAtPublicSuffix(t *testing.T) {
+	for free, suffix := range map[string]string{"nobody.com.ua": "com.ua", "nobody.kyiv.ua": "kyiv.ua", "nobody.co.uk": "co.uk"} {
+		env := &Env{Client: stubClient(t, map[string]Response{
+			"https://rdap.org/domain/" + free:   {404, nil},
+			"https://rdap.org/domain/" + suffix: {200, []byte(rdapBody)},
+		})}
+		if got, err := domainRun(t, "RDAP", free, env); err != nil || len(got) != 0 {
+			t.Errorf("%s: %q, %v", free, got, err)
+		}
+	}
 }
 
 func TestRDAPStatus(t *testing.T) {

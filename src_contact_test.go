@@ -72,7 +72,7 @@ func TestHIBP(t *testing.T) {
 		want []string
 		err  error
 	}{
-		{Response{200, []byte(`[{"Name":"Adobe","BreachDate":"2013-10-04"}]`)}, []string{"breach=Adobe (2013-10-04)"}, nil},
+		{Response{200, []byte(`[{"Name":"Adobe","BreachDate":"2013-10-04","IsVerified":true}]`)}, []string{"breach=Adobe (2013-10-04)"}, nil},
 		{Response{404, nil}, nil, nil},
 		{Response{401, nil}, nil, errBadKey},
 	} {
@@ -82,6 +82,18 @@ func TestHIBP(t *testing.T) {
 			t.Errorf("%d: %v", c.resp.Status, err)
 		}
 		wantList(t, got, c.want...)
+	}
+}
+
+func TestHIBPUnconfirmedBreach(t *testing.T) {
+	for _, flags := range []string{`"IsVerified":false`, `"IsVerified":true,"IsFabricated":true`} {
+		env := &Env{Getenv: withKey("NYSHKA_HIBP_KEY"), Client: fakeClient(func(*http.Request) (*http.Response, error) {
+			return reply(200, `[{"Name":"X","BreachDate":"2020-01-01",`+flags+`}]`), nil
+		})}
+		_, f, err := runSource(t, EmailSources(), "Have I Been Pwned", env, mailSeed)
+		if err != nil || len(f) != 1 || f[0].Level != Hypothesis {
+			t.Errorf("%s: %+v, %v", flags, f, err)
+		}
 	}
 }
 

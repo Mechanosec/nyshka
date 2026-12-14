@@ -32,7 +32,7 @@ func TestClassify(t *testing.T) {
 		{"GitHub", 200, `pricing page`, false, true},
 		{"GitHub", 404, ``, false, false},
 		{"GitHub", 429, ``, false, true},
-		{"Lichess", 200, `{}`, true, false},
+		{"Lichess", 200, `{"username":"x"}`, true, false},
 		{"Lichess", 403, ``, false, true},
 		{"Bluesky", 400, `{"message":"Profile not found"}`, false, false},
 		{"Bluesky", 400, `{"message":"other"}`, false, true},
@@ -42,6 +42,20 @@ func TestClassify(t *testing.T) {
 		if found != c.found || (err != nil) != c.fail {
 			t.Errorf("%s %d %q: %v, %v", c.site, c.status, c.body, found, err)
 		}
+	}
+}
+
+func TestUnrelatedPageIsNeverFound(t *testing.T) {
+	for _, s := range sites {
+		for _, body := range []string{"<html><title>Just a moment... captcha</title>", `{"ok":true}`} {
+			if found, err := Classify(s, Response{200, []byte(body)}); found || err == nil {
+				t.Errorf("%s: %q gives found=%v, err=%v", s.Name, body, found, err)
+			}
+		}
+	}
+	// The API echoes the nick, so the marker must not match the nick itself.
+	if found, _ := Classify(site(t, "Wikipedia"), Response{200, []byte(`{"name":"userid","missing":""}`)}); found {
+		t.Error("Wikipedia: nick echoed as a hit")
 	}
 }
 
@@ -67,7 +81,7 @@ func TestSitesValid(t *testing.T) {
 }
 
 func TestNickFinding(t *testing.T) {
-	env := &Env{Client: stubClient(t, map[string]Response{"https://lichess.org/api/user/ivan_dev": {200, []byte("{}")}})}
+	env := &Env{Client: stubClient(t, map[string]Response{"https://lichess.org/api/user/ivan_dev": {200, []byte(`{"username":"ivan_dev"}`)}})}
 	got, f, err := runSource(t, NickSources(), "Lichess", env, Seed{KindNick, "ivan_dev"})
 	if err != nil {
 		t.Fatal(err)

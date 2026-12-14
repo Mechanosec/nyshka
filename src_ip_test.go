@@ -44,9 +44,27 @@ func TestShodanKey(t *testing.T) {
 	}
 }
 
+// RIPE lists maintainers as registrants too; only an organization is an owner.
+func TestIPOwnerIsOrganization(t *testing.T) {
+	const person = `{"roles":["registrant"],"vcardArray":["vcard",[["fn",{},"text","mnt-x"],["kind",{},"text","individual"]]]}`
+	const org = `{"roles":["registrant"],"vcardArray":["vcard",[["fn",{},"text","X LLC"],["kind",{},"text","org"]]]}`
+	for entities, want := range map[string][]string{
+		person + "," + org: {"network=N (a - b)", "owner=X LLC"},
+		person:             {"network=N (a - b)"},
+	} {
+		body := `{"name":"N","startAddress":"a","endAddress":"b","entities":[` + entities + `]}`
+		env := &Env{Client: stubClient(t, map[string]Response{"https://rdap.org/ip/1.1.1.1": {200, []byte(body)}})}
+		got, _, err := runSource(t, IPSources(), "RDAP", env, ipSeed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantList(t, got, want...)
+	}
+}
+
 func TestIPRegistryAndPTR(t *testing.T) {
 	body := `{"name":"APNIC-LABS","country":"AU","startAddress":"1.1.1.0","endAddress":"1.1.1.255",
-"entities":[{"roles":["abuse"],"vcardArray":["vcard",[["fn",{},"text","Abuse"]]]},{"roles":["registrant"],"vcardArray":["vcard",[["fn",{},"text","APNIC Research"]]]}]}`
+"entities":[{"roles":["abuse"],"vcardArray":["vcard",[["fn",{},"text","Abuse"]]]},{"roles":["registrant"],"vcardArray":["vcard",[["kind",{},"text","org"],["fn",{},"text","APNIC Research"]]]}]}`
 	env := &Env{Client: stubClient(t, map[string]Response{"https://rdap.org/ip/1.1.1.1": {200, []byte(body)}}), DNS: fakeDNS{ptr: []string{"one.one.one.one."}}}
 	got, _, err := runSource(t, IPSources(), "RDAP", env, ipSeed)
 	if err != nil {

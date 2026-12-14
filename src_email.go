@@ -81,13 +81,20 @@ func hibp(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 	if r.Status == 401 {
 		return nil, errBadKey
 	}
-	var breaches []struct{ Name, BreachDate string }
+	var breaches []struct {
+		Name, BreachDate         string
+		IsVerified, IsFabricated bool
+	}
 	if err := decode(r, &breaches); err != nil {
 		return nil, err
 	}
 	var out []Finding
 	for _, b := range breaches {
-		out = append(out, fact("breach", b.Name+" ("+b.BreachDate+")", "https://haveibeenpwned.com/"))
+		add, value := fact, b.Name+" ("+b.BreachDate+")"
+		if !b.IsVerified || b.IsFabricated {
+			add, value = guess, value+", не підтверджено"
+		}
+		out = append(out, add("breach", value, "https://haveibeenpwned.com/"))
 	}
 	return out, nil
 }

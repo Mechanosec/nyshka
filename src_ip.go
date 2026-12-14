@@ -79,7 +79,7 @@ func rdapIP(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		return nil, err
 	}
 	out := []Finding{fact("network", o.Name+" ("+o.StartAddress+" - "+o.EndAddress+")", link)}
-	if owner := o.entityName("registrant"); owner != "" {
+	if owner := o.entityName("registrant", "org"); owner != "" {
 		out = append(out, fact("owner", owner, link))
 	}
 	if o.Country != "" {

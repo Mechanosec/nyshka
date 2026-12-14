@@ -16,6 +16,16 @@ func TestMergeKeepsAllEvidence(t *testing.T) {
 	}
 }
 
+func TestMergeKeepsDifferentPages(t *testing.T) {
+	got := Merge([]Finding{
+		{"mention", "Contacts", Hypothesis, []Evidence{{URL: "https://a.test/1"}}},
+		{"mention", "Contacts", Hypothesis, []Evidence{{URL: "https://b.test/2"}}},
+	})
+	if len(got) != 2 {
+		t.Fatalf("pages with the same title merged: %+v", got)
+	}
+}
+
 func TestNextStepsCaps(t *testing.T) {
 	f := []Finding{
 		{Type: "host", Value: "example.com"}, // the seed itself

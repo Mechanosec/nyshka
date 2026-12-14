@@ -93,11 +93,15 @@ func TestJSONStdoutClean(t *testing.T) {
 	}
 }
 
-func TestSearchLinksOnlyWithoutKey(t *testing.T) {
-	env := offline(fakeDNS{})
-	env.Getenv = withKey("NYSHKA_SEARCH_KEY")
-	if _, out, _ := runCLI(env, "0671234567"); strings.Contains(out, "ПОШУК ВРУЧНУ") {
-		t.Error(out)
+// Links are the fallback whenever the search API gave no answer.
+func TestSearchLinksFallback(t *testing.T) {
+	for status, want := range map[int]bool{200: false, 401: true, 404: true} {
+		env := offline(fakeDNS{})
+		env.Getenv = withKey("NYSHKA_SEARCH_KEY")
+		env.Client = fakeClient(func(*http.Request) (*http.Response, error) { return reply(status, `{}`), nil })
+		if _, out, _ := runCLI(env, "0671234567"); strings.Contains(out, "ПОШУК ВРУЧНУ") != want {
+			t.Errorf("HTTP %d:\n%s", status, out)
+		}
 	}
 }
 
