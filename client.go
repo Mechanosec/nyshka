@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -50,6 +51,7 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	if req.URL.Host != via[0].URL.Host {
 		req.Header.Del("hibp-api-key")
 		req.Header.Del("X-Subscription-Token")
+		req.Header.Del("X-API-KEY")
 	}
 	return nil
 }
@@ -63,7 +65,7 @@ func (c *Client) Get(ctx context.Context, url string, headers map[string]string)
 	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= defaultTimeout {
 		first, cancel = context.WithTimeout(ctx, time.Until(deadline)*6/10)
 	}
-	resp, wait, err := c.once(first, url, headers)
+	resp, wait, err := c.once(first, url, nil, headers)
 	cancel()
 	if err == nil && (resp.Status != http.StatusTooManyRequests || wait == c.Backoff) && resp.Status < 500 || errors.Is(err, errTooBig) {
 		return resp, err
@@ -76,14 +78,24 @@ func (c *Client) Get(ctx context.Context, url string, headers map[string]string)
 		return resp, err
 	case <-time.After(wait):
 	}
-	resp, _, err = c.once(ctx, url, headers)
+	resp, _, err = c.once(ctx, url, nil, headers)
+	return resp, err
+}
+
+// Post is sent once: a repeat could be billed twice.
+func (c *Client) Post(ctx context.Context, url string, body []byte, headers map[string]string) (Response, error) {
+	resp, _, err := c.once(ctx, url, body, headers)
 	return resp, err
 }
 
 var errTooBig = errors.New("відповідь завелика")
 
-func (c *Client) once(ctx context.Context, rawURL string, headers map[string]string) (Response, time.Duration, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+func (c *Client) once(ctx context.Context, rawURL string, send []byte, headers map[string]string) (Response, time.Duration, error) {
+	method, payload := http.MethodGet, io.Reader(nil)
+	if send != nil {
+		method, payload = http.MethodPost, bytes.NewReader(send)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, rawURL, payload)
 	if err != nil {
 		return Response{}, 0, errors.New("некоректна адреса запиту")
 	}

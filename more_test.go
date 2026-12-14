@@ -164,19 +164,6 @@ func TestPickDeepMixesKinds(t *testing.T) {
 	}
 }
 
-func TestManualLinks(t *testing.T) {
-	for seed, want := range map[Seed]string{
-		{KindNick, "bob"}: "https://www.instagram.com/bob/", {KindDomain, "example.com"}: "site%3Aexample.com",
-		{KindIP, "1.1.1.1"}: "https://www.shodan.io/host/1.1.1.1", {KindEmail, "bob@example.com"}: "bob%40example.com",
-		{KindPhone, "+380671234567"}: "https://t.me/+380671234567",
-	} {
-		links := ManualLinks(seed)
-		if !slices.ContainsFunc(links, func(l Link) bool { return strings.Contains(l.URL, want) }) {
-			t.Errorf("%v: no %s in %v", seed, want, links)
-		}
-	}
-}
-
 func TestGitHubIncompleteSearchIsFailure(t *testing.T) {
 	env := &Env{Client: fakeClient(func(*http.Request) (*http.Response, error) {
 		return reply(200, `{"incomplete_results":true,"items":[]}`), nil

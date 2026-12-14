@@ -88,20 +88,8 @@ func TestJSONStdoutClean(t *testing.T) {
 	if err := dec.Decode(&r); err != nil || dec.More() {
 		t.Fatal(err, out)
 	}
-	if r.Seed.Kind != KindNick || len(r.SearchLinks) < 3 {
+	if r.Seed.Kind != KindNick {
 		t.Errorf("%+v", r.Seed)
-	}
-}
-
-// Links are the fallback whenever the search API gave no answer.
-func TestSearchLinksFallback(t *testing.T) {
-	for status, want := range map[int]bool{200: false, 401: true, 404: true} {
-		env := offline(fakeDNS{})
-		env.Getenv = withKey("NYSHKA_SEARCH_KEY")
-		env.Client = fakeClient(func(*http.Request) (*http.Response, error) { return reply(status, `{}`), nil })
-		if _, out, _ := runCLI(env, "0671234567"); strings.Contains(out, "www.google.com/search?q=%22") != want {
-			t.Errorf("HTTP %d:\n%s", status, out)
-		}
 	}
 }
 

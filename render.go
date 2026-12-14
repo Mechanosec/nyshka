@@ -112,12 +112,6 @@ func RenderText(w io.Writer, r Report) error {
 		}
 		fmt.Fprintf(&b, "\nНІЧОГО НЕ ЗНАЙДЕНО\n  %s\n", strings.Join(names, ", "))
 	}
-	if len(r.SearchLinks) > 0 {
-		b.WriteString("\nПОШУК ВРУЧНУ\n")
-		for _, l := range r.SearchLinks {
-			fmt.Fprintf(&b, "  %s %s\n", pad(l.Title, 18), l.URL)
-		}
-	}
 	if len(r.Next) > 0 {
 		b.WriteString("\nДАЛІ\n")
 		for _, n := range r.Next {
@@ -131,7 +125,6 @@ func RenderText(w io.Writer, r Report) error {
 		if _, err := fmt.Fprintf(w, "\n%s\n\n", strings.Repeat("─", 60)); err != nil {
 			return err
 		}
-		d.SearchLinks = nil // links for every seed would bury the findings; HTML and JSON have them
 		if err := RenderText(w, d); err != nil {
 			return err
 		}
@@ -202,9 +195,6 @@ func RenderJSON(w io.Writer, r Report) error {
 	}
 	if r.Next == nil {
 		r.Next = []string{}
-	}
-	if r.SearchLinks == nil {
-		r.SearchLinks = []Link{}
 	}
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)

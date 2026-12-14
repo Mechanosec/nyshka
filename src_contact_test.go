@@ -3,8 +3,6 @@ package main
 import (
 	"net"
 	"net/http"
-	"net/url"
-	"strings"
 	"testing"
 )
 
@@ -102,55 +100,10 @@ func TestPhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantList(t, got, "country=UA", "line_type=мобільний", "format=+380 67 123 4567", "format=067 123 4567", "format=067 123 45 67", "format=0671234567", "carrier=Kyivstar")
-	if f[0].Level != Fact || f[6].Level != Hypothesis {
+	wantList(t, got, "country=UA", "line_type=мобільний", "format=+380 67 123 4567", "format=067 123 4567", "carrier=Kyivstar")
+	if f[0].Level != Fact || f[4].Level != Hypothesis {
 		t.Error(f)
 	}
 	got, _, _ = runSource(t, PhoneSources(), "Розбір номера", &Env{}, Seed{KindPhone, "+380441234567"})
-	wantList(t, got, "country=UA", "line_type=стаціонарний", "region=м. Київ", "format=+380 44 123 4567", "format=044 123 4567", "format=044 123 45 67", "format=0441234567")
-}
-
-func TestSearchLinks(t *testing.T) {
-	links := SearchLinks(Seed{KindPhone, "+380671234567"})
-	if len(links) != 3 {
-		t.Fatal(links)
-	}
-	for _, l := range links {
-		u, err := url.Parse(l.URL)
-		if err != nil || u.Query().Get("q") != `"+380671234567" OR "+380 67 123 4567" OR "067 123 4567" OR "067 123 45 67" OR "0671234567"` {
-			t.Errorf("%s: %s", l.Title, l.URL)
-		}
-	}
-	if u, _ := url.Parse(SearchLinks(mailSeed)[0].URL); u.Query().Get("q") != `"bob@example.com"` {
-		t.Error(u)
-	}
-	if l := SearchLinks(Seed{KindDomain, "example.com"}); len(l) != 0 {
-		t.Error(l)
-	}
-}
-
-func TestBrave(t *testing.T) {
-	const u = "https://api.search.brave.com/res/v1/web/search?count=20&q=%22bob%40example.com%22"
-	src := []Source{SearchSource()}
-	if _, _, err := runSource(t, src, "Brave Search", &Env{Client: stubClient(t, nil)}, mailSeed); err != ErrNoKey {
-		t.Fatal(err)
-	}
-	got, f, err := runSource(t, src, "Brave Search", &Env{Getenv: withKey("NYSHKA_SEARCH_KEY"), Client: stubClient(t, map[string]Response{
-		u: {200, []byte(`{"web":{"results":[{"title":"Team","url":"https://example.org/team"}]}}`)}})}, mailSeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	wantList(t, got, "mention=Team")
-	if f[0].Level != Hypothesis || f[0].Evidence[0].URL != "https://example.org/team" || strings.Contains(f[0].Value, "SECRET") {
-		t.Error(f)
-	}
-}
-
-func TestBraveBadKey(t *testing.T) {
-	env := &Env{Getenv: withKey("NYSHKA_SEARCH_KEY"), Client: fakeClient(func(*http.Request) (*http.Response, error) {
-		return reply(422, `{"error":{"code":"SUBSCRIPTION_TOKEN_INVALID"}}`), nil
-	})}
-	if _, _, err := runSource(t, []Source{SearchSource()}, "Brave Search", env, mailSeed); err != errBadKey {
-		t.Fatal(err)
-	}
+	wantList(t, got, "country=UA", "line_type=стаціонарний", "region=м. Київ", "format=+380 44 123 4567", "format=044 123 4567")
 }

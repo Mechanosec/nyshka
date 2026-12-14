@@ -43,20 +43,14 @@ type SourceResult struct {
 	Reason string `json:"reason,omitempty"`
 }
 
-type Link struct {
-	Title string `json:"title"`
-	URL   string `json:"url"`
-}
-
 type Report struct {
-	Seed        Seed           `json:"seed"`
-	StartedAt   time.Time      `json:"started_at"`
-	Findings    []Finding      `json:"findings"`
-	Sources     []SourceResult `json:"sources"`
-	Next        []string       `json:"next"`
-	SearchLinks []Link         `json:"search_links"`
-	Deeper      []Report       `json:"deeper,omitempty"` // filled by --deep
-	From        *Finding       `json:"from,omitempty"`   // the finding that led to a nested report
+	Seed      Seed           `json:"seed"`
+	StartedAt time.Time      `json:"started_at"`
+	Findings  []Finding      `json:"findings"`
+	Sources   []SourceResult `json:"sources"`
+	Next      []string       `json:"next"`
+	Deeper    []Report       `json:"deeper,omitempty"` // filled by --deep
+	From      *Finding       `json:"from,omitempty"`   // the finding that led to a nested report
 }
 
 // Merge joins findings with the same type and value. A fact outranks a hypothesis.

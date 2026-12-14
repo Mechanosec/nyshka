@@ -47,14 +47,7 @@ func sourcesFor(seed Seed) []Source {
 }
 
 func investigate(ctx context.Context, env *Env, seed Seed) Report {
-	report := RunAll(ctx, env, seed, sourcesFor(seed))
-	for _, s := range report.Sources {
-		if s.Name == searchName && (s.Status == Skipped || s.Status == Failed) {
-			report.SearchLinks = SearchLinks(seed)
-		}
-	}
-	report.SearchLinks = append(report.SearchLinks, ManualLinks(seed)...)
-	return report
+	return RunAll(ctx, env, seed, sourcesFor(seed))
 }
 
 // goDeeper checks the seeds in parallel under one common limit of requests.

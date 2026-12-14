@@ -10,8 +10,6 @@
 {{template "table" .Guesses}}</section>{{end}}
 {{if .Failed}}<section><h2 class="fail">Не вдалося перевірити</h2>
 <ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
-{{if .R.SearchLinks}}<section><h2>Пошук вручну</h2>
-<ul>{{range .R.SearchLinks}}<li><a href="{{.URL}}" rel="noreferrer noopener">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
 {{if .R.Next}}<section><h2>Далі</h2>
 <ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul></section>{{end}}
 {{if .Skipped}}<section><h2>Пропущено</h2>

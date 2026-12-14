@@ -40,7 +40,7 @@ func PhoneSources() []Source {
 				out = append(out, fact("region", city, ""))
 			}
 		}
-		for _, f := range phoneFormats(n) {
+		for _, f := range phoneFormats(n)[:2] { // the rest only helps searching
 			out = append(out, fact("format", f, ""))
 		}
 		// The prefix shows who issued the number; it may have been ported since.
@@ -60,7 +60,10 @@ func PhoneSources() []Source {
 func phoneFormats(n *phonenumbers.PhoneNumber) []string {
 	out := []string{phonenumbers.Format(n, phonenumbers.INTERNATIONAL), phonenumbers.Format(n, phonenumbers.NATIONAL)}
 	if d := uaDigits(n); d != "" {
-		out = append(out, d[:3]+" "+d[3:6]+" "+d[6:8]+" "+d[8:], d)
+		if !strings.HasPrefix(d, "0800") && !strings.HasPrefix(d, "0900") {
+			out = append(out, d[:3]+" "+d[3:6]+" "+d[6:8]+" "+d[8:])
+		}
+		out = append(out, d)
 	}
 	return out
 }

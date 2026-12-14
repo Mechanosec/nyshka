@@ -76,7 +76,7 @@ nyshka --type nick ivan_dev --deep -o report.html
 | Email | DNS, SPF, DMARC, Gravatar, коміти на GitHub, OpenPGP, Have I Been Pwned (ключ) |
 | Телефон | країна, місто (для стаціонарних), тип, початковий оператор; Call Insider (лише українські), КтоЗвонил, OpenStreetMap, Wikidata |
 
-Для ніка, email і телефону також є Brave Search (ключ). Сайти, які `nyshka` не може перевірити сама (Instagram, X, LinkedIn тощо), подано посиланнями в «Пошук вручну».
+Для ніка, email і телефону є ще **пошук у вебі**: Google через Serper або Brave. Для телефону він сам перевіряє загальний пошук, оголошення (OLX, Prom, Work.ua, RIA), соцмережі й документи та лишає тільки сторінки, де видно цей номер. Потрібен ключ: без нього пошуковики блокують автоматичні запити. Одна перевірка телефону витрачає 4 запити, ніка чи email - 2.
 
 Назви й відгуки про номер пишуть звичайні люди, тому це завжди гіпотези. Про особистий номер, який ніде не публікували, відкриті джерела здебільшого нічого не знають.
 
@@ -104,7 +104,8 @@ HTML-звіт (`-o`) має пошук, а клік по заголовку ст
 
 | Змінна | Що додає |
 |---|---|
-| `NYSHKA_SEARCH_KEY` | згадки в пошуку, Brave Search API |
+| `NYSHKA_SERPER_KEY` | пошук у вебі через Google, [Serper](https://serper.dev/) |
+| `NYSHKA_SEARCH_KEY` | те саме через Brave Search API, якщо немає ключа Serper |
 | `NYSHKA_HIBP_KEY` | витоки за email, [Have I Been Pwned](https://haveibeenpwned.com/) |
 | `NYSHKA_SHODAN_KEY` | докладніше про IP, Shodan |
 

@@ -45,7 +45,7 @@ var (
 
 // RunAll queries every source in parallel; one failure never affects the others.
 func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
-	report := Report{Seed: seed, StartedAt: time.Now(), Sources: make([]SourceResult, len(sources)), SearchLinks: []Link{}}
+	report := Report{Seed: seed, StartedAt: time.Now(), Sources: make([]SourceResult, len(sources))}
 	found := make([][]Finding, len(sources))
 	slots := env.slots
 	if slots == nil {

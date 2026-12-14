@@ -1,0 +1,87 @@
+package main
+
+import (
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func searchEnv(key string, status int, body string, asked *[]string) *Env {
+	return &Env{Getenv: withKey(key), Client: fakeClient(func(r *http.Request) (*http.Response, error) {
+		q := r.URL.Query().Get("q")
+		if r.Body != nil {
+			b, _ := io.ReadAll(r.Body)
+			q = string(b)
+		}
+		if asked != nil {
+			*asked = append(*asked, r.URL.Host+" "+q)
+		}
+		return reply(status, body), nil
+	})}
+}
+
+func TestSearchNeedsKey(t *testing.T) {
+	if _, _, err := runSource(t, []Source{SearchSource()}, searchName, &Env{Client: stubClient(t, nil)}, mailSeed); !errors.Is(err, ErrNoKey) || !strings.Contains(err.Error(), "NYSHKA_SERPER_KEY") {
+		t.Fatal(err)
+	}
+}
+
+// Search engines loosen exact queries, so a page counts only if the number is visible in the result.
+func TestSearchPhone(t *testing.T) {
+	var asked []string
+	body := `{"organic":[{"title":"Продам диван","link":"https://ads.example.com/1","snippet":"Олег, (044) 555-01-00, oleg@shop.example.com"},
+		{"title":"Інше","link":"https://ads.example.com/2","snippet":"044 555 01 99"}]}`
+	got, f, err := runSource(t, []Source{SearchSource()}, searchName, searchEnv("NYSHKA_SERPER_KEY", 200, body, &asked), phoneSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "mention=Продам диван: Олег, (044) 555-01-00, oleg@shop.example.com", "email=oleg@shop.example.com")
+	if f[0].Level != Hypothesis || f[0].Evidence[0].URL != "https://ads.example.com/1" {
+		t.Error(f[0])
+	}
+	all := strings.Join(asked, "\n")
+	for _, want := range []string{"google.serper.dev", "044 555 01 00", "site:olx.ua", "site:facebook.com", "filetype:pdf"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("no %s in\n%s", want, all)
+		}
+	}
+}
+
+func TestSearchBrave(t *testing.T) {
+	var asked []string
+	body := `{"web":{"results":[{"title":"Team","url":"https://example.org/team","description":"Write to <strong>Bob@example.com</strong>"},{"title":"Noise","url":"https://example.org/x"}]}}`
+	got, _, err := runSource(t, []Source{SearchSource()}, searchName, searchEnv("NYSHKA_SEARCH_KEY", 200, body, &asked), mailSeed)
+	if err != nil || !strings.HasPrefix(asked[0], "api.search.brave.com ") {
+		t.Fatal(asked, err)
+	}
+	wantList(t, got, "mention=Team: Write to Bob@example.com")
+}
+
+func TestPhoneSpellings(t *testing.T) {
+	if q := searchQueries(Seed{KindPhone, "+380671234567"})[0]; q != `"+380671234567" OR "+380 67 123 4567" OR "067 123 4567" OR "067 123 45 67" OR "0671234567"` {
+		t.Error(q)
+	}
+	if q := searchQueries(Seed{KindPhone, "+380800300466"})[0]; strings.Contains(q, "080 030") || !strings.Contains(q, `"0800 300 466"`) || !strings.Contains(q, `"0800300466"`) {
+		t.Error(q)
+	}
+}
+
+func TestSearchErrors(t *testing.T) {
+	for _, c := range []struct {
+		key    string
+		status int
+		body   string
+		want   string
+	}{
+		{"NYSHKA_SEARCH_KEY", 422, `{"error":{"code":"SUBSCRIPTION_TOKEN_INVALID"}}`, errBadKey.Error()},
+		{"NYSHKA_SERPER_KEY", 403, `{"message":"Unauthorized."}`, errBadKey.Error()},
+		{"NYSHKA_SERPER_KEY", 400, `{"message":"Not enough credits"}`, "ліміт"},
+	} {
+		_, _, err := runSource(t, []Source{SearchSource()}, searchName, searchEnv(c.key, c.status, c.body, nil), mailSeed)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%d: %v", c.status, err)
+		}
+	}
+}

@@ -57,12 +57,11 @@ func TestTextBlocks(t *testing.T) {
 		Evidence: []Evidence{{Source: "GitHub", URL: "https://github.com/bob", At: testTime}}})
 	r.Sources = []SourceResult{{"Wayback", Failed, "тайм-аут"}, {"DNS MX", Empty, ""}, {"Shodan", Skipped, "немає ключа"}}
 	r.Next = []string{"nyshka 8.8.8.8"}
-	r.SearchLinks = []Link{{"Google", "https://www.google.com/search?q=x"}}
 	text := render(t, RenderText, r)
 	pos := -1
 	for _, want := range []string{"example.com (домен)", "ФАКТИ", "(немає)", "ГІПОТЕЗИ", "https://github.com/bob",
 		"НЕ ВДАЛОСЯ ПЕРЕВІРИТИ", "Wayback", "тайм-аут", "ПРОПУЩЕНО", "Shodan", "НІЧОГО НЕ ЗНАЙДЕНО", "DNS MX",
-		"ПОШУК ВРУЧНУ", "google.com", "ДАЛІ", "nyshka 8.8.8.8"} {
+		"ДАЛІ", "nyshka 8.8.8.8"} {
 		i := strings.Index(text, want)
 		if i <= pos {
 			t.Fatalf("%q missing or out of order in:\n%s", want, text)
@@ -164,7 +163,7 @@ func TestJSONShape(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &m); err != nil {
 		t.Fatal(err)
 	}
-	for _, k := range []string{"findings", "sources", "next", "search_links"} {
+	for _, k := range []string{"findings", "sources", "next"} {
 		if _, ok := m[k].([]any); !ok {
 			t.Errorf("%s = %v", k, m[k])
 		}
