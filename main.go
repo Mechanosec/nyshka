@@ -40,7 +40,7 @@ func sourcesFor(seed Seed) []Source {
 	case KindEmail:
 		return append(EmailSources(), SearchSource())
 	case KindPhone:
-		return append(PhoneSources(), SearchSource())
+		return append(phoneSourcesFor(seed), SearchSource())
 	default:
 		return append(NickSources(), SearchSource())
 	}

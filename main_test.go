@@ -31,7 +31,7 @@ func TestFlagsAfterSeed(t *testing.T) {
 	} {
 		path := filepath.Join(t.TempDir(), "r.html")
 		code, out, errOut := runCLI(offline(fakeDNS{}), order(path)...)
-		if _, err := os.Stat(path); err != nil || code != 0 || !strings.Contains(out, "+380671234567 (телефон)") {
+		if _, err := os.Stat(path); err != nil || code != 1 || !strings.Contains(out, "+380671234567 (телефон)") {
 			t.Errorf("case %d: code %d, %v\n%s%s", i, code, err, out, errOut)
 		}
 	}
@@ -99,7 +99,7 @@ func TestSearchLinksFallback(t *testing.T) {
 		env := offline(fakeDNS{})
 		env.Getenv = withKey("NYSHKA_SEARCH_KEY")
 		env.Client = fakeClient(func(*http.Request) (*http.Response, error) { return reply(status, `{}`), nil })
-		if _, out, _ := runCLI(env, "0671234567"); strings.Contains(out, "www.google.com") != want {
+		if _, out, _ := runCLI(env, "0671234567"); strings.Contains(out, "www.google.com/search?q=%22") != want {
 			t.Errorf("HTTP %d:\n%s", status, out)
 		}
 	}

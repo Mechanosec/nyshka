@@ -95,7 +95,14 @@ func ManualLinks(seed Seed) []Link {
 		}
 	case KindPhone:
 		digits := strings.TrimPrefix(seed.Value, "+")
-		return []Link{{"Telegram", "https://t.me/+" + digits}, {"WhatsApp", "https://wa.me/" + digits}}
+		phrase := searchQuery(seed)
+		return []Link{
+			{"Telegram", "https://t.me/+" + digits}, {"WhatsApp", "https://wa.me/" + digits},
+			{"Truecaller", "https://www.truecaller.com/search/ua/" + digits},
+			{"Оголошення", google + url.QueryEscape("("+phrase+") (site:olx.ua OR site:prom.ua OR site:work.ua OR site:dom.ria.com OR site:auto.ria.com)")},
+			{"Соцмережі", google + url.QueryEscape("("+phrase+") (site:facebook.com OR site:instagram.com OR site:t.me)")},
+			{"Документи", google + url.QueryEscape("("+phrase+") (filetype:pdf OR filetype:docx OR filetype:xlsx)")},
+		}
 	}
 	return nil
 }
