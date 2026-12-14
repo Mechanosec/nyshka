@@ -28,6 +28,7 @@ var labels = map[string]string{
 	"name": "Ім'я", "profile": "Профіль", "location": "Місце", "job_title": "Посада", "account": "Акаунт",
 	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "line_type": "Тип номера",
 	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
+	"cross_link": "Зв'язок акаунтів", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "last_seen": "Остання активність",
 }
 
 var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон"}

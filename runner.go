@@ -60,6 +60,7 @@ func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
 		all = append(all, f...)
 	}
 	report.Findings = Merge(all)
+	report.Findings = append(CrossLinks(report.Findings), report.Findings...)
 	report.Next = NextSteps(seed, report.Findings)
 	return report
 }

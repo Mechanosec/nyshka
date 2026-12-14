@@ -56,7 +56,13 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 
 // Get retries once after a network error, 429 or 5xx, if the deadline allows it.
 func (c *Client) Get(ctx context.Context, url string, headers map[string]string) (Response, error) {
-	resp, wait, err := c.once(ctx, url, headers)
+	// Some servers accept a connection and then hang, so leave time for a second try.
+	first, cancel := ctx, context.CancelFunc(func() {})
+	if deadline, ok := ctx.Deadline(); ok {
+		first, cancel = context.WithTimeout(ctx, time.Until(deadline)*6/10)
+	}
+	resp, wait, err := c.once(first, url, headers)
+	cancel()
 	if err == nil && resp.Status != http.StatusTooManyRequests && resp.Status < 500 || errors.Is(err, errTooBig) {
 		return resp, err
 	}

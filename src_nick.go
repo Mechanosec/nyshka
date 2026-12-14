@@ -27,6 +27,7 @@ type Site struct {
 	Nick                 string // regexp of nicks the site allows; empty means any
 	Known                string // existing nick for the live test
 	Found, Absent        Rule
+	Details              []Detail
 }
 
 //go:embed sites.json
@@ -52,12 +53,20 @@ func Classify(s Site, r Response) (bool, error) {
 	return false, errors.New("незрозуміла відповідь")
 }
 
-func (s Site) lookup(ctx context.Context, env *Env, nick string) (bool, error) {
+func (s Site) profileURL(nick string) string {
+	return strings.ReplaceAll(s.Profile, "{}", url.QueryEscape(nick))
+}
+
+func (s Site) lookup(ctx context.Context, env *Env, nick string) (bool, []Finding, error) {
 	r, err := env.Client.Get(ctx, strings.ReplaceAll(s.Check, "{}", url.QueryEscape(nick)), nil)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
-	return Classify(s, r)
+	found, err := Classify(s, r)
+	if err != nil || !found {
+		return false, nil, err
+	}
+	return true, s.extract(r.Body, nick), nil
 }
 
 func NickSources() []Source {
@@ -68,11 +77,11 @@ func NickSources() []Source {
 			if !allowed.MatchString(seed.Value) {
 				return nil, nil
 			}
-			found, err := s.lookup(ctx, env, seed.Value)
+			found, details, err := s.lookup(ctx, env, seed.Value)
 			if err != nil || !found {
 				return nil, err
 			}
-			return []Finding{guess("account", s.Name, strings.ReplaceAll(s.Profile, "{}", url.QueryEscape(seed.Value)))}, nil
+			return append([]Finding{guess("account", s.Name, s.profileURL(seed.Value))}, details...), nil
 		}})
 	}
 	return out

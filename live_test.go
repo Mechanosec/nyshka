@@ -16,8 +16,13 @@ func TestLiveSites(t *testing.T) {
 		t.Run(s.Name, func(t *testing.T) {
 			for nick, want := range map[string]bool{s.Known: true, "zqxjv83kd0qwe": false} {
 				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-				found, err := s.lookup(ctx, env, nick)
+				found, details, err := s.lookup(ctx, env, nick)
 				cancel()
+				if want {
+					for _, d := range details {
+						t.Logf("%s = %s", d.Type, d.Value)
+					}
+				}
 				if err != nil || found != want {
 					t.Errorf("%s: found=%v err=%v", nick, found, err)
 				}
