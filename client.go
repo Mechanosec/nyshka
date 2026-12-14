@@ -1,0 +1,108 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+)
+
+const (
+	userAgent = "nyshka/0.1"
+	maxBody   = 10 << 20
+)
+
+type Response struct {
+	Status int
+	Body   []byte
+}
+
+func (r Response) Err() error {
+	if r.Status == http.StatusOK {
+		return nil
+	}
+	return fmt.Errorf("HTTP %d", r.Status)
+}
+
+type Client struct {
+	HTTP    *http.Client
+	Backoff time.Duration
+}
+
+func NewClient() *Client {
+	return &Client{Backoff: time.Second, HTTP: &http.Client{CheckRedirect: checkRedirect}}
+}
+
+// checkRedirect keeps API keys from following a redirect to another host.
+// Referer is dropped too: it would carry the key from a query string.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("забагато перенаправлень")
+	}
+	if req.URL.Scheme != "https" {
+		return errors.New("перенаправлення на незахищену адресу")
+	}
+	req.Header.Del("Referer")
+	if req.URL.Host != via[0].URL.Host {
+		req.Header.Del("hibp-api-key")
+		req.Header.Del("X-Subscription-Token")
+	}
+	return nil
+}
+
+// Get retries once after a network error, 429 or 5xx, if the deadline allows it.
+func (c *Client) Get(ctx context.Context, url string, headers map[string]string) (Response, error) {
+	resp, wait, err := c.once(ctx, url, headers)
+	if err == nil && resp.Status != http.StatusTooManyRequests && resp.Status < 500 || errors.Is(err, errTooBig) {
+		return resp, err
+	}
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= wait {
+		return resp, err
+	}
+	select {
+	case <-ctx.Done():
+		return resp, err
+	case <-time.After(wait):
+	}
+	resp, _, err = c.once(ctx, url, headers)
+	return resp, err
+}
+
+var errTooBig = errors.New("відповідь завелика")
+
+func (c *Client) once(ctx context.Context, rawURL string, headers map[string]string) (Response, time.Duration, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return Response{}, 0, errors.New("некоректна адреса запиту")
+	}
+	req.Header.Set("User-Agent", userAgent)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		// url.Error prints the whole URL, which may hold an API key.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return Response{}, c.Backoff, err
+	}
+	defer resp.Body.Close()
+	wait := c.Backoff
+	if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && s > 0 {
+		wait = time.Duration(s) * time.Second
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	if err != nil {
+		return Response{}, wait, err
+	}
+	if len(body) > maxBody {
+		return Response{}, 0, errTooBig
+	}
+	return Response{resp.StatusCode, body}, wait, nil
+}
