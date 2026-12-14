@@ -1,0 +1,124 @@
+// nyshka collects open-source data about a domain, IP, nickname, email or phone.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/signal"
+)
+
+const usage = `Використання: nyshka [прапорці] <домен | IP | нік | email | телефон>
+
+  --type ТИП   domain, ip, nick, email, phone (якщо тип вгадано неправильно)
+  -o ФАЙЛ      зберегти HTML-звіт
+  --json       вивести JSON
+
+Приклади:
+  nyshka example.com
+  nyshka --type nick ivan.dev
+  nyshka 0671234567 -o report.html
+`
+
+func main() {
+	env := &Env{Client: NewClient(), DNS: net.DefaultResolver, Getenv: os.Getenv}
+	os.Exit(run(os.Args[1:], env, os.Stdout, os.Stderr))
+}
+
+func sourcesFor(seed Seed) []Source {
+	switch seed.Kind {
+	case KindDomain:
+		return DomainSources(seed.Value)
+	case KindIP:
+		return IPSources()
+	case KindEmail:
+		return append(EmailSources(), SearchSource())
+	case KindPhone:
+		return append(PhoneSources(), SearchSource())
+	default:
+		return append(NickSources(), SearchSource())
+	}
+}
+
+// parseArgs allows flags after the seed; package flag alone stops at the first argument.
+func parseArgs(fs *flag.FlagSet, args []string) (rest []string, err error) {
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			return rest, nil
+		}
+		rest = append(rest, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
+}
+
+func run(args []string, env *Env, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("nyshka", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() { fmt.Fprint(stderr, usage) }
+	kind := fs.String("type", "", "")
+	out := fs.String("o", "", "")
+	asJSON := fs.Bool("json", false, "")
+	rest, err := parseArgs(fs, args)
+	if errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
+	if err != nil {
+		return 2
+	}
+	if len(rest) != 1 {
+		fs.Usage()
+		if len(rest) > 1 {
+			fmt.Fprintln(stderr, "\nПотрібна одна зачіпка. Номер із пробілами візьми в лапки.")
+		}
+		return 2
+	}
+	seed, err := ParseSeed(rest[0], Kind(*kind))
+	if err != nil {
+		fmt.Fprintln(stderr, "Помилка:", err)
+		return 2
+	}
+	if *out != "" {
+		if _, err := os.Lstat(*out); err == nil {
+			fmt.Fprintf(stderr, "Помилка: файл %s уже існує\n", *out)
+			return 2
+		}
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	sources := sourcesFor(seed)
+	fmt.Fprintf(stderr, "Перевіряю %s (%s), джерел: %d…\n", seed.Value, kindNames[seed.Kind], len(sources))
+	report := RunAll(ctx, env, seed, sources)
+	if env.Getenv("NYSHKA_SEARCH_KEY") == "" {
+		report.SearchLinks = SearchLinks(seed)
+	}
+
+	code := 0
+	if report.AllFailed(sources) {
+		fmt.Fprintln(stderr, "Жодне мережеве джерело не відповіло.")
+		code = 1
+	}
+	render := RenderText
+	if *asJSON {
+		render = RenderJSON
+	}
+	if err := render(stdout, report); err != nil {
+		fmt.Fprintln(stderr, "Помилка виводу:", err)
+		code = 1
+	}
+	if *out != "" {
+		if err := WriteReport(*out, report); err != nil {
+			fmt.Fprintln(stderr, "Не вдалося зберегти звіт:", err)
+			return 1
+		}
+		fmt.Fprintln(stderr, "Звіт збережено:", *out)
+	}
+	return code
+}
