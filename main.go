@@ -20,6 +20,8 @@ const usage = `Використання: nyshka [прапорці] <домен |
   --type ТИП   domain, ip, nick, email, phone (якщо тип вгадано неправильно)
   -o ФАЙЛ      зберегти HTML-звіт
   --deep       перевірити й знайдені зачіпки: один крок, до 5 штук
+  --extended   для email: чи зайнята адреса на сайтах; для ніка: ще й дорослі,
+               дейтингові, медичні та політичні сайти
   --json       вивести JSON
 
 Приклади:
@@ -43,6 +45,9 @@ func main() {
 // sourcesFor lists built-in sources and the user's own services for this kind.
 func sourcesFor(env *Env, seed Seed) []Source {
 	out := builtInSources(seed)
+	if env.Extended {
+		out = append(out, extendedSources(seed)...)
+	}
 	custom, _ := env.Store.Services()
 	for _, c := range custom {
 		if slices.Contains(c.Kinds, seed.Kind) && c.validate() == nil {
@@ -63,7 +68,7 @@ func builtInSources(seed Seed) []Source {
 	case KindPhone:
 		return append(phoneSourcesFor(seed), SearchSource())
 	default:
-		return append(NickSources(), whatsMyName(wmnSites), SearchSource())
+		return append(NickSources(), whatsMyName(wmnName, wmnSites), leakCheckSource, SearchSource())
 	}
 }
 
@@ -74,6 +79,7 @@ func investigate(ctx context.Context, env *Env, seed Seed) Report {
 // goDeeper checks the seeds in parallel under one common limit of requests.
 func goDeeper(ctx context.Context, env *Env, leads []Lead) []Report {
 	shared := *env
+	shared.Extended = false // the leads are guesses
 	shared.slots = make(chan struct{}, maxParallel)
 	out := make([]Report, len(leads))
 	var wg sync.WaitGroup
@@ -118,6 +124,7 @@ func runCtx(ctx context.Context, args []string, env *Env, stdout, stderr io.Writ
 	out := fs.String("o", "", "")
 	asJSON := fs.Bool("json", false, "")
 	deep := fs.Bool("deep", false, "")
+	fs.BoolVar(&env.Extended, "extended", false, "")
 	rest, err := parseArgs(fs, args)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0

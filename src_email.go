@@ -32,6 +32,8 @@ func EmailSources() []Source {
 		{Name: "Launchpad", Run: launchpad},
 		{Name: "npm", Run: npm},
 		{Name: "XposedOrNot", Run: xposedOrNot},
+		leakCheckSource,
+		{Name: "Hudson Rock", Run: hudsonRock},
 		stopForumSpam("email"),
 		{Name: "Have I Been Pwned", Run: hibp},
 	}

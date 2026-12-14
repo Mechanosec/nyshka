@@ -1,0 +1,14 @@
+[
+ {"Name": "X", "URL": "https://api.x.com/i/users/email_available.json?email={}", "Taken": "\"taken\":true", "Free": "\"taken\":false"},
+ {"Name": "Hugging Face", "URL": "https://huggingface.co/api/check-user-email", "Type": "application/json", "Body": "{\"email\":\"{}\"}", "Taken": "already exists", "Free": "is available"},
+ {"Name": "WordPress.com", "URL": "https://public-api.wordpress.com/rest/v1.1/users/{}/auth-options?http_envelope=1", "Taken": "^\\{\"code\":200\\b|email_login_not_allowed", "Free": "unknown_user"},
+ {"Name": "HackerRank", "URL": "https://www.hackerrank.com/auth/valid_email", "Type": "application/json", "Body": "{\"email\":\"{}\"}", "Taken": "already_registered", "Free": "\"status\":true"},
+ {"Name": "MyAnimeList", "URL": "https://myanimelist.net/signup/email/validate", "Type": "application/x-www-form-urlencoded", "Body": "email={}", "Taken": "already have an account", "Free": "\"data\":\\[\\]"},
+ {"Name": "Chess.com", "URL": "https://www.chess.com/rpc/chesscom.authentication.v1.EmailValidationService/Validate", "Type": "application/json", "Body": "{\"email\":\"{}\"}", "Taken": "EMAIL_STATUS_TAKEN", "Free": "EMAIL_STATUS_AVAILABLE"},
+ {"Name": "How-To Geek", "URL": "https://www.howtogeek.com/check-user-exists/?email={}", "Taken": "\"userExists\":true", "Free": "\"userExists\":false"},
+ {"Name": "XDA", "URL": "https://www.xda-developers.com/check-user-exists/?email={}", "Taken": "\"userExists\":true", "Free": "\"userExists\":false"},
+ {"Name": "Plurk", "URL": "https://www.plurk.com/Users/isEmailFound", "Type": "application/x-www-form-urlencoded", "Body": "email={}", "Taken": "^True\\s*$", "Free": "^False\\s*$"},
+ {"Name": "MyFitnessPal", "URL": "https://www.myfitnesspal.com/api/idm/user-exists?email={}", "Taken": "\"emailExists\":true", "Free": "\"emailExists\":false"},
+ {"Name": "MeWe", "URL": "https://mewe.com/api/v2/auth/check/user/email", "Type": "application/json", "Body": "{\"email\":\"{}\"}", "Taken": "\"exists\":true", "Free": "\"exists\":false"},
+ {"Name": "Any.do", "URL": "https://sm-prod2.any.do/check_email", "Type": "application/json", "Body": "{\"email\":\"{}\"}", "Taken": "\"user_exists\": ?true", "Free": "\"user_exists\": ?false"}
+]

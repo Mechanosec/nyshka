@@ -233,6 +233,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 		flush.Flush()
 	}
 	env := *s.env
+	env.Extended = r.PostFormValue("extended") != ""
 	env.Progress = func(p Progress) {
 		if p.Result == nil {
 			send(map[string]any{"seed": p.Seed.Value, "kind": kindNames[p.Seed.Kind], "start": p.Names})

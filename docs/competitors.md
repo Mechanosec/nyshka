@@ -11,8 +11,8 @@
 | [theHarvester](https://github.com/laramies/theHarvester), [subfinder](https://github.com/projectdiscovery/subfinder) | багато джерел піддоменів | Subdomain Center |
 | [SpiderFoot](https://github.com/smicallef/spiderfoot) | найширший набір джерел; останній коміт у клоні 2023 року | ідея перевіряти репутацію: GreyNoise, StopForumSpam, вузли Tor |
 | [PhoneInfoga](https://github.com/sundowndev/phoneinfoga) | розбір номера й пошукові запити | нічого: це вже є |
-| [holehe](https://github.com/megadose/holehe), [user-scanner](https://github.com/kaifcodec/user-scanner) | показують, де зареєстровано email | нічого: питають форми реєстрації, входу й відновлення пароля |
-| [GHunt](https://github.com/mxrch/GHunt) | дані акаунта Google | нічого: потрібен вхід у свій акаунт Google |
+| [holehe](https://github.com/megadose/holehe), [user-scanner](https://github.com/kaifcodec/user-scanner) | показують, де зареєстровано email | 12 перевірок «чи зайнята адреса» за прапорцем `--extended`; форм входу й відновлення пароля не взято, бо вони можуть надіслати людині лист |
+| [GHunt](https://github.com/mxrch/GHunt) | дані акаунта Google | нічого: довелося б зберігати сесію, яка дає доступ до всього акаунта Google. Запускай GHunt окремо |
 
 ## Правила, за якими відбирали
 
@@ -28,6 +28,8 @@
 | AnubisDB | сміття для `example.com`, порожньо для справжнього домену |
 | AlienVault OTX, URLhaus, пошук людей у GitLab | вимагають входу або ключа |
 | Common Crawl, Columbus | не відповіли |
-| LeakCheck, Hudson Rock | побудовані на самому вмісті витоків; для назв витоків досить XposedOrNot і Have I Been Pwned |
+| Перевірки пошти з чужими ключами застосунків, вигаданим ID пристрою або перевіркою на бота (Spotify, Flipboard, Quizlet, Replit та інші) | довелося б прикидатися іншою програмою |
+
+LeakCheck і Hudson Rock показують лише назви витоків, типи даних і дату зараження. Частини логінів і паролів, які є у відповіді Hudson Rock, `nyshka` не читає.
 
 npm залишено, хоч він шукає за email неточно: порожня відповідь не означає, що акаунта немає. Зайвого він не додає, бо приймається лише точний збіг адреси.

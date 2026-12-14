@@ -25,10 +25,11 @@ type Resolver interface {
 }
 
 type Env struct {
-	Client *Client
-	DNS    Resolver
-	Getenv func(string) string
-	Store  *Store // saved keys and custom services; may be nil
+	Extended bool // also run extendedSources
+	Client   *Client
+	DNS      Resolver
+	Getenv   func(string) string
+	Store    *Store // saved keys and custom services; may be nil
 	// Progress, if set, is told when sources start and when each one ends, from several goroutines.
 	Progress func(Progress)
 	slots    chan struct{} // shared limit of parallel sources; nil means a limit per RunAll

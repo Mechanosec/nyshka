@@ -132,7 +132,7 @@ func TestWhatsMyName(t *testing.T) {
 		}
 		return 302, ""
 	})
-	got, f, err := runSource(t, []Source{whatsMyName(list)}, wmnName, env, Seed{KindNick, "ivan_dev"})
+	got, f, err := runSource(t, []Source{whatsMyName(wmnName, list)}, wmnName, env, Seed{KindNick, "ivan_dev"})
 	wantList(t, got, "account=Good")
 	if f[0].Level != Hypothesis || f[0].Evidence[0].URL != "https://good.test/ivan_dev" {
 		t.Error(f[0])
@@ -152,7 +152,7 @@ func TestWMNListIsClean(t *testing.T) {
 		}
 	}
 	for _, bad := range []wmnSite{{Check: "https://a.test/register/validate?u={account}"}, {Check: "https://auth.a.test/{account}"}, {Check: "http://a.test/{account}"},
-		{Check: "https://a.test/{account}", Category: "health"}, {Check: "https://a.test/{account}", Protection: []string{"captcha"}}} {
+		{Check: "https://a.test/{account}", Protection: []string{"captcha"}}} {
 		if bad.Found = "x"; bad.allowed() {
 			t.Errorf("%+v", bad)
 		}

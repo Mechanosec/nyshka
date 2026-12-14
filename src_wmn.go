@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -45,12 +46,19 @@ type wmnSite struct {
 //go:embed wmn.json
 var wmnJSON []byte
 
-var wmnSites = func() []wmnSite {
+var wmnSites, wmnSensitive = func() (plain, sensitive []wmnSite) {
 	var file struct{ Sites []wmnSite }
 	if err := json.Unmarshal(wmnJSON, &file); err != nil {
 		panic("wmn.json: " + err.Error())
 	}
-	return file.Sites
+	for _, s := range file.Sites {
+		if s.sensitive() {
+			sensitive = append(sensitive, s)
+		} else {
+			plain = append(plain, s)
+		}
+	}
+	return plain, sensitive
 }()
 
 var (
@@ -60,18 +68,19 @@ var (
 )
 
 // allowed reports whether nyshka may use the rule: no forms, no bot protection,
-// no pretending to be a browser and no sites that reveal health, politics or sex life.
+// no pretending to be a browser.
 func (s wmnSite) allowed() bool {
-	switch s.Category {
-	case "xx NSFW xx", "dating", "health", "political":
-		return false
-	}
 	switch s.Name {
 	case "HudsonRock", "Discord (Invite)": // a database of stolen data; servers instead of people
 		return false
 	}
 	return strings.HasPrefix(s.Check, "https://") && s.Post == "" && len(s.Protection) == 0 && len(s.Headers) == 0 &&
 		(s.Valid == nil || *s.Valid) && s.Found != "" && !formRe.MatchString(s.Check)
+}
+
+// sensitive sites reveal sex life, health or politics, so they are checked only on request.
+func (s wmnSite) sensitive() bool {
+	return slices.Contains([]string{"xx NSFW xx", "dating", "health", "political"}, s.Category)
 }
 
 // accepts is false for nicks the site cannot have.
@@ -115,8 +124,8 @@ func (c *Client) staying() *Client {
 }
 
 // whatsMyName checks hundreds of sites as one source.
-func whatsMyName(list []wmnSite) Source {
-	return Source{Name: wmnName, Timeout: 2 * time.Minute, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+func whatsMyName(name string, list []wmnSite) Source {
+	return Source{Name: name, Timeout: 2 * time.Minute, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		client := env.Client.staying()
 		hits, failed := make([]bool, len(list)), make([]bool, len(list))
 		slots := make(chan struct{}, wmnWorkers)

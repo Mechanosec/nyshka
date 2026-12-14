@@ -3600,6 +3600,419 @@
     "Madrina"
    ],
    "cat": "hobby"
+  },
+  {
+   "name": "adultism",
+   "uri_check": "https://www.adultism.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "Last login:",
+   "m_code": 404,
+   "m_string": "<title> Not Found",
+   "known": [
+    "laura",
+    "sara"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "AmericanThinker",
+   "uri_check": "https://www.americanthinker.com/author/{account}/",
+   "e_code": 200,
+   "e_string": "class=\"author_image\"",
+   "m_code": 404,
+   "m_string": "title>404 Not Found</title>",
+   "known": [
+    "james_g_robertson",
+    "monicashowalter"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "Arsmate",
+   "uri_check": "https://arsmate.com/api/creators/{account}",
+   "uri_pretty": "https://arsmate.com/{account}",
+   "e_code": 200,
+   "e_string": "\"success\":true",
+   "m_code": 404,
+   "m_string": "404,\"Server Error",
+   "known": [
+    "Angelic",
+    "Vardoc"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "babepedia",
+   "uri_check": "https://www.babepedia.com/user/{account}",
+   "e_code": 200,
+   "e_string": "'s Profile</title>",
+   "m_code": 404,
+   "m_string": "Profile not found",
+   "known": [
+    "betty"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "dateinasia",
+   "uri_check": "https://www.dateinasia.com/{account}",
+   "e_code": 200,
+   "e_string": "About me",
+   "m_code": 404,
+   "m_string": "The page you are looking for does not exist",
+   "known": [
+    "shime",
+    "janeferater"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "datezone",
+   "uri_check": "https://en.datezone.com/users/{account}",
+   "e_code": 200,
+   "e_string": "property=\"og:url\"",
+   "m_code": 404,
+   "m_string": "<title>Page not found</title>",
+   "known": [
+    "maniektwist",
+    "carllos"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Dating.ru",
+   "uri_check": "https://dating.ru/{account}/",
+   "e_code": 200,
+   "e_string": "| dating.ru",
+   "m_code": 404,
+   "m_string": "Такой страницы не существует.",
+   "known": [
+    "john",
+    "blue"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "FriendFinder",
+   "uri_check": "https://friendfinder.com/profile/{account}",
+   "e_code": 200,
+   "e_string": "Last Visit:",
+   "m_code": 302,
+   "m_string": "302 Found",
+   "known": [
+    "alex56",
+    "john"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "Gab",
+   "uri_check": "https://gab.com/api/v1/account_by_username/{account}",
+   "uri_pretty": "https://gab.com/{account}",
+   "e_code": 200,
+   "e_string": "\"id\":",
+   "m_code": 404,
+   "m_string": "\"error\":\"Record not found\"",
+   "known": [
+    "RealMarjorieGreene",
+    "LaurenBoebert"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "InkBunny",
+   "uri_check": "https://inkbunny.net/{account}",
+   "e_code": 200,
+   "e_string": "Profile | Inkbunny, the Furry Art Community</title>",
+   "m_code": 302,
+   "m_string": "<title>Members | Inkbunny, the Furry Art Community</title>",
+   "known": [
+    "AdminBunny",
+    "test"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Justforfans",
+   "uri_check": "https://justfor.fans/{account}",
+   "e_code": 200,
+   "e_string": " @ JustFor.Fans",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "devinfrancoxxx",
+    "RileyChaux"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "LiveJasmin",
+   "uri_check": "https://www.livejasmin.com/en/flash/get-performer-details/{account}",
+   "uri_pretty": "https://www.livejasmin.com/en/chat/{account}",
+   "e_code": 200,
+   "e_string": "\"success\":true",
+   "m_code": 200,
+   "m_string": "\"success\":false",
+   "known": [
+    "NaiaCollins",
+    "LoraClay"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "MUYZORRAS",
+   "uri_check": "https://www.muyzorras.com/usuarios/{account}",
+   "e_code": 200,
+   "e_string": "og:title",
+   "m_code": 404,
+   "m_string": "<title>Error 404",
+   "known": [
+    "anuel",
+    "esteban"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "NaturalNews",
+   "uri_check": "https://naturalnews.com/author/{account}/",
+   "e_code": 200,
+   "e_string": "class=\"Headline\"",
+   "m_code": 200,
+   "m_string": "The page you are looking for cannot be found or is no longer available.",
+   "known": [
+    "jdheyes",
+    "healthranger"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "PatientsLikeMe",
+   "uri_check": "https://www.patientslikeme.com/members/{account}",
+   "e_code": 200,
+   "e_string": "s profile | PatientsLikeMe</title>",
+   "m_code": 302,
+   "m_string": "",
+   "known": [
+    "thjuland",
+    "Pedro0703",
+    "Hydropioneer"
+   ],
+   "cat": "health"
+  },
+  {
+   "name": "Patriots Win",
+   "uri_check": "https://patriots.win/api/v2/user/about.json?user={account}",
+   "uri_pretty": "https://patriots.win/u/{account}/",
+   "e_code": 200,
+   "e_string": "\"users\":[{",
+   "m_code": 200,
+   "m_string": "\"error\":\"invalid user\"",
+   "known": [
+    "r3deleven",
+    "MemeFactory"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "Pornhub (Model)",
+   "uri_check": "https://www.pornhub.com/model/{account}",
+   "e_code": 200,
+   "e_string": "class=\"topProfileHeader\"",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "sexyc4u",
+    "desadelegacy"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Pornhub (Pornstar)",
+   "uri_check": "https://www.pornhub.com/pornstar/{account}",
+   "e_code": 200,
+   "e_string": "class=\"topProfileHeader\"",
+   "m_code": 301,
+   "m_string": "",
+   "known": [
+    "riley-reid",
+    "dani-daniels"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Pornhub (User)",
+   "uri_check": "https://www.pornhub.com/users/{account}",
+   "e_code": 200,
+   "e_string": "id=\"topProfileHeader\"",
+   "m_code": 404,
+   "m_string": "<title>Page Not Found</title>",
+   "known": [
+    "viannabi",
+    "zayed_home"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "RedGIFs",
+   "uri_check": "https://api.redgifs.com/v1/users/{account}",
+   "uri_pretty": "https://www.redgifs.com/users/{account}",
+   "e_code": 200,
+   "e_string": "\"name\":",
+   "m_code": 404,
+   "m_string": "\"status\":404",
+   "known": [
+    "alexbreecooper",
+    "Jose-Roberto-Rasi"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "sentimente",
+   "uri_check": "https://www.sentimente.com/amp/{account}.html",
+   "e_code": 200,
+   "e_string": "Chat online with",
+   "m_code": 404,
+   "m_string": "HTTP Error code: 404. Resource not found",
+   "known": [
+    "david01",
+    "brahim01"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "SFD",
+   "uri_check": "https://www.sfd.pl/profile/{account}",
+   "e_code": 200,
+   "e_string": "Tematy użytkownika",
+   "m_code": 404,
+   "m_string": "Brak aktywnego profilu na forum",
+   "known": [
+    "janek",
+    "admin"
+   ],
+   "cat": "health"
+  },
+  {
+   "name": "SlackHoles",
+   "uri_check": "https://slackholes.com/actor/{account}/",
+   "e_code": 200,
+   "e_string": "Pussy and Ass Sizes",
+   "m_code": 404,
+   "m_string": "It looks like nothing was found at this location",
+   "known": [
+    "alexbreecooper",
+    "roxy-raye"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Sports Tracker",
+   "uri_check": "https://api.sports-tracker.com/apiserver/v1/user/name/{account}",
+   "uri_pretty": "https://sports-tracker.com/view_profile/{account}",
+   "e_code": 200,
+   "e_string": "\"uuid\":",
+   "m_code": 200,
+   "m_string": "\"code\":\"404\"",
+   "known": [
+    "petriola",
+    "adisonthadat"
+   ],
+   "cat": "health"
+  },
+  {
+   "name": "sukebei.nyaa.si",
+   "uri_check": "https://sukebei.nyaa.si/user/{account}",
+   "e_code": 200,
+   "e_string": "'s torrents",
+   "m_code": 404,
+   "m_string": "404 Not Found",
+   "known": [
+    "kouhy76",
+    "Rektr0"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Tinder",
+   "uri_check": "https://tinder.com/@{account}",
+   "e_code": 200,
+   "e_string": ") | Tinder</title>",
+   "m_code": 200,
+   "m_string": "Tinder | Dating, Make Friends &amp; Meet New People",
+   "known": [
+    "Alexey",
+    "peter",
+    "john"
+   ],
+   "cat": "dating"
+  },
+  {
+   "name": "Tryst",
+   "uri_check": "https://tryst.link/escort/{account}",
+   "e_code": 200,
+   "e_string": "Caters to</div>",
+   "m_code": 404,
+   "m_string": "<title>Page not found",
+   "known": [
+    "lpatterson32",
+    "kansasgirl69"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "Wimkin-PublicProfile",
+   "uri_check": "https://wimkin.com/{account}",
+   "e_code": 200,
+   "e_string": "is on WIMKIN",
+   "m_code": 404,
+   "m_string": " The page you are looking for cannot be found.",
+   "known": [
+    "alex",
+    "smith",
+    "boomer"
+   ],
+   "cat": "political"
+  },
+  {
+   "name": "XNXX",
+   "uri_check": "https://www.xnxx.com/mobile/profile/{account}",
+   "e_code": 200,
+   "e_string": "<table id=\"profile\">",
+   "m_code": 400,
+   "m_string": "<title>Bad request",
+   "known": [
+    "lustfullibertines",
+    "lia-lin"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "XVideos",
+   "uri_check": "https://www.xvideos.com/profiles/{account}/feed/",
+   "uri_pretty": "https://www.xvideos.com/profiles/{account}",
+   "e_code": 200,
+   "e_string": "\"result\":true",
+   "m_code": 404,
+   "m_string": "\"message\":\"Unknown user\"",
+   "known": [
+    "nympho-nailer",
+    "vvalencourt3",
+    "lia-lin"
+   ],
+   "cat": "xx NSFW xx"
+  },
+  {
+   "name": "zmarsa.com",
+   "uri_check": "https://zmarsa.com/uzytkownik/{account}",
+   "e_code": 200,
+   "e_string": "Statystyki",
+   "m_code": 404,
+   "m_string": "<title>Error 404 - zMarsa.com<",
+   "known": [
+    "janek",
+    "test"
+   ],
+   "cat": "xx NSFW xx"
   }
  ]
 }
