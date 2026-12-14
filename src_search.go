@@ -41,6 +41,17 @@ func searchQueries(seed Seed) []string {
 	for _, e := range extra {
 		out = append(out, "("+phrase+") "+e)
 	}
+	if seed.Kind == KindPhone { // a single spelling finds pages that the joined query misses
+		if n, err := phonenumbers.Parse(seed.Value, ""); err == nil {
+			if d := uaDigits(n); d != "" {
+				tail := d[1:3] + " " + d[3:6] + " " + d[6:8] + " " + d[8:]
+				values = append(values, "+380 "+tail, "+38 0"+tail)
+			}
+		}
+		for _, v := range values {
+			out = append(out, `"`+v+`"`)
+		}
+	}
 	return out
 }
 
@@ -81,7 +92,7 @@ func onlyDigits(s string) string {
 
 // SearchSource uses Google through Serper, or Brave if only its key is set.
 func SearchSource() Source {
-	return Source{Name: searchName, Timeout: 30 * time.Second, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+	return Source{Name: searchName, Timeout: 90 * time.Second, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		search, key := serper, env.Getenv("NYSHKA_SERPER_KEY")
 		if key == "" {
 			search, key = brave, env.Getenv("NYSHKA_SEARCH_KEY")
@@ -106,14 +117,15 @@ func SearchSource() Source {
 			}
 			for _, p := range pages {
 				p.Title, p.Text = plainText(p.Title), plainText(p.Text)
-				if seen[p.URL] {
+				about := p.Title + "\n" + p.Text // Google gives one page different addresses
+				if seen[p.URL] || seen[about] {
 					continue
 				}
-				if !shown.MatchString(p.Title + "\n" + p.Text + "\n" + p.URL) {
-					hidden[p.Title+p.Text] = true // Google gives one page different addresses
+				if !shown.MatchString(about + "\n" + p.URL) {
+					hidden[about] = true
 					continue
 				}
-				seen[p.URL] = true
+				seen[p.URL], seen[about] = true, true
 				value := p.Title
 				if p.Text != "" {
 					value += ": " + p.Text

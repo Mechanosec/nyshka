@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -97,4 +99,30 @@ func TestSearchCountsHiddenPages(t *testing.T) {
 	if !strings.Contains(text.String(), "сторінок: 1") || !strings.Contains(html.String(), "сторінок: 1") {
 		t.Error(text.String())
 	}
+}
+
+// One big OR query loses pages that Google finds by a single spelling.
+func TestPhoneSpellingsAreSearchedSeparately(t *testing.T) {
+	all := searchQueries(Seed{KindPhone, "+380671234567"})
+	for _, want := range []string{`"+380671234567"`, `"067 123 45 67"`, `"067 123 4567"`, `"0671234567"`, `"+380 67 123 45 67"`, `"+38 067 123 45 67"`} {
+		if !slices.Contains(all, want) {
+			t.Errorf("no %s in %q", want, all)
+		}
+	}
+	if foreign := searchQueries(Seed{KindPhone, "+12015550123"}); !slices.Contains(foreign, `"(201) 555-0123"`) {
+		t.Error(foreign)
+	}
+}
+
+func TestSearchShowsOnePageOnce(t *testing.T) {
+	n := 0
+	env := &Env{Getenv: withKey("NYSHKA_SERPER_KEY"), Client: fakeClient(func(*http.Request) (*http.Response, error) {
+		n++ // Google gives the same page a new address each time
+		return reply(200, fmt.Sprintf(`{"organic":[{"title":"Офіс 0445550100","link":"https://www.google.com/goto?url=%d"}]}`, n)), nil
+	})}
+	got, _, err := runSource(t, []Source{SearchSource()}, searchName, env, phoneSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "mention=Офіс 0445550100")
 }
