@@ -139,7 +139,7 @@ func ensLookup(ctx context.Context, env *Env, value string) (*ensProfile, error)
 		return nil, err
 	}
 	var p ensProfile
-	if err := decode(r, &p); err != nil || p.Address == "" {
+	if err := decode(r, &p); err != nil || !ethRe.MatchString(p.Address) { // the answer goes into other requests
 		return nil, err
 	}
 	return &p, nil

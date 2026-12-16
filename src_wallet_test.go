@@ -125,3 +125,19 @@ func TestWalletKindEverywhere(t *testing.T) {
 	got, _, _ := runSource(t, builtInSources(ensSeed), "Розбір адреси", &Env{}, ensSeed)
 	wantList(t, got, "chain=Ethereum (ім'я ENS)")
 }
+
+func TestENSAnswerIsChecked(t *testing.T) {
+	// The ENS service is not trusted: a bad address must not reach other requests or the report.
+	got, _, _ := stubRun(t, WalletSources(ensSeed), "Blockscout", ensSeed, map[string]Response{
+		"https://enstate.rs/n/bob.eth": ok(`{"name":"bob.eth","address":"../../admin?x=1"}`),
+	})
+	if len(got) != 0 {
+		t.Error(got)
+	}
+	got, _, _ = stubRun(t, WalletSources(ensSeed), "ENS", ensSeed, map[string]Response{
+		"https://enstate.rs/n/bob.eth": ok(`{"name":"bob.eth","address":"../../admin?x=1","records":{"com.github":"bobby"}}`),
+	})
+	if len(got) != 0 {
+		t.Error(got)
+	}
+}
