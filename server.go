@@ -89,7 +89,7 @@ func (s Service) checkKey(ctx context.Context, env *Env, key string) error {
 		if strings.Contains(strings.ToLower(message), "invalid or unauthorized key") {
 			return errBadKey
 		}
-		return errors.New(strings.TrimSuffix(strings.ReplaceAll(Clean(message), key, "…"), "."))
+		return errors.New(strings.TrimSuffix(hideKey(Clean(message), key), "."))
 	case r.Status == 200 && isJSON:
 		return nil
 	}

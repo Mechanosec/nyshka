@@ -88,7 +88,7 @@ func ipqsBalance(ctx context.Context, env *Env, key string) (string, error) {
 		return "", err
 	}
 	if !v.Success {
-		return "", fmt.Errorf("%s", strings.ReplaceAll(Clean(v.Message), key, "…"))
+		return "", fmt.Errorf("%s", hideKey(Clean(v.Message), key))
 	}
 	return fmt.Sprintf("лишилось кредитів: %d · витрачено за цикл: %d, з них на номери: %d", v.Credits, v.Usage, v.PhoneUsage), nil
 }

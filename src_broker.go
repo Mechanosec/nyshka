@@ -16,6 +16,17 @@ import (
 
 const ipqsPage = "https://www.ipqualityscore.com/free-phone-number-lookup"
 
+// errNoCredits: the key works, but its paid or free requests are used up.
+var errNoCredits = errors.New("на ключі закінчились кредити, залишок видно на сторінці «Сервіси»")
+
+// hideKey takes a key out of a service's message. A short test key would cut words, and real keys are long.
+func hideKey(message, key string) string {
+	if len(key) < 8 {
+		return message
+	}
+	return strings.ReplaceAll(message, key, "…")
+}
+
 func notNA(s string) bool { return s != "" && s != "N/A" }
 
 // ipqs reads IPQualityScore: names and emails tied to the number, the carrier and a fraud score.
@@ -45,7 +56,10 @@ func ipqs(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		return nil, fmt.Errorf("HTTP %d", r.Status)
 	}
 	if !v.Success {
-		return nil, errors.New(strings.ReplaceAll(Clean(v.Message), key, "…"))
+		if strings.Contains(v.Message, "insufficient credits") {
+			return nil, errNoCredits
+		}
+		return nil, errors.New(hideKey(Clean(v.Message), key))
 	}
 	var out []Finding
 	if notNA(v.Name) {

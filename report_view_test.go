@@ -57,7 +57,7 @@ func TestHTMLSourceStatus(t *testing.T) {
 		t.Fatal("source status is not one closed block")
 	}
 	block = html.UnescapeString(block)
-	for _, want := range []string{"не відповіло вчасно", "Wayback", "необов'язковий ключ", "DNS MX"} {
+	for _, want := range []string{"не відповіло вчасно", "Wayback", "Без ключа", "DNS MX"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("no %q", want)
 		}

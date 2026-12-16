@@ -29,10 +29,11 @@ function guessKind(raw) {
 
 const run = $("#run");
 if (run) {
-  let controller, timer, began, firstSeed;
+  let controller, timer, began, firstSeed, deep, leadsAt;
   const waiting = new Map(); // "seed\nsource" -> {at: start time, limit: ms the source may take}
   const shown = new Set(); // rows already on the page: partial results come again at the end
   let total = 0;
+  const totals = { main: 0, leads: 0 }; // the entered value, then the leads found for it (a second step)
   let failed = [];
   const sections = new Map([...document.querySelectorAll("details.live")].map((d) => [d.dataset.sec, d]));
 
@@ -67,20 +68,29 @@ if (run) {
   const seconds = (ms) => Math.round(ms / 1000);
 
   const update = () => {
-    const done = total - waiting.size;
-    $("#progress").max = total || 1;
-    $("#progress").value = done;
     if (!total) { $("#done").textContent = ""; $("#slow").textContent = ""; return; }
+    // The time is told per step: the leads are found only at the end of the first one,
+    // so a bound for the whole check cannot be known until then.
+    const step = totals.leads ? "leads" : "main";
+    const now = [...waiting.values()].filter((w) => w.step === step);
+    const stepTotal = totals[step];
+    const done = stepTotal - now.length;
+    $("#progress").max = stepTotal || 1;
+    $("#progress").value = done;
     const elapsed = Date.now() - began;
-    let text = `Готово ${done} із ${total} · минуло ${seconds(elapsed)} с`;
-    if (waiting.size) {
+    const from = step === "leads" ? leadsAt : began;
+    let text = deep ? (step === "main" ? "Крок 1 із 2, саме значення" : "Крок 2 із 2, знайдені зачіпки") + " · " : "";
+    text += `готово ${done} із ${stepTotal} · минуло ${seconds(elapsed)} с`;
+    if (now.length) {
       // Each source stops at its own time limit, so the slowest one bounds the wait.
       // While sources still queue (8 run at once) the pace of the finished ones is a better guess.
-      const bound = Math.max(...[...waiting.values()].map((w) => w.at + w.limit - Date.now()));
-      const pace = done >= 3 ? elapsed / done * waiting.size : 0;
-      const left = seconds(Math.max(1000, waiting.size > 8 ? Math.max(pace, bound) : bound));
-      text += ` · ${waiting.size > 8 ? "орієнтовно ще" : "ще не довше ніж"} ${left >= 90 ? `${Math.ceil(left / 60)} хв` : `${left} с`}`;
+      const bound = Math.max(...now.map((w) => w.at + w.limit - Date.now()));
+      const pace = done >= 3 ? (Date.now() - from) / done * now.length : 0;
+      const left = seconds(Math.max(1000, now.length > 8 ? Math.max(pace, bound) : bound));
+      text += ` · ${now.length > 8 ? "орієнтовно ще" : "ще не довше ніж"} ${left >= 90 ? `${Math.ceil(left / 60)} хв` : `${left} с`}`;
+      if (deep && step === "main") text += ", потім перевірка знайдених зачіпок";
     }
+    text = text[0].toUpperCase() + text.slice(1);
     $("#done").textContent = text;
     const slow = [...waiting].filter(([, w]) => Date.now() - w.at > 8000).sort((a, b) => a[1].at - b[1].at);
     $("#slow").textContent = slow.length ? `Довго відповідають: ${slow.slice(0, 5).map(([key, w]) => `${key.split("\n")[1]} (${seconds(Date.now() - w.at)} с)`).join(", ")}${slow.length > 5 ? ` і ще ${slow.length - 5}` : ""}` : "";
@@ -153,8 +163,11 @@ if (run) {
     if (event.done) { busy(false); location.assign(`/report/${event.done}`); return; }
     if (event.start) {
       firstSeed ??= event.seed;
-      event.start.forEach((name, i) => waiting.set(`${event.seed}\n${name}`, { at: Date.now(), limit: (event.limits?.[i] ?? 15) * 1000 }));
+      const step = event.seed === firstSeed ? "main" : "leads";
+      if (step === "leads" && !totals.leads) leadsAt = Date.now();
+      event.start.forEach((name, i) => waiting.set(`${event.seed}\n${name}`, { at: Date.now(), limit: (event.limits?.[i] ?? 15) * 1000, step }));
       total += event.start.length;
+      totals[step] += event.start.length;
       show(`Перевіряю: ${event.seed} (${event.kind})`);
     } else if (event.partial) {
       for (const row of event.rows) addRow(event.seed, row);
@@ -176,6 +189,8 @@ if (run) {
     total = 0;
     failed = [];
     firstSeed = undefined;
+    totals.main = totals.leads = 0;
+    deep = run.elements.deep?.checked ?? false;
     began = Date.now();
     $("#failed").textContent = "";
     for (const sec of sections.values()) {

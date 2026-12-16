@@ -378,7 +378,7 @@ func certOwner(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 }
 
 // errRobot: nyshka does not pass robot checks.
-var errRobot = errors.New("сайт показав перевірку на бота, відкрий сторінку в браузері")
+var errRobot = errors.New("сайт закрився перевіркою на бота, а nyshka її не обходить")
 
 // directoryPage loads a page about the number and checks that it is about this very number.
 func directoryPage(ctx context.Context, env *Env, seed Seed, link string, number *regexp.Regexp) (string, error) {

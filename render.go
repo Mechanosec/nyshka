@@ -527,9 +527,10 @@ func htmlView(r Report, id string) map[string]any {
 		}
 	}
 	statuses := []struct {
-		Title, Class string
-		List         []sourceLine
-	}{{"Не відповіли", "fail", nil}, {"Пропущено", "", nil}, {"Нічого не знайшли", "", nil}}
+		Title, Class, Note string
+		List               []sourceLine
+	}{{"Не відповіли", "fail", "", nil}, {"Пропущено", "", "", nil}, {"Нічого не знайшли", "", "", nil},
+		{"Без ключа", "", "Ці джерела необов'язкові: ключ до них можна додати на сторінці «Сервіси».", nil}}
 	found := 0
 	for _, s := range r.Sources {
 		i := slices.Index([]Status{Failed, Skipped, Empty}, s.Status)
@@ -537,8 +538,11 @@ func htmlView(r Report, id string) map[string]any {
 			found++
 			continue
 		}
+		if s.Status == Skipped && s.Reason == ErrNoKey.Error() {
+			i = 3
+		}
 		reason := ""
-		if s.Reason != "" {
+		if s.Reason != "" && i != 3 {
 			reason = friendlyReason(s.Reason)
 		}
 		statuses[i].List = append(statuses[i].List, sourceLine{s.Name, reason})

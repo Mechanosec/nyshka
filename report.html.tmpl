@@ -36,7 +36,7 @@
 {{if .R.Next}}<section><h2>Що перевірити далі</h2>
 {{if .UI}}<div class="bar">{{range .Leads}}<a class="act" target="_blank" rel="noopener" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">Перевірити {{clean .Value}}</a>{{end}}</div>{{else}}<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul>{{end}}</section>{{end}}
 <details class="sources" id="{{$p}}sources"><summary><h2>Стан джерел</h2> <span class="count">знайшли {{.Found}}{{range .Statuses}}{{if .List}} · {{.Title}}: {{len .List}}{{end}}{{end}}</span></summary>
-{{range .Statuses}}{{if .List}}<h3>{{.Title}}</h3>
+{{range .Statuses}}{{if .List}}<h3>{{.Title}}</h3>{{with .Note}}<p class="muted">{{.}}</p>{{end}}
 <ul class="plain">{{range .List}}<li><b>{{.Name}}</b>{{with .Reason}}: {{.}}{{end}}</li>{{end}}</ul>{{end}}{{end}}
 {{if .Failed}}<p class="muted">«Не відповіли» не означає «нічого немає». Спробуй пізніше.</p>{{end}}
 </details>{{end -}}
