@@ -98,8 +98,17 @@ func TestBrokerKeysCheck(t *testing.T) {
 		t.Fatal("no service", name)
 		return Service{}
 	}
-	refused := keyEnv(t, "", "", func(*http.Request) (int, string) { return 200, `{"success":false,"message":"Invalid key."}` })
+	refused := keyEnv(t, "", "", func(*http.Request) (int, string) {
+		return 200, `{"success":false,"message":"Invalid or unauthorized key. Please check the API key and try again."}`
+	})
 	if err := find("NYSHKA_IPQS_KEY").checkKey(t.Context(), refused, "k"); err != errBadKey {
+		t.Error(err)
+	}
+	// Any other refusal (no credits, a plan without this API) is not a bad key: say what the service said.
+	limited := keyEnv(t, "", "", func(*http.Request) (int, string) {
+		return 200, `{"success":false,"message":"You have insufficient credits to make this query."}`
+	})
+	if err := find("NYSHKA_IPQS_KEY").checkKey(t.Context(), limited, "k"); err == nil || err == errBadKey || !strings.Contains(err.Error(), "insufficient credits") {
 		t.Error(err)
 	}
 	var user string

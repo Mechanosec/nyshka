@@ -79,8 +79,14 @@ func (s Service) checkKey(ctx context.Context, env *Env, key string) error {
 	var object map[string]any
 	isJSON := json.Unmarshal(r.Body, &object) == nil
 	switch {
-	case r.Status == 401, isJSON && r.Status == 403, bytes.Contains(r.Body, []byte("SUBSCRIPTION_TOKEN_INVALID")), object["success"] == false:
+	case r.Status == 401, isJSON && r.Status == 403, bytes.Contains(r.Body, []byte("SUBSCRIPTION_TOKEN_INVALID")):
 		return errBadKey
+	case object["success"] == false: // IPQualityScore answers 200 and says what is wrong
+		message, _ := object["message"].(string)
+		if strings.Contains(strings.ToLower(message), "invalid or unauthorized key") {
+			return errBadKey
+		}
+		return errors.New(strings.TrimSuffix(strings.ReplaceAll(Clean(message), key, "…"), "."))
 	case r.Status == 200 && isJSON:
 		return nil
 	}
