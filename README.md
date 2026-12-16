@@ -82,7 +82,7 @@ nyshka --type nick ivan_dev --deep -o report.html
 
 | Зачіпка | Джерела |
 |---|---|
-| Домен | DNS, DMARC, RDAP, crt.sh, Cert Spotter, HackerTarget, Subdomain Center, THC, urlscan.io, Wayback Machine; записи SOA і CAA; підключені сервіси за DNS, Microsoft 365; Wikidata й OpenStreetMap (компанія, телефони, пошти, соцмережі) |
+| Домен | DNS, DMARC, RDAP, crt.sh, Cert Spotter, HackerTarget, Subdomain Center, THC, urlscan.io, Wayback Machine; власник сайту (реєстр доменів, сертифікат, код ЄДРПОУ на сторінках сайту); записи SOA і CAA; підключені сервіси за DNS, Microsoft 365; Wikidata й OpenStreetMap (компанія, телефони, пошти, соцмережі) |
 | IP | RDAP, зворотний DNS, RIPEstat, Shodan InternetDB, urlscan.io, ipwho.is, GreyNoise, вузли Tor, StopForumSpam, THC (сайти на цьому IP), контакт для скарг, Shodan (ключ) |
 | Нік | 670 сайтів: з 24 читає ім'я, місто, опис, email, посилання, дати; на решті 646 перевіряє, чи є акаунт, і бере ім'я, опис та посилання, якщо сторінка сама позначає їх як дані власника; LeakCheck (назви витоків) |
 | Email | DNS, SPF, DMARC, Gravatar, коміти й профілі на GitHub, OpenPGP, Wikidata, OpenStreetMap, Ubuntu Keyserver, Launchpad, npm, XposedOrNot і LeakCheck (назви витоків), Hudson Rock (чи заражався комп'ютер), StopForumSpam, Have I Been Pwned (ключ) |

@@ -27,7 +27,7 @@ var labels = map[string]string{
 	"network": "Мережа", "owner": "Власник мережі", "country": "Країна", "host": "Хост", "port": "Порт",
 	"tag": "Мітка", "org": "Організація", "os": "ОС", "vuln": "Вразливість", "spf": "SPF", "dmarc": "DMARC",
 	"name": "Ім'я", "profile": "Профіль", "location": "Місце", "job_title": "Посада", "account": "Акаунт",
-	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "spam": "Спам", "signed_up": "Пошта зареєстрована", "leaked": "Типи даних у витоках", "infected": "Комп'ютер заражено викрадачем паролів", "line_type": "Тип номера", "phone": "Телефон", "service": "Сервіс", "repo": "Репозиторій із комітами", "caa": "Дозволений центр сертифікатів", "abuse": "Скарги на мережу",
+	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "spam": "Спам", "signed_up": "Пошта зареєстрована", "leaked": "Типи даних у витоках", "infected": "Комп'ютер заражено викрадачем паролів", "line_type": "Тип номера", "phone": "Телефон", "service": "Сервіс", "site_owner": "Власник сайту", "company_code": "Код ЄДРПОУ", "repo": "Репозиторій із комітами", "caa": "Дозволений центр сертифікатів", "abuse": "Скарги на мережу",
 	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
@@ -249,6 +249,8 @@ func pageLink(f Finding) string {
 		return webURL(f.Value)
 	case slices.Contains([]string{"account", "mention", "signed_up", "repo"}, f.Type) && len(f.Evidence) > 0:
 		return webURL(f.Evidence[0].URL)
+	case f.Type == "company_code": // the public register card
+		return "https://opendatabot.ua/c/" + url.PathEscape(f.Value)
 	case f.Type == "breach": // a home page of a leak service explains nothing
 		for _, e := range f.Evidence {
 			if strings.Contains(strings.ToLower(e.URL), "/breach/") {

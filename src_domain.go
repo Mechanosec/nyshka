@@ -2,11 +2,13 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"net"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -76,6 +78,7 @@ func DomainSources(domain string) []Source {
 			return wayback(ctx, env, domain)
 		}},
 		txtSource("DMARC", "dmarc", "_dmarc."+domain, "v=DMARC1"),
+		{Name: "Власник у сертифікаті", Run: certOwner},
 		{Name: "Cert Spotter", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
 			return certSpotter(ctx, env, domain)
 		}},
@@ -223,6 +226,45 @@ func (o rdapObject) entityName(role, kind string) string {
 	return ""
 }
 
+// hiddenRe matches the placeholders of privacy services and registries.
+var hiddenRe = regexp.MustCompile(`(?i)^\s*$|redact|privacy|not published|not disclosed|withheld|protected|gdpr|masked|whoisguard|by proxy|on behalf`)
+
+// card returns the vCard fields of the first entity with the role; the address is joined into one line.
+func (o rdapObject) card(role string) map[string]string {
+	out := map[string]string{}
+	for _, e := range o.Entities {
+		if !slices.Contains(e.Roles, role) || len(e.VcardArray) < 2 {
+			continue
+		}
+		var props [][]any
+		if json.Unmarshal(e.VcardArray[1], &props) != nil {
+			continue
+		}
+		for _, p := range props {
+			if len(p) < 4 {
+				continue
+			}
+			name, _ := p[0].(string)
+			switch v := p[3].(type) {
+			case string:
+				if out[name] == "" {
+					out[name] = v
+				}
+			case []any:
+				var parts []string
+				for _, x := range v {
+					if s, _ := x.(string); strings.TrimSpace(s) != "" {
+						parts = append(parts, strings.TrimSpace(s))
+					}
+				}
+				out[name] = strings.Join(parts, ", ")
+			}
+		}
+		return out
+	}
+	return out
+}
+
 // rdapGet reports ok=false when the registry has no such object.
 func rdapGet(ctx context.Context, env *Env, link string) (o rdapObject, ok bool, err error) {
 	r, err := env.Client.Get(ctx, link, nil)
@@ -280,6 +322,13 @@ func rdapDomain(ctx context.Context, env *Env, domain string) ([]Finding, error)
 			add("registered_domain", d)
 		}
 		add("registrar", o.entityName("registrar", ""))
+		if c := o.card("registrant"); !hiddenRe.MatchString(cmp.Or(c["org"], c["fn"])) {
+			add("site_owner", cmp.Or(c["org"], c["fn"]))
+			add("address", c["adr"])
+			if e := strings.ToLower(c["email"]); realEmail(e) && !hiddenRe.MatchString(e) {
+				add("email", e)
+			}
+		}
 		for _, action := range [][2]string{{"registration", "registered"}, {"expiration", "expires"}} {
 			for _, e := range o.Events {
 				if e.EventAction == action[0] {

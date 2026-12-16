@@ -32,7 +32,7 @@ func searchQueries(seed Seed) []string {
 	case KindIP:
 		return []string{`"` + seed.Value + `"`}
 	case KindDomain:
-		return []string{"site:" + seed.Value + " " + documents, "site:" + seed.Value + " (контакти OR contacts OR email)",
+		return []string{"site:" + seed.Value + " " + documents, "site:" + seed.Value + ` (ЄДРПОУ OR оферта OR контакти OR contacts OR "privacy policy")`,
 			`"@` + seed.Value + `"`, `"` + seed.Value + `" -site:` + seed.Value}
 	case KindNick:
 		extra = []string{socialSites, forumSites}
@@ -62,6 +62,27 @@ func searchQueries(seed Seed) []string {
 }
 
 var errPlan = errors.New("безкоштовний план Serper не дозволяє частину запитів")
+
+var (
+	companyCodeRe = regexp.MustCompile(`(?i)(?:ЄДРПОУ|ЕДРПОУ|EDRPOU|ідентифікаційний код)\D{0,15}(\d{8})\b`)
+	companyNameRe = regexp.MustCompile(`(?:ТОВ|ТзОВ|ПрАТ|ПАТ|АТ|ДП|КП|ФОП)\s*[«"“]([^»"”]{2,80})[»"”]`)
+)
+
+func onSite(link, domain string) bool {
+	u, err := url.Parse(link)
+	return err == nil && (u.Hostname() == domain || strings.HasSuffix(u.Hostname(), "."+domain))
+}
+
+// companyFacts finds the legal name and the state register code of a Ukrainian company.
+func companyFacts(text, link string) (out []Finding) {
+	for _, m := range companyNameRe.FindAllStringSubmatch(text, 3) {
+		out = append(out, guess("site_owner", strings.Join(strings.Fields(m[0]), " "), link))
+	}
+	for _, m := range companyCodeRe.FindAllStringSubmatch(text, 3) {
+		out = append(out, guess("company_code", m[1], link))
+	}
+	return out
+}
 
 type page struct{ Title, URL, Text string }
 
@@ -148,6 +169,9 @@ func SearchSource() Source {
 					value += ": " + p.Text
 				}
 				out = append(out, guess("mention", value, p.URL))
+				if seed.Kind == KindDomain && onSite(p.URL, seed.Value) { // the site names its owner itself
+					out = append(out, companyFacts(p.Title+" "+p.Text, p.URL)...)
+				}
 				for _, e := range findEmails(p.Text) {
 					// An address next to a number is often its owner's.
 					if seed.Kind == KindPhone || seed.Kind == KindDomain && (strings.HasSuffix(e, "@"+seed.Value) || strings.HasSuffix(e, "."+seed.Value)) {

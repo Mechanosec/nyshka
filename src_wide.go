@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -343,6 +345,37 @@ var (
 	pdCountRe  = regexp.MustCompile(`id="count-comments">\s*([1-9]\d*)`)
 	pdReviewRe = regexp.MustCompile(`(?s)class="comment-text">(.*?)</p>.*?class="date">(.*?)</span>`)
 )
+
+// certOwner reads the organization from certificates: an OV or EV certificate names it,
+// and the certificate authority has checked that name.
+func certOwner(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+	link := "https://api.certspotter.com/v1/issuances?domain=" + seed.Value + "&expand=cert_der"
+	r, err := env.Client.Get(ctx, link, nil)
+	if err != nil {
+		return nil, err
+	}
+	var raw []struct {
+		DER string `json:"cert_der"`
+	}
+	if err := decode(r, &raw); err != nil {
+		return nil, err
+	}
+	var out []Finding
+	for _, c := range raw {
+		der, err := base64.StdEncoding.DecodeString(c.DER)
+		if err != nil {
+			continue
+		}
+		cert, err := x509.ParseCertificate(der)
+		if err != nil || cert.VerifyHostname(seed.Value) != nil {
+			continue
+		}
+		for _, org := range cert.Subject.Organization {
+			out = append(out, fact("site_owner", org, "https://crt.sh/?q="+seed.Value))
+		}
+	}
+	return onePerValue(out), nil
+}
 
 // errRobot: nyshka does not pass robot checks.
 var errRobot = errors.New("сайт показав перевірку на бота, відкрий сторінку в браузері")
