@@ -183,7 +183,7 @@ func (s *server) page(w http.ResponseWriter, name, title string, data any) {
 	s.flash = ""
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := uiTmpl.ExecuteTemplate(w, name, map[string]any{"Page": name, "Title": title, "Flash": flash, "Data": data, "Kinds": allKinds}); err != nil {
+	if err := uiTmpl.ExecuteTemplate(w, name, map[string]any{"Page": name, "Title": title, "Flash": flash, "Data": data, "Kinds": allKinds, "Sections": sectionNames}); err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка сторінки:", err)
 	}
 }
@@ -209,11 +209,13 @@ func fail(w http.ResponseWriter, err error) { answer(w, 400, map[string]string{"
 
 // row is a finding ready to be shown while the check is still running.
 type row struct {
-	Type   string `json:"type"`
-	Value  string `json:"value"`
-	Link   string `json:"link,omitempty"`
-	Fact   bool   `json:"fact"`
-	Source string `json:"source"`
+	Type    string `json:"type"`
+	Value   string `json:"value"`
+	Link    string `json:"link,omitempty"`
+	Fact    bool   `json:"fact"`
+	Source  string `json:"source"`
+	Section string `json:"section"`
+	Chip    bool   `json:"chip,omitempty"` // an account with a profile link
 }
 
 // run streams one JSON object per line: started sources, finished sources, then the report ID.
@@ -241,7 +243,8 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 		}
 		rows := []row{}
 		for _, f := range p.Findings {
-			rows = append(rows, row{label(f.Type), Clean(f.Value), pageLink(f), f.Level == Fact, Clean(p.Result.Name)})
+			link := pageLink(f)
+			rows = append(rows, row{label(f.Type), Clean(f.Value), link, f.Level == Fact, Clean(p.Result.Name), sectionOf(p.Seed.Kind, f.Type), f.Type == "account" && link != ""})
 		}
 		send(map[string]any{"seed": p.Seed.Value, "result": p.Result, "rows": rows})
 	}

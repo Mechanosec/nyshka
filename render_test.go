@@ -122,7 +122,7 @@ func TestHTMLSelfContained(t *testing.T) {
 	if !strings.Contains(html, `href="https://github.com/bob"`) || !strings.Contains(html, "noreferrer") {
 		t.Error("no clickable link")
 	}
-	if n := strings.Count(html, `class="at"`); n != 2 {
+	if n := strings.Count(html, `class="at"`); n != 1 { // an account is a link chip without a time
 		t.Errorf("%d timestamps", n)
 	}
 }
@@ -147,13 +147,13 @@ func TestHTMLSummaryAndEmptyBlocks(t *testing.T) {
 		Evidence: []Evidence{{Source: "GitHub", URL: "https://github.com/bob", At: testTime}}})
 	r.Sources = []SourceResult{{"a", Empty, ""}, {"b", Empty, ""}, {"c", Failed, "x"}}
 	out := render(t, RenderHTML, r)
-	for _, want := range []string{"Фактів: 0", "Гіпотез: 1", "Не вдалося перевірити: 1", ">https://github.com/bob</a>", "a, b"} {
+	for _, want := range []string{"Фактів: 0", "Гіпотез: 1", "не відповіли <b>1</b>", `href="https://github.com/bob"`, "<b>a</b>", "<b>b</b>"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q", want)
 		}
 	}
-	if strings.Contains(out, "<h2>Факти") {
-		t.Error("empty facts block shown")
+	if strings.Contains(out, ">Інфраструктура") {
+		t.Error("empty section shown")
 	}
 }
 

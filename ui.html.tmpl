@@ -16,22 +16,34 @@
 {{define "search"}}{{template "top" .}}
 <form id="run">
 <div class="bar">
-<input class="field grow" name="q" required autocomplete="off" autofocus aria-label="Що перевірити" placeholder="Домен, IP, нік, email або телефон">
-<select class="field" name="type" aria-label="Тип"><option value="">Тип: сам</option>{{range .Kinds}}<option value="{{.}}">{{kind .}}</option>{{end}}</select>
+<label class="sr" for="q">Що перевірити</label>
+<input class="field grow" id="q" name="q" required autocomplete="off" autofocus placeholder="Домен, IP, нік, email або телефон" aria-describedby="kind">
+<label class="sr" for="type">Тип зачіпки</label>
+<select class="field" id="type" name="type"><option value="">Тип: визначити самому</option>{{range .Kinds}}<option value="{{.}}">{{kind .}}</option>{{end}}</select>
 <button class="act main" id="start">Перевірити</button>
 <button class="act" id="stop" type="button" hidden>Зупинити</button>
 </div>
-<div class="bar"><label><input type="checkbox" name="deep" value="1"> Перевірити й знайдені зачіпки (довше, більше шуму)</label></div>
-<div class="bar"><label><input type="checkbox" name="extended" value="1"> Розширено: для email - де зайнята адреса; для ніка - ще й дорослі, дейтингові, медичні, релігійні та політичні сайти</label></div>
+<p id="kind" class="muted" aria-live="polite"></p>
+<p class="muted">Приклади: <button type="button" class="example" data-q="kyivstar.ua">kyivstar.ua</button> <button type="button" class="example" data-q="nasa" data-type="nick">nasa</button> <button type="button" class="example" data-q="torvalds@linux-foundation.org">torvalds@linux-foundation.org</button> <button type="button" class="example" data-q="+380800300466">+380800300466</button> <button type="button" class="example" data-q="1.1.1.1">1.1.1.1</button></p>
+<fieldset><legend class="sr">Додатково</legend>
+<div class="option"><label><input type="checkbox" name="deep" value="1" aria-describedby="deepHint"> Перевірити й знайдені зачіпки</label>
+<p id="deepHint" class="muted">Ще один крок: до 5 знайдених пошт, ніків, доменів чи номерів. Довше, а знайдене може належати іншим людям.</p></div>
+<div class="option"><label><input type="checkbox" name="extended" value="1" aria-describedby="extHint extWarn"> Розширено</label>
+<p id="extHint" class="muted">Email: на яких сайтах зайнята адреса, без листів людині. Нік: ще й сайти для дорослих, знайомств, про здоров'я, релігію та політику.</p>
+<p id="extWarn" class="warn">Чутливо: сам акаунт на таких сайтах може розкрити здоров'я, орієнтацію чи переконання людини. Вмикай лише із законною метою й не поширюй такі результати.</p></div>
+</fieldset>
 </form>
 <section id="live" hidden>
 <h2 id="status" role="status"></h2>
 <progress id="progress" value="0" max="1" aria-label="Перевірено джерел"></progress>
-<p id="waiting" class="muted"></p>
-<p id="failed" class="fail"></p>
-<div class="wrap"><table><thead><tr><th>Тип</th><th>Значення</th><th>Певність</th><th>Джерело</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="done"></p>
+<p id="slow" class="muted"></p>
+<p id="failed" class="muted"></p>
 </section>
-</body></html>{{end}}
+{{range .Sections}}<details class="sec live" data-sec="{{index . 0}}" open hidden><summary><h2>{{index . 1}}</h2> <span class="count"></span></summary>
+<ul class="chips" hidden></ul>
+<div class="wrap" hidden><table><thead><tr><th>Тип</th><th>Значення</th><th>Певність</th><th>Джерело</th></tr></thead><tbody></tbody></table></div></details>
+{{end}}</body></html>{{end}}
 
 {{define "history"}}{{template "top" .}}
 <p class="muted">Звіти зберігаються лише на цьому комп'ютері: {{.Data.Dir}}/history</p>

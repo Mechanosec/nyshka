@@ -164,6 +164,13 @@ func TestUIRunAndHistory(t *testing.T) {
 	if !strings.Contains(out, `"value":"8.8.8.8"`) || !strings.Contains(out, `"crt.sh"`) || !strings.Contains(out, `"done":"`) {
 		t.Fatal(out)
 	}
+	// Live rows land in the same sections as the report.
+	if !strings.Contains(out, `"section":"infra"`) {
+		t.Error(out)
+	}
+	if page := u.send("GET", "/", nil, nil).Body.String(); !strings.Contains(page, `data-sec="accounts"`) {
+		t.Error("no live sections on the search page")
+	}
 	list, _, _ := u.s.store.History()
 	if len(list) != 1 {
 		t.Fatal(list)

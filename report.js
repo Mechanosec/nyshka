@@ -1,20 +1,25 @@
 "use strict";
-const rows = [...document.querySelectorAll("tbody tr")];
+const items = [...document.querySelectorAll("tbody tr, .chips li")];
 const input = document.querySelector("#search");
 const count = document.querySelector("#count");
 
 function filter() {
   const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
   let shown = 0;
-  for (const row of rows) {
-    const text = row.textContent.toLowerCase();
-    row.hidden = !words.every((w) => text.includes(w));
-    if (!row.hidden) shown++;
+  for (const item of items) {
+    const text = (item.textContent + " " + (item.querySelector("[href]")?.getAttribute("href") ?? "")).toLowerCase();
+    item.hidden = !words.every((w) => text.includes(w));
+    if (!item.hidden) shown++;
   }
-  count.textContent = words.length ? `Показано ${shown} із ${rows.length}` : "";
+  for (const box of document.querySelectorAll("details.sec, details.group")) {
+    const any = [...box.querySelectorAll("tbody tr, .chips li")].some((item) => !item.hidden);
+    box.hidden = words.length > 0 && !any;
+    if (words.length && any) box.open = true; // a match inside a closed list must be seen
+  }
+  count.textContent = words.length ? `Показано ${shown} із ${items.length}` : "";
 }
 
-if (rows.length) {
+if (items.length) {
   document.querySelector("#tools").hidden = false;
   input.addEventListener("input", filter);
   filter(); // the browser may restore the text after a reload

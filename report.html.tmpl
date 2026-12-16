@@ -1,25 +1,32 @@
-{{define "nav"}}<nav><b>nyshka</b>
+{{define "nav"}}<nav aria-label="Розділи nyshka"><b>nyshka</b>
 <a href="/"{{if eq . "search"}} aria-current="page"{{end}}>Пошук</a>
 <a href="/history"{{if eq . "history"}} aria-current="page"{{end}}>Історія</a>
 <a href="/services"{{if eq . "services"}} aria-current="page"{{end}}>Сервіси</a></nav>
-{{end}}{{define "table"}}<div class="wrap"><table>
-<thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
+{{end}}{{define "level"}}{{if eq . "fact"}}<span class="lvl fact">факт</span>{{else}}<span class="lvl guess">гіпотеза</span>{{end}}{{end}}
+{{define "table"}}<div class="wrap"><table>
+<thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Певність</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
 <tbody>{{range .}}{{$link := pageLink .Finding}}
-<tr><td class="type">{{label .Type}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}{{with .Check}} <a class="check" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">перевірити</a>{{end}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
-</tbody></table></div>{{end}}{{define "blocks"}}{{if .Facts}}<section><h2 class="fact">Факти</h2>
-<p class="muted">Джерело прямо повернуло ці дані.</p>
-{{template "table" .Facts}}</section>{{end}}
-{{if .Guesses}}<section><h2 class="guess">Гіпотези</h2>
-<p class="muted">Збіги та припущення, які треба перевірити вручну.</p>
-{{template "table" .Guesses}}</section>{{end}}
-{{if .Failed}}<section><h2 class="fail">Не вдалося перевірити</h2>
-<ul>{{range .Failed}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
-{{if .R.Next}}<section><h2>Далі</h2>
+<tr><td class="type">{{label .Type}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a class="open" href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}{{with .Check}} <a class="check" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">перевірити</a>{{end}}</td><td>{{template "level" .Level}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
+</tbody></table></div>{{end}}
+{{define "blocks"}}{{$p := .P}}<section class="digest" id="{{$p}}summary"><h2>Зведення</h2>
+{{if .Summary}}<dl>{{range .Summary}}<dt>{{.Title}}</dt><dd><ul class="items">{{range .Items}}<li class="{{if .Fact}}fact{{else}}guess{{end}}">{{if .Link}}<a href="{{.Link}}" rel="noreferrer noopener">{{clean .Value}}</a>{{else}}{{clean .Value}}{{end}}{{if not .Fact}}<span class="q" aria-hidden="true">?</span><span class="sr"> (гіпотеза)</span>{{end}}</li>{{end}}{{if .More}}<li class="more">і ще {{.More}}</li>{{end}}</ul></dd>{{end}}</dl>
+<p class="muted legend">Суцільна рамка - факт: джерело прямо це повернуло. Пунктир і «?» - гіпотеза: збіг, який треба перевірити вручну.</p>
+{{else}}<p class="muted">Імен, ніків, пошт, телефонів і посилань не знайдено.</p>{{end}}
+<ul class="counts">{{range .Sections}}<li><a href="#{{$p}}{{.ID}}">{{.Title}} <b>{{.Total}}</b></a></li>{{end}}<li><a href="#{{$p}}sources">Джерела: знайшли <b>{{.Found}}</b>{{if .Failed}}, не відповіли <b>{{.Failed}}</b>{{end}}</a></li></ul>
+</section>
+{{range .Sections}}<details class="sec" id="{{$p}}{{.ID}}" open><summary><h2>{{.Title}}</h2> <span class="count">{{if .Facts}}<span class="fact">фактів {{.Facts}}</span>{{end}}{{if and .Facts .Guesses}} · {{end}}{{if .Guesses}}<span class="guess">гіпотез {{.Guesses}}</span>{{end}}</span></summary>
+{{with .Chips}}<ul class="chips">{{range .}}{{$link := pageLink .Finding}}<li>{{if $link}}<a class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}" href="{{$link}}" rel="noreferrer noopener" title="{{$link}}">{{clean .Value}}{{template "level" .Level}}</a>{{else}}<span class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}">{{clean .Value}}{{template "level" .Level}}</span>{{end}}</li>{{end}}</ul>{{end}}
+{{with .Rows}}{{template "table" .}}{{end}}
+{{range .Big}}<details class="group"><summary>{{.Label}}: {{.Total}}{{if .Facts}}, з них фактів {{.Facts}}{{end}}</summary>
+{{template "table" .Rows}}</details>{{end}}
+</details>
+{{end}}{{if .R.Next}}<section><h2>Що перевірити далі</h2>
 {{if .UI}}<div class="bar">{{range .Leads}}<a class="act" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">Перевірити {{clean .Value}}</a>{{end}}</div>{{else}}<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul>{{end}}</section>{{end}}
-{{if .Skipped}}<section><h2>Пропущено</h2>
-<ul>{{range .Skipped}}<li>{{.Name}}: {{clean .Reason}}</li>{{end}}</ul></section>{{end}}
-{{if .Empty}}<section><h2>Нічого не знайдено</h2>
-<p>{{range $i, $s := .Empty}}{{if $i}}, {{end}}{{$s.Name}}{{with $s.Reason}} ({{clean .}}){{end}}{{end}}</p></section>{{end}}{{end -}}
+<details class="sources" id="{{$p}}sources"><summary><h2>Стан джерел</h2> <span class="count">знайшли {{.Found}}{{range .Statuses}}{{if .List}} · {{.Title}}: {{len .List}}{{end}}{{end}}</span></summary>
+{{range .Statuses}}{{if .List}}<h3>{{.Title}}</h3>
+<ul class="plain">{{range .List}}<li><b>{{.Name}}</b>{{with .Reason}}: {{.}}{{end}}</li>{{end}}</ul>{{end}}{{end}}
+{{if .Failed}}<p class="muted">«Не відповіли» не означає «нічого немає». Спробуй пізніше.</p>{{end}}
+</details>{{end -}}
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -32,18 +39,18 @@
 </head>
 <body>
 {{if .UI}}{{template "nav" "report"}}<div class="bar"><a class="act" href="/report/{{.UI}}/export">Зберегти HTML</a></div>{{end}}
+<main>
 <h1>{{clean .R.Seed.Value}}</h1>
 <p class="muted">Тип: {{kind .R.Seed.Kind}}. Перевірено: {{.R.StartedAt.Format "2006-01-02 15:04:05 MST"}}</p>
-<ul class="summary">
-<li class="fact">Фактів: {{len .Facts}}</li>
-<li class="guess">Гіпотез: {{len .Guesses}}</li>
-{{if .Failed}}<li class="fail">Не вдалося перевірити: {{len .Failed}}</li>{{end}}
+<ul class="pills">
+<li class="fact">Фактів: {{.Facts}}</li>
+<li class="guess">Гіпотез: {{.Guesses}}</li>
 </ul>
-<div id="tools" hidden><label for="search">Пошук у звіті</label><input id="search" type="search" autocomplete="off"><span id="count" class="muted" role="status"></span></div>
+<div id="tools" hidden><label for="search">Фільтр</label><input id="search" type="search" autocomplete="off" placeholder="сайт, значення чи джерело"><span id="count" class="muted" role="status"></span></div>
 {{template "blocks" .}}
 {{range .Deeper}}<div class="deeper"><h2 class="seed">{{clean .R.Seed.Value}}</h2>
 <p class="muted">Тип: {{kind .R.Seed.Kind}}. {{if .R.From}}{{origin .R.From}}{{end}}</p>
 {{template "blocks" .}}</div>
-{{end}}<script>{{.Script}}</script>
+{{end}}</main><script>{{.Script}}</script>
 </body>
 </html>

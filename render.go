@@ -281,10 +281,146 @@ type tableRow struct {
 	Check *Seed
 }
 
+// sectionNames order the report by meaning; a type not listed here goes to "other".
+var sectionNames = [][2]string{{"person", "Особа й організація"}, {"accounts", "Акаунти"}, {"contacts", "Контакти"},
+	{"leaks", "Витоки й репутація"}, {"infra", "Інфраструктура"}, {"mentions", "Згадки"}, {"other", "Інше"}}
+
+var sectionOfType = map[string]string{}
+
+func init() {
+	for section, types := range map[string]string{
+		"person":   "name nick job_title org site_owner company_code address activity",
+		"accounts": "account profile repo signed_up cross_link refers_to link bio joined last_seen",
+		"contacts": "email phone pgp_key mail_domain carrier line_type format phone_name rating review",
+		"leaks":    "breach leaked infected spam",
+		"infra": `ip mx ns txt subdomain registered_domain registrar registered expires domain_status network owner host port tag os
+			vuln spf dmarc caa abuse related_domain seen_ip page_title server seen_site asn prefix service`,
+		"mentions": "mention archived_url",
+	} {
+		for _, t := range strings.Fields(types) {
+			sectionOfType[t] = section
+		}
+	}
+}
+
+// sectionOf places a finding; a place belongs to the network for an IP or a site, to the person otherwise.
+func sectionOf(seed Kind, typ string) string {
+	switch {
+	case sectionOfType[typ] != "":
+		return sectionOfType[typ]
+	case !slices.Contains([]string{"country", "location", "region"}, typ):
+		return "other"
+	case seed == KindIP || seed == KindDomain:
+		return "infra"
+	case seed == KindPhone:
+		return "contacts"
+	}
+	return "person"
+}
+
+const bigGroup = 20 // more rows of one type fold into their own closed list
+
+type rowGroup struct {
+	Label        string
+	Rows         []tableRow
+	Facts, Total int
+}
+
+type reportSection struct {
+	ID, Title             string
+	Facts, Guesses, Total int
+	Chips                 []tableRow // accounts: one link each
+	Rows                  []tableRow
+	Big                   []rowGroup
+}
+
+type summaryItem struct {
+	Value, Link string
+	Fact        bool
+}
+
+type summaryLine struct {
+	Title string
+	Items []summaryItem
+	More  int
+}
+
+// summaryTypes are the identifiers worth seeing first, in this order.
+var summaryTypes = []struct{ title, types string }{{"Імена", "name"}, {"Організації", "site_owner org"}, {"Ніки", "nick"},
+	{"Пошти", "email"}, {"Телефони", "phone"}, {"Посилання", "profile link"}}
+
+func summarize(findings []Finding) (out []summaryLine) {
+	for _, s := range summaryTypes {
+		line := summaryLine{Title: s.title}
+		seen := map[string]int{}
+		for _, f := range findings {
+			if !slices.Contains(strings.Fields(s.types), f.Type) {
+				continue
+			}
+			key := strings.ToLower(f.Value)
+			if i, ok := seen[key]; ok {
+				line.Items[i].Fact = line.Items[i].Fact || f.Level == Fact
+				continue
+			}
+			seen[key] = len(line.Items)
+			line.Items = append(line.Items, summaryItem{f.Value, pageLink(f), f.Level == Fact})
+		}
+		slices.SortStableFunc(line.Items, func(a, b summaryItem) int { return boolOrder(a.Fact, b.Fact) })
+		if len(line.Items) > 8 {
+			line.Items, line.More = line.Items[:8], len(line.Items)-8
+		}
+		if len(line.Items) > 0 {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+// boolOrder puts true first.
+func boolOrder(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return -1
+	}
+	return 1
+}
+
+// friendlyReason says in plain words why a source gave nothing.
+func friendlyReason(reason string) string {
+	var code int
+	switch {
+	case reason == "тайм-аут":
+		return "не відповіло вчасно"
+	case reason == "перервано":
+		return "перевірку зупинено"
+	case reason == ErrNoKey.Error():
+		return "потрібен необов'язковий ключ, його можна додати на сторінці «Сервіси»"
+	case strings.HasPrefix(reason, "без надійної відповіді сайтів: "):
+		return strings.TrimPrefix(reason, "без надійної відповіді сайтів: ") + " сайтів не дали чіткої відповіді; решту перевірено"
+	}
+	if _, err := fmt.Sscanf(reason, "HTTP %d", &code); err == nil {
+		switch {
+		case code == 429:
+			return "сайт просить зачекати: забагато запитів (HTTP 429)"
+		case code == 401 || code == 403:
+			return fmt.Sprintf("сайт не пустив (HTTP %d)", code)
+		case code >= 500:
+			return fmt.Sprintf("сайт тимчасово не працює (HTTP %d)", code)
+		}
+	}
+	return Clean(reason)
+}
+
+type sourceLine struct{ Name, Reason string }
+
 func htmlView(r Report, id string) map[string]any {
 	var deeper []map[string]any
-	for _, d := range r.Deeper {
-		deeper = append(deeper, htmlView(d, id))
+	for i, d := range r.Deeper {
+		v := htmlView(d, id)
+		v["P"] = fmt.Sprintf("d%d-", i+1)
+		deeper = append(deeper, v)
 	}
 	leads := []Seed{}
 	checks := map[string]Seed{}
@@ -292,20 +428,91 @@ func htmlView(r Report, id string) map[string]any {
 		leads = append(leads, l.Seed)
 		checks[l.From.Type+" "+l.From.Value] = l.Seed
 	}
-	rows := func(level Level) (out []tableRow) {
-		for _, f := range byLevel(r, level) {
-			row := tableRow{Finding: f}
-			if s, ok := checks[f.Type+" "+f.Value]; ok && id != "" { // a saved file has no server
-				row.Check = &s
-			}
-			out = append(out, row)
+	// Facts first, then rows of one type together, in the order the types were found.
+	findings := slices.Clone(r.Findings)
+	typeOrder := map[string]int{}
+	for _, f := range findings {
+		if _, ok := typeOrder[f.Type]; !ok {
+			typeOrder[f.Type] = len(typeOrder)
 		}
-		return out
+	}
+	slices.SortStableFunc(findings, func(a, b Finding) int {
+		if a.Type != b.Type {
+			return typeOrder[a.Type] - typeOrder[b.Type]
+		}
+		return boolOrder(a.Level == Fact, b.Level == Fact)
+	})
+	byID := map[string]*reportSection{}
+	byType := map[string][]tableRow{}
+	facts := 0
+	for _, f := range findings {
+		row := tableRow{Finding: f}
+		if s, ok := checks[f.Type+" "+f.Value]; ok && id != "" { // a saved file has no server
+			row.Check = &s
+		}
+		byType[f.Type] = append(byType[f.Type], row)
+		if f.Level == Fact {
+			facts++
+		}
+	}
+	for _, f := range findings {
+		rows := byType[f.Type]
+		if rows == nil {
+			continue
+		}
+		delete(byType, f.Type)
+		key := sectionOf(r.Seed.Kind, f.Type)
+		sec := byID[key]
+		if sec == nil {
+			sec = &reportSection{ID: key}
+			byID[key] = sec
+		}
+		group := rowGroup{Label: label(f.Type), Rows: rows, Total: len(rows)}
+		for _, row := range rows {
+			if row.Level == Fact {
+				group.Facts++
+			}
+		}
+		sec.Facts += group.Facts
+		sec.Guesses += group.Total - group.Facts
+		switch {
+		case f.Type == "account" && slices.ContainsFunc(rows, func(r tableRow) bool { return pageLink(r.Finding) != "" }):
+			sec.Chips = rows
+		case len(rows) > bigGroup:
+			sec.Big = append(sec.Big, group)
+		default:
+			sec.Rows = append(sec.Rows, rows...)
+		}
+	}
+	var sections []*reportSection
+	for _, n := range sectionNames {
+		if sec := byID[n[0]]; sec != nil {
+			sec.Title, sec.Total = n[1], sec.Facts+sec.Guesses
+			sections = append(sections, sec)
+		}
+	}
+	statuses := []struct {
+		Title, Class string
+		List         []sourceLine
+	}{{"Не відповіли", "fail", nil}, {"Пропущено", "", nil}, {"Нічого не знайшли", "", nil}}
+	found := 0
+	for _, s := range r.Sources {
+		i := slices.Index([]Status{Failed, Skipped, Empty}, s.Status)
+		if i < 0 {
+			found++
+			continue
+		}
+		reason := ""
+		if s.Reason != "" {
+			reason = friendlyReason(s.Reason)
+		}
+		statuses[i].List = append(statuses[i].List, sourceLine{s.Name, reason})
 	}
 	return map[string]any{
-		"UI": id, "Leads": leads[:min(len(leads), 2*maxNext)],
-		"R": r, "Deeper": deeper, "Facts": rows(Fact), "Guesses": rows(Hypothesis),
-		"Failed": byStatus(r, Failed), "Skipped": byStatus(r, Skipped), "Empty": byStatus(r, Empty),
+		"UI": id, "Leads": leads[:min(len(leads), 2*maxNext)], "P": "",
+		"R": r, "Deeper": deeper, "Facts": facts, "Guesses": len(r.Findings) - facts,
+		"Summary": summarize(r.Findings), "Sections": sections,
+		"Statuses": statuses, "Found": found, "Failed": len(statuses[0].List),
 	}
 }
 

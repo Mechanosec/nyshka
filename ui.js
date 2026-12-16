@@ -14,57 +14,132 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
   });
 }
 
+// guessKind roughly repeats the server's detection, only to show the user what it will be.
+function guessKind(raw) {
+  let s = raw.trim();
+  if (s.includes("://")) { try { s = new URL(s).hostname; } catch { /* the server will say */ } }
+  if (!s) return "";
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(s) || (s.includes(":") && /^[0-9a-f:.]+$/i.test(s))) return "ip";
+  if (s.includes("@")) return "email";
+  if (s.startsWith("+") || /^(0[0-9]{9}|380[0-9]{9})$/.test(s.replace(/[\s()-]/g, ""))) return "phone";
+  if (s.includes(".")) return "domain";
+  return /^\d+$/.test(s) ? "" : "nick";
+}
+
 const run = $("#run");
 if (run) {
-  let controller;
-  const waiting = new Set();
+  let controller, timer, began, firstSeed;
+  const waiting = new Map(); // "seed\nsource" -> start time
   let total = 0;
   let failed = [];
+  const sections = new Map([...document.querySelectorAll("details.live")].map((d) => [d.dataset.sec, d]));
+
+  const kindText = (value) => [...run.elements.type.options].find((o) => o.value === value)?.textContent ?? value;
+  const showKind = () => {
+    const chosen = run.elements.type.value;
+    const guess = guessKind(run.elements.q.value);
+    $("#kind").textContent = chosen ? `Тип: ${kindText(chosen)} (вибрано вручну)`
+      : guess ? `Тип: ${kindText(guess)} (визначено автоматично, можна змінити)`
+      : run.elements.q.value.trim() ? "Тип не визначено: номер почни з +, для ніка вибери тип «нік»" : "";
+  };
+  run.elements.q.addEventListener("input", showKind);
+  run.elements.type.addEventListener("change", showKind);
+  for (const button of document.querySelectorAll("button.example")) {
+    button.addEventListener("click", () => {
+      run.elements.q.value = button.dataset.q;
+      run.elements.type.value = button.dataset.type ?? "";
+      showKind();
+      run.elements.q.focus();
+    });
+  }
 
   const show = (text) => { $("#status").textContent = text; };
   const warn = (event) => event.preventDefault(); // leaving the page stops the check
   const busy = (on) => {
     $("#start").disabled = on;
     $("#stop").hidden = !on;
-    if (on) addEventListener("beforeunload", warn);
+    clearInterval(timer);
+    if (on) { addEventListener("beforeunload", warn); timer = setInterval(update, 1000); }
     else removeEventListener("beforeunload", warn);
   };
+  const seconds = (ms) => Math.round(ms / 1000);
 
   const update = () => {
+    const done = total - waiting.size;
     $("#progress").max = total || 1;
-    $("#progress").value = total - waiting.size;
-    const names = [...waiting].map((key) => key.split("\n")[1]);
-    $("#waiting").textContent = names.length ? `Чекаю: ${names.slice(0, 8).join(", ")}${names.length > 8 ? ` і ще ${names.length - 8}` : ""}` : "";
+    $("#progress").value = done;
+    if (!total) { $("#done").textContent = ""; $("#slow").textContent = ""; return; }
+    const elapsed = Date.now() - began;
+    let text = `Готово ${done} із ${total} · минуло ${seconds(elapsed)} с`;
+    if (waiting.size && done >= 3) text += ` · орієнтовно ще ~${Math.max(5, Math.ceil(elapsed / done * waiting.size / 5000) * 5)} с`;
+    $("#done").textContent = text;
+    const slow = [...waiting].filter(([, at]) => Date.now() - at > 8000).sort((a, b) => a[1] - b[1]);
+    $("#slow").textContent = slow.length ? `Довго відповідають: ${slow.slice(0, 5).map(([key, at]) => `${key.split("\n")[1]} (${seconds(Date.now() - at)} с)`).join(", ")}${slow.length > 5 ? ` і ще ${slow.length - 5}` : ""}` : "";
+  };
+
+  const level = (fact) => {
+    const span = document.createElement("span");
+    span.className = `lvl ${fact ? "fact" : "guess"}`;
+    span.textContent = fact ? "факт" : "гіпотеза";
+    return span;
+  };
+  const link = (href, text, className) => {
+    const a = document.createElement("a");
+    a.href = href; // the server lets through only http and https
+    a.rel = "noreferrer noopener";
+    a.target = "_blank";
+    a.textContent = text;
+    if (className) a.className = className;
+    return a;
+  };
+  const addRow = (seed, row) => {
+    const sec = sections.get(row.section) ?? sections.get("other");
+    sec.hidden = false;
+    const n = sec.dataset;
+    n.facts = +(n.facts ?? 0) + (row.fact ? 1 : 0);
+    n.guesses = +(n.guesses ?? 0) + (row.fact ? 0 : 1);
+    sec.querySelector(".count").textContent = [+n.facts && `фактів ${n.facts}`, +n.guesses && `гіпотез ${n.guesses}`].filter(Boolean).join(" · ");
+    const from = seed === firstSeed ? row.source : `${row.source} · для ${seed}`;
+    if (row.chip) {
+      const chips = sec.querySelector(".chips");
+      chips.hidden = false;
+      const a = link(row.link, row.value, `chip ${row.fact ? "fact" : "guess"}`);
+      a.title = `${row.link} · ${from}`;
+      a.append(level(row.fact));
+      const li = document.createElement("li");
+      li.append(a);
+      chips.append(li);
+      return;
+    }
+    const tr = document.createElement("tr");
+    const value = cell(row.value, "value");
+    if (row.link) {
+      const a = link(row.link, row.link, "open");
+      if (row.link === row.value) value.replaceChildren(a);
+      else value.append(document.createElement("br"), a);
+    }
+    const lvl = cell("");
+    lvl.append(level(row.fact));
+    tr.append(cell(row.type, "type"), value, lvl, cell(from));
+    sec.querySelector(".wrap").hidden = false;
+    sec.querySelector("tbody").append(tr);
   };
 
   const handle = (event) => {
     if (event.error) throw new Error(event.error);
     if (event.done) { busy(false); location.assign(`/report/${event.done}`); return; }
     if (event.start) {
-      for (const name of event.start) waiting.add(`${event.seed}\n${name}`);
+      firstSeed ??= event.seed;
+      for (const name of event.start) waiting.set(`${event.seed}\n${name}`, Date.now());
       total += event.start.length;
       show(`Перевіряю: ${event.seed} (${event.kind})`);
     } else {
       waiting.delete(`${event.seed}\n${event.result.name}`);
       if (event.result.status === "failed") {
-        failed.push(`${event.result.name} (${event.result.reason})`);
-        $("#failed").textContent = `Не вдалося перевірити: ${failed.join(", ")}`;
+        failed.push(event.result.name);
+        $("#failed").textContent = `Не відповіли: ${failed.join(", ")}. Причини будуть у звіті, у «Стан джерел».`;
       }
-      for (const row of event.rows) {
-        const tr = document.createElement("tr");
-        const value = cell(row.value, "value");
-        if (row.link) {
-          const a = document.createElement("a");
-          a.href = row.link; // the server lets through only http and https
-          a.rel = "noreferrer noopener";
-          a.target = "_blank";
-          a.textContent = row.link;
-          if (row.link === row.value) value.replaceChildren(a);
-          else value.append(document.createElement("br"), a);
-        }
-        tr.append(cell(row.type), value, cell(row.fact ? "факт" : "гіпотеза", row.fact ? "fact" : "guess"), cell(row.source));
-        $("#rows").append(tr);
-      }
+      for (const row of event.rows) addRow(event.seed, row);
     }
     update();
   };
@@ -74,8 +149,18 @@ if (run) {
     waiting.clear();
     total = 0;
     failed = [];
+    firstSeed = undefined;
+    began = Date.now();
     $("#failed").textContent = "";
-    $("#rows").replaceChildren();
+    for (const sec of sections.values()) {
+      sec.hidden = true;
+      delete sec.dataset.facts;
+      delete sec.dataset.guesses;
+      sec.querySelector(".chips").replaceChildren();
+      sec.querySelector(".chips").hidden = true;
+      sec.querySelector("tbody").replaceChildren();
+      sec.querySelector(".wrap").hidden = true;
+    }
     $("#live").hidden = false;
     show("Починаю…");
     update();
@@ -107,7 +192,7 @@ if (run) {
     } catch (error) {
       show(error.name === "AbortError" ? "Зупинено, звіт не збережено." : `Помилка: ${error.message}`);
       waiting.clear();
-      $("#waiting").textContent = "";
+      $("#slow").textContent = "";
     } finally {
       busy(false);
     }
@@ -123,6 +208,7 @@ if (run) {
     history.replaceState(null, "", "/"); // a reload must not repeat the check
     if (query.get("go")) start();
   }
+  showKind();
 }
 
 const custom = $("#custom");
