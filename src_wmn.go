@@ -64,6 +64,9 @@ func loadSites(data []byte) (plain, sensitive []wmnSite) {
 		panic("site list: " + err.Error())
 	}
 	for _, s := range file.Sites {
+		if slices.ContainsFunc(sites, func(x Site) bool { return strings.EqualFold(x.Name, s.Name) }) {
+			continue // checked by our own rule, which also reads the profile
+		}
 		if s.sensitive() {
 			sensitive = append(sensitive, s)
 		} else {

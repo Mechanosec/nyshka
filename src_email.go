@@ -42,6 +42,7 @@ func EmailSources() []Source {
 		{Name: "Have I Been Pwned", Run: hibp},
 		{Name: "mail-archive", Run: mailArchive},
 		{Name: "ORCID", Run: orcid},
+		{Name: "Duolingo", Run: duolingo},
 	}
 }
 
@@ -54,6 +55,11 @@ func splitEmail(_ context.Context, _ *Env, seed Seed) ([]Finding, error) {
 	user, _, _ = strings.Cut(user, "+")
 	if nickRe.MatchString(user) && !slices.Contains(roleMailboxes, user) {
 		out = append(out, guess("nick", user, ""))
+		if base := digitsRe.ReplaceAllString(user, ""); base != user && len(base) >= 4 {
+			variant := guess("nick", base, "")
+			variant.Evidence[0].Source = similarName // stamp keeps a source that is set
+			out = append(out, variant)
+		}
 	}
 	return out, nil
 }

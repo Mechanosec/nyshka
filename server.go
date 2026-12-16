@@ -290,6 +290,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 	if r.PostFormValue("deep") != "" && r.Context().Err() == nil {
 		report.Deeper = goDeeper(r.Context(), &env, pickDeep(NextSeeds(seed, report.Findings)))
 	}
+	LinkAvatars(&report)
 	if r.Context().Err() != nil {
 		return // stopped by the user: a partial report would look complete later
 	}

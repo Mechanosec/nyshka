@@ -71,7 +71,7 @@ func builtInSources(seed Seed) []Source {
 	case KindWallet:
 		return append(WalletSources(seed), Source{Name: "Telegram, пости", Run: telegramPosts}, SearchSource())
 	default:
-		return append(NickSources(), Source{Name: "GitHub, ключі", Run: githubKeys}, Source{Name: "Схожі ніки", Run: similarNicks}, Source{Name: "Telegram, пости", Run: telegramPosts}, whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
+		return append(NickSources(), Source{Name: "GitHub, ключі", Run: githubKeys}, Source{Name: "Схожі ніки", Run: similarNicks}, Source{Name: "Telegram, пости", Run: telegramPosts}, Source{Name: "Duolingo", Run: duolingo}, whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
 	}
 }
 
@@ -162,6 +162,7 @@ func runCtx(ctx context.Context, args []string, env *Env, stdout, stderr io.Writ
 		fmt.Fprintf(stderr, "Перевіряю знайдені зачіпки: %d…\n", len(next))
 		report.Deeper = goDeeper(ctx, env, next)
 	}
+	LinkAvatars(&report)
 
 	code := 0
 	if ctx.Err() != nil {

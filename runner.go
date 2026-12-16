@@ -182,7 +182,10 @@ func stamp(findings []Finding, name string, now time.Time) {
 		}
 		for j := range findings[i].Evidence {
 			e := &findings[i].Evidence[j]
-			e.Source, e.At = name, now
+			if e.Source == "" { // a source may name where a finding really came from
+				e.Source = name
+			}
+			e.At = now
 		}
 	}
 }
