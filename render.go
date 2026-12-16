@@ -264,7 +264,15 @@ func pageLink(f Finding) string {
 
 var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"clean": Clean, "label": label, "web": webURL, "pageLink": pageLink, "origin": origin,
-	"kind": func(k Kind) string { return kindNames[k] },
+	"kind":  func(k Kind) string { return kindNames[k] },
+	"badge": func(m string) string { return matchBadges[m] },
+	"host": func(link string) string {
+		u, err := url.Parse(link)
+		if err != nil {
+			return link
+		}
+		return strings.TrimPrefix(u.Hostname(), "www.")
+	},
 }).Parse(reportHTML))
 
 func RenderHTML(w io.Writer, r Report) error { return renderHTML(w, r, "") }
@@ -279,7 +287,8 @@ func renderHTML(w io.Writer, r Report, id string) error {
 // tableRow is a finding with a seed that the interface can check in one click.
 type tableRow struct {
 	Finding
-	Check *Seed
+	Check      *Seed
+	Match, Svc string // see matchOf; the sources, joined by "|"
 }
 
 // sectionNames order the report by meaning; a type not listed here goes to "other".
@@ -332,6 +341,7 @@ type rowGroup struct {
 }
 
 type reportSection struct {
+	Services              []serviceCount // mentions: a filter by source
 	ID, Title             string
 	Facts, Guesses, Total int
 	Chips                 []tableRow // accounts: one link each
@@ -422,10 +432,18 @@ type sourceLine struct{ Name, Reason string }
 
 func htmlView(r Report, id string) map[string]any {
 	var deeper []map[string]any
+	var prefixes []string
 	for i, d := range r.Deeper {
 		v := htmlView(d, id)
 		v["P"] = fmt.Sprintf("d%d-", i+1)
+		v["Key"], v["Match"] = leadKey(d.Seed), underOf(d)
+		prefixes = append(prefixes, v["P"].(string))
 		deeper = append(deeper, v)
+	}
+	under := underOf(r)
+	cards, rest := []leadCard(nil), r.Findings
+	if under == "" { // cards belong to the top of the report only
+		cards, rest = leadCards(r, prefixes)
 	}
 	leads := []Seed{}
 	checks := map[string]Seed{}
@@ -434,7 +452,7 @@ func htmlView(r Report, id string) map[string]any {
 		checks[l.From.Type+" "+l.From.Value] = l.Seed
 	}
 	// Facts first, then rows of one type together, in the order the types were found.
-	findings := slices.Clone(r.Findings)
+	findings := slices.Clone(rest)
 	typeOrder := map[string]int{}
 	for _, f := range findings {
 		if _, ok := typeOrder[f.Type]; !ok {
@@ -451,7 +469,7 @@ func htmlView(r Report, id string) map[string]any {
 	byType := map[string][]tableRow{}
 	facts := 0
 	for _, f := range findings {
-		row := tableRow{Finding: f}
+		row := tableRow{Finding: f, Match: matchOf(f, under), Svc: sourcesOf(f)}
 		if s, ok := checks[f.Type+" "+f.Value]; ok && id != "" { // a saved file has no server
 			row.Check = &s
 		}
@@ -493,6 +511,18 @@ func htmlView(r Report, id string) map[string]any {
 	for _, n := range sectionNames {
 		if sec := byID[n[0]]; sec != nil {
 			sec.Title, sec.Total = n[1], sec.Facts+sec.Guesses
+			if sec.ID == "accounts" && r.Seed.Kind == KindNick && under == "" {
+				sec.Title = "Акаунти: точний нік"
+			}
+			if sec.ID == "mentions" {
+				all := slices.Clone(sec.Rows)
+				for _, g := range sec.Big {
+					all = append(all, g.Rows...)
+				}
+				if s := serviceCounts(all); len(s) > 1 {
+					sec.Services = s
+				}
+			}
 			sections = append(sections, sec)
 		}
 	}
@@ -516,8 +546,10 @@ func htmlView(r Report, id string) map[string]any {
 	return map[string]any{
 		"UI": id, "Leads": leads[:min(len(leads), 2*maxNext)], "P": "",
 		"R": r, "Deeper": deeper, "Facts": facts, "Guesses": len(r.Findings) - facts,
-		"Summary": summarize(r.Findings), "Sections": sections,
+		"Summary": summarize(rest), "Sections": sections,
 		"Statuses": statuses, "Found": found, "Failed": len(statuses[0].List),
+		"Cards": withUI(cards, id), "Tiles": tiles(r, cards, rest, ""), "Top": r.From == nil, "Under": under,
+		"Key": leadKey(r.Seed) + "@" + r.StartedAt.UTC().Format("20060102T150405"),
 	}
 }
 

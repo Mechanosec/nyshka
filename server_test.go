@@ -165,6 +165,9 @@ func TestUIRunAndHistory(t *testing.T) {
 		t.Fatal(out)
 	}
 	// The page needs the time limits to tell how long is left.
+	if !strings.Contains(out, `"match":"exact"`) {
+		t.Error("live rows do not say how they match")
+	}
 	if !strings.Contains(out, `"limits":[`) {
 		t.Error("no time limits in the start event")
 	}

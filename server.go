@@ -216,6 +216,7 @@ type row struct {
 	Source  string `json:"source"`
 	Section string `json:"section"`
 	Chip    bool   `json:"chip,omitempty"` // an account with a profile link
+	Match   string `json:"match"`          // see matchOf
 }
 
 // run streams one JSON object per line: started sources, finished sources, then the report ID.
@@ -249,10 +250,17 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 		if p.Result != nil {
 			name = p.Result.Name
 		}
+		under := ""
+		if p.Seed != seed { // a lead of the deeper check
+			under = matchLead
+			if p.Seed.Kind == KindNick && seed.Kind == KindNick && baseNick(p.Seed.Value) == baseNick(seed.Value) {
+				under = matchVariant
+			}
+		}
 		rows := []row{}
 		for _, f := range p.Findings {
 			link := pageLink(f)
-			rows = append(rows, row{label(f.Type), Clean(f.Value), link, f.Level == Fact, Clean(name), sectionOf(p.Seed.Kind, f.Type), f.Type == "account" && link != ""})
+			rows = append(rows, row{label(f.Type), Clean(f.Value), link, f.Level == Fact, Clean(name), sectionOf(p.Seed.Kind, f.Type), f.Type == "account" && link != "", matchOf(f, under)})
 		}
 		if p.Result == nil {
 			send(map[string]any{"seed": p.Seed.Value, "partial": name, "rows": rows})

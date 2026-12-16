@@ -101,6 +101,14 @@ if (run) {
     if (className) a.className = className;
     return a;
   };
+  const marks = { variant: ["≈ варіант", "≈"], lead: ["→ через зачіпку", "→"], mention: ["~ згадка", "~"] };
+  const mark = (match, short) => {
+    const span = document.createElement("span");
+    span.className = `m m-${match}`;
+    span.textContent = marks[match][short ? 1 : 0];
+    if (short) span.title = marks[match][0];
+    return span;
+  };
   const addRow = (seed, row) => {
     const key = [seed, row.source, row.type, row.value, row.link].join("\n");
     if (shown.has(key)) return;
@@ -117,6 +125,7 @@ if (run) {
       chips.hidden = false;
       const a = link(row.link, row.value, `chip ${row.fact ? "fact" : "guess"}`);
       a.title = `${row.link} · ${from}`;
+      if (marks[row.match]) a.prepend(mark(row.match, true));
       a.append(level(row.fact));
       const li = document.createElement("li");
       li.append(a);
@@ -132,7 +141,9 @@ if (run) {
     }
     const lvl = cell("");
     lvl.append(level(row.fact));
-    tr.append(cell(row.type, "type"), value, lvl, cell(from));
+    const type = cell(row.type, "type");
+    if (marks[row.match]) type.append(" ", mark(row.match));
+    tr.append(type, value, lvl, cell(from));
     sec.querySelector(".wrap").hidden = false;
     sec.querySelector("tbody").append(tr);
   };

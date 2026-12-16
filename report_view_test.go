@@ -45,7 +45,7 @@ func TestHTMLSections(t *testing.T) {
 	if !strings.Contains(out, `<details class="group"><summary>Піддомен`) {
 		t.Error("big group not folded")
 	}
-	if strings.Contains(out, ">Згадки") || strings.Contains(out, "Не вдалося перевірити</h2>") {
+	if strings.Contains(out, "<h2>Згадки</h2>") || strings.Contains(out, "Не вдалося перевірити</h2>") {
 		t.Error("empty section or loud failure block shown")
 	}
 }

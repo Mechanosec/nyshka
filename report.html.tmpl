@@ -5,22 +5,35 @@
 {{end}}{{define "level"}}{{if eq . "fact"}}<span class="lvl fact">факт</span>{{else}}<span class="lvl guess">гіпотеза</span>{{end}}{{end}}
 {{define "table"}}<div class="wrap"><table>
 <thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Певність</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
-<tbody>{{range .}}{{$link := pageLink .Finding}}
-<tr><td class="type">{{label .Type}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a class="open" href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}{{with .Check}} <a class="check" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">перевірити</a>{{end}}</td><td>{{template "level" .Level}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
+<tbody>{{range .}}{{$link := pageLink .Finding}}{{$m := .Match}}
+<tr data-match="{{.Match}}" data-svc="{{.Svc}}"><td class="type">{{label .Type}}{{with badge .Match}} <span class="m m-{{$m}}">{{.}}</span>{{end}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a class="open" href="{{$link}}" rel="noreferrer noopener">{{$link}}</a>{{end}}{{with .Check}} <a class="check" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">перевірити</a>{{end}}</td><td>{{template "level" .Level}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
 </tbody></table></div>{{end}}
+{{define "chip"}}{{$link := pageLink .Finding}}<li data-match="{{.Match}}" data-svc="{{.Svc}}">{{if $link}}<a class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}" href="{{$link}}" rel="noreferrer noopener" title="{{$link}}">{{else}}<span class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}">{{end}}{{if ne .Match "exact"}}<span class="m m-{{.Match}}" aria-hidden="true">{{if eq .Match "variant"}}≈{{else}}→{{end}}</span>{{end}}{{clean .Value}}{{template "level" .Level}}{{with badge .Match}}<span class="sr"> ({{.}})</span>{{end}}{{if $link}}</a>{{else}}</span>{{end}}</li>{{end}}
+{{define "card"}}<article class="lead" data-key="{{.Key}}" data-match="{{.Match}}">
+<header><h3>{{if .Links}}<a href="{{index .Links 0}}" rel="noreferrer noopener">{{clean .Value}}</a>{{else}}{{clean .Value}}{{end}}</h3> <span class="m m-{{.Match}}">{{badge .Match}}</span> <span class="muted kind">{{kind .Kind}}</span><span class="verdict" role="status"></span></header>
+<p class="why">{{.Why}}</p>
+{{if gt (len .Links) 1}}<p class="muted">Є на: {{range $i, $l := .Links}}{{if $i}}, {{end}}<a href="{{$l}}" rel="noreferrer noopener">{{host $l}}</a>{{end}}</p>{{end}}
+<div class="body">{{with .Rows}}<ul class="chips">{{range .}}{{template "chip" .}}{{end}}</ul>{{end}}
+{{with .Summary}}<dl class="mini">{{range .}}<dt>{{.Title}}</dt><dd>{{range $i, $x := .Items}}{{if $i}}, {{end}}{{if $x.Link}}<a href="{{$x.Link}}" rel="noreferrer noopener">{{clean $x.Value}}</a>{{else}}{{clean $x.Value}}{{end}}{{end}}{{if .More}} і ще {{.More}}{{end}}</dd>{{end}}</dl>{{end}}</div>
+<div class="bar">{{if .Anchor}}<a class="act" href="#{{.Anchor}}summary">Усе знайдене: {{.Total}}</a>{{else if .Check}}{{if $.UI}}<a class="act" href="/?q={{.Check.Value}}&amp;type={{.Check.Kind}}&amp;go=1">Перевірити цей нік</a>{{else}}<span class="muted">Не перевірено: за один раз глибше йдуть до 5 зачіпок.</span>{{end}}{{end}}
+<button type="button" class="act same" aria-pressed="false" hidden>Це той самий</button> <button type="button" class="act other" aria-pressed="false" hidden>Не той</button></div>
+</article>{{end}}
 {{define "blocks"}}{{$p := .P}}<section class="digest" id="{{$p}}summary"><h2>Зведення</h2>
 {{if .Summary}}<dl>{{range .Summary}}<dt>{{.Title}}</dt><dd><ul class="items">{{range .Items}}<li class="{{if .Fact}}fact{{else}}guess{{end}}">{{if .Link}}<a href="{{.Link}}" rel="noreferrer noopener">{{clean .Value}}</a>{{else}}{{clean .Value}}{{end}}{{if not .Fact}}<span class="q" aria-hidden="true">?</span><span class="sr"> (гіпотеза)</span>{{end}}</li>{{end}}{{if .More}}<li class="more">і ще {{.More}}</li>{{end}}</ul></dd>{{end}}</dl>
-<p class="muted legend">Суцільна рамка - факт: джерело прямо це повернуло. Пунктир і «?» - гіпотеза: збіг, який треба перевірити вручну.</p>
 {{else}}<p class="muted">Імен, ніків, пошт, телефонів і посилань не знайдено.</p>{{end}}
-<ul class="counts">{{range .Sections}}<li><a href="#{{$p}}{{.ID}}">{{.Title}} <b>{{.Total}}</b></a></li>{{end}}<li><a href="#{{$p}}sources">Джерела: знайшли <b>{{.Found}}</b>{{if .Failed}}, не відповіли <b>{{.Failed}}</b>{{end}}</a></li></ul>
+<ul class="counts">{{range .Sections}}<li><a href="#{{$p}}{{.ID}}">{{.Title}} <b>{{.Total}}</b></a></li>{{end}}{{if .Cards}}<li><a href="#{{$p}}leads">Зачіпки <b>{{len .Cards}}</b></a></li>{{end}}<li><a href="#{{$p}}sources">Джерела: знайшли <b>{{.Found}}</b>{{if .Failed}}, не відповіли <b>{{.Failed}}</b>{{end}}</a></li></ul>
 </section>
 {{range .Sections}}<details class="sec" id="{{$p}}{{.ID}}" open><summary><h2>{{.Title}}</h2> <span class="count">{{if .Facts}}<span class="fact">фактів {{.Facts}}</span>{{end}}{{if and .Facts .Guesses}} · {{end}}{{if .Guesses}}<span class="guess">гіпотез {{.Guesses}}</span>{{end}}</span></summary>
-{{with .Chips}}<ul class="chips">{{range .}}{{$link := pageLink .Finding}}<li>{{if $link}}<a class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}" href="{{$link}}" rel="noreferrer noopener" title="{{$link}}">{{clean .Value}}{{template "level" .Level}}</a>{{else}}<span class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}">{{clean .Value}}{{template "level" .Level}}</span>{{end}}</li>{{end}}</ul>{{end}}
+{{with .Services}}<div class="svcs" role="group" aria-label="Показати згадки з сервісу">{{range .}}<button type="button" class="svc" data-svc="{{.Name}}" aria-pressed="false">{{.Name}} <b>{{.N}}</b></button>{{end}}</div>{{end}}
+{{with .Chips}}<ul class="chips">{{range .}}{{template "chip" .}}{{end}}</ul>{{end}}
 {{with .Rows}}{{template "table" .}}{{end}}
 {{range .Big}}<details class="group"><summary>{{.Label}}: {{.Total}}{{if .Facts}}, з них фактів {{.Facts}}{{end}}</summary>
 {{template "table" .Rows}}</details>{{end}}
 </details>
-{{end}}{{if .R.Next}}<section><h2>Що перевірити далі</h2>
+{{end}}{{with .Cards}}<section class="leads" id="{{$p}}leads"><h2>Зачіпки</h2>
+<p class="muted">Що знайшлося на шляху: схожі ніки, пошти, домени. Кожна може належати іншій людині, тож познач, що твоє, а що ні: вибір запам'ятається в цьому браузері.</p>
+{{range .}}{{template "card" .}}{{end}}</section>{{end}}
+{{if .R.Next}}<section><h2>Що перевірити далі</h2>
 {{if .UI}}<div class="bar">{{range .Leads}}<a class="act" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">Перевірити {{clean .Value}}</a>{{end}}</div>{{else}}<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul>{{end}}</section>{{end}}
 <details class="sources" id="{{$p}}sources"><summary><h2>Стан джерел</h2> <span class="count">знайшли {{.Found}}{{range .Statuses}}{{if .List}} · {{.Title}}: {{len .List}}{{end}}{{end}}</span></summary>
 {{range .Statuses}}{{if .List}}<h3>{{.Title}}</h3>
@@ -37,7 +50,7 @@
 <style>
 {{.CSS}}</style>
 </head>
-<body>
+<body data-key="{{.Key}}">
 {{if .UI}}{{template "nav" "report"}}<div class="bar"><a class="act" href="/report/{{.UI}}/export">Зберегти HTML</a></div>{{end}}
 <main>
 <h1>{{clean .R.Seed.Value}}</h1>
@@ -46,9 +59,13 @@
 <li class="fact">Фактів: {{.Facts}}</li>
 <li class="guess">Гіпотез: {{.Guesses}}</li>
 </ul>
-<div id="tools" hidden><label for="search">Фільтр</label><input id="search" type="search" autocomplete="off" placeholder="сайт, значення чи джерело"><span id="count" class="muted" role="status"></span></div>
+<div class="tiles" id="tiles">{{range .Tiles}}<a class="tile{{if not .N}} zero{{end}}" href="{{.Href}}"><span>{{.Title}}</span><b>{{.N}}</b><small>{{.Note}}</small></a>{{end}}</div>
+<p class="legend muted">Без позначки - знайдено прямо про «{{clean .R.Seed.Value}}». <span class="m m-variant">≈ варіант</span> схоже написання ніка. <span class="m m-lead">→ через зачіпку</span> знайдено, коли перевіряли іншу знахідку. <span class="m m-mention">~ згадка</span> значення трапилось у чужому тексті.</p>
+<div id="tools" hidden><label for="search">Фільтр</label><input id="search" type="search" autocomplete="off" placeholder="сайт, значення чи джерело">
+<div class="views" role="group" aria-label="Що показати"><button type="button" data-view="all" aria-pressed="true">Усе</button><button type="button" data-view="direct" aria-pressed="false">Лише прямі</button><button type="button" data-view="nomention" aria-pressed="false">Без згадок</button></div>
+<span id="count" class="muted" role="status"></span></div>
 {{template "blocks" .}}
-{{range .Deeper}}<div class="deeper"><h2 class="seed">{{clean .R.Seed.Value}}</h2>
+{{range .Deeper}}<div class="deeper" data-match="{{.Match}}" data-key="{{.Key}}"><h2 class="seed">{{clean .R.Seed.Value}} <span class="m m-{{.Match}}">{{badge .Match}}</span></h2>
 <p class="muted">Тип: {{kind .R.Seed.Kind}}. {{if .R.From}}{{origin .R.From}}{{end}}</p>
 {{template "blocks" .}}</div>
 {{end}}</main><script>{{.Script}}</script>

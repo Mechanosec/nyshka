@@ -103,6 +103,45 @@ fieldset label { margin-right: 1rem; white-space: nowrap; }
 progress { width: 100%; accent-color: var(--link); margin-top: .8rem; }
 .bar + h1, .bar + main { margin-top: 1rem; }
 [hidden] { display: none !important; }
+/* Overview: what is about the value itself, what came through leads, what is only a mention. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; margin-top: 1rem; }
+.tile { display: flex; flex-direction: column; gap: .1rem; padding: .7rem .9rem; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; color: var(--text); text-decoration: none; }
+.tile:hover { border-color: var(--accent); }
+.tile b { font-size: 1.6rem; line-height: 1.2; color: var(--accent); }
+.tile small { color: var(--muted); }
+.tile.zero b { color: var(--muted); }
+/* Match marks differ by shape and sign as well as colour. */
+.m { display: inline-block; font-family: var(--mono); font-size: .8em; padding: 0 .4rem; border: 1px solid; border-radius: .3rem; white-space: nowrap; vertical-align: .05em; }
+.m-variant { color: var(--guess); border-style: dashed; }
+.m-lead { color: var(--link); }
+.m-mention { color: var(--muted); border-style: dotted; }
+.chip .m { border: 0; padding: 0; font-size: 1em; font-weight: 700; }
+.legend .m { margin: 0 .1rem; }
+.views, .svcs { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.svcs { margin-top: .8rem; }
+.views button, button.svc { font: inherit; font-size: .9em; color: var(--text); background: var(--soft); border: 1px solid var(--line); border-radius: 1rem; padding: .2rem .8rem; cursor: pointer; }
+.views button[aria-pressed="true"], button.svc[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+button.svc b { font-weight: 400; opacity: .85; }
+/* Lead cards */
+.leads { display: grid; gap: .8rem; }
+.leads > p { margin: 0; }
+.lead { border: 1px solid var(--line); border-left: 4px solid var(--link); border-radius: 0 .6rem .6rem 0; padding: .8rem 1rem; background: var(--bg); }
+.lead[data-match="variant"] { border-left-style: dashed; border-left-color: var(--guess); }
+.lead header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; }
+.lead h3 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.lead .why { margin-top: .3rem; }
+.lead .kind { font-family: var(--mono); font-size: .85em; }
+.lead .verdict { font-weight: 600; }
+.lead.same { border-left: 4px solid var(--fact); }
+.lead.same .verdict { color: var(--fact); }
+.lead.other { opacity: .7; }
+.lead.other .verdict { color: var(--muted); }
+.lead.other .body, .lead.other .why, .lead.other p.muted { display: none; }
+.lead button[aria-pressed="true"].same { border-color: var(--fact); color: var(--fact); font-weight: 600; }
+dl.mini { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .8rem; margin: .6rem 0 0; font-size: .95em; }
+dl.mini dt { color: var(--muted); }
+dl.mini dd { margin: 0; overflow-wrap: anywhere; }
+td.type .m { margin-top: .2rem; }
 @media (max-width: 40rem) {
   body { padding: 1rem .75rem; }
   section, details.sec, details.sources { padding: .8rem; }
@@ -121,3 +160,4 @@ nav b { font-size: 1rem; }
 nav b::before { content: "● "; color: var(--accent); }
 h1 { letter-spacing: -.01em; }
 summary h2, .digest h2 { color: var(--accent); }
+.lead .chip .m { display: none; } /* the card already says how it matches */
