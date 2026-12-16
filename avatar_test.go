@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -44,5 +45,14 @@ func TestStampKeepsAGivenSource(t *testing.T) {
 	stamp(f, "Розбір email", time.Now())
 	if f[0].Evidence[0].Source != "Розбір email" || f[1].Evidence[0].Source != similarName {
 		t.Errorf("%+v", f)
+	}
+}
+
+// A site that keeps nicks in lower case is asked in lower case.
+func TestSiteLowerNick(t *testing.T) {
+	s := Site{Name: "x", Check: "https://x.test/{}", Lower: true, Found: Rule{Status: 200}, Absent: Rule{Status: 404}}
+	env := &Env{Client: stubClient(t, map[string]Response{"https://x.test/bob": ok("{}")})}
+	if found, _, err := s.lookup(context.Background(), env, "Bob"); !found || err != nil {
+		t.Fatal(found, err)
 	}
 }

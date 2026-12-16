@@ -28,6 +28,7 @@ type Site struct {
 	Known                string // existing nick for the live test
 	Body                 string // a JSON body to POST instead of a GET; "{}" stands for the nick
 	Extended             bool   // only with the extended flag: children's or strictly limited sites
+	Lower                bool   // the site keeps nicks in lower case and answers 404 to "Bob"
 	Found, Absent        Rule
 	Details              []Detail
 }
@@ -56,12 +57,18 @@ func Classify(s Site, r Response) (bool, error) {
 }
 
 func (s Site) profileURL(nick string) string {
+	if s.Lower {
+		nick = strings.ToLower(nick)
+	}
 	return strings.ReplaceAll(s.Profile, "{}", url.QueryEscape(nick))
 }
 
 func (s Site) lookup(ctx context.Context, env *Env, nick string) (bool, []Finding, error) {
 	var r Response
 	var err error
+	if s.Lower {
+		nick = strings.ToLower(nick)
+	}
 	if s.Body == "" {
 		r, err = env.Client.Get(ctx, strings.ReplaceAll(s.Check, "{}", url.QueryEscape(nick)), nil)
 	} else {

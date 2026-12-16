@@ -53,7 +53,7 @@ var services = []Service{
 		func(k string) (string, map[string]string) {
 			return "https://api.search.brave.com/res/v1/web/search?count=1&q=test", map[string]string{"X-Subscription-Token": k}
 		}},
-	{"NYSHKA_GITHUB_KEY", "GitHub", "Ніки й пошти на GitHub: без токена GitHub дає лише 60 запитів на годину, і великий пошук їх вичерпує. Токен створюй без жодних прав (Fine-grained, Public repositories)", "https://github.com/settings/personal-access-tokens/new",
+	{"NYSHKA_GITHUB_KEY", "GitHub", "Ніки й пошти на GitHub і пошук пошти чи номера в публічному коді (GitHub шукає в коді лише з токеном). Без токена GitHub дає лише 60 запитів на годину, і великий пошук їх вичерпує. Токен створюй без жодних прав (Fine-grained, Public repositories)", "https://github.com/settings/personal-access-tokens/new",
 		true, "Безкоштовно: 5000 запитів на годину замість 60", githubBalance,
 		func(k string) (string, map[string]string) {
 			return "https://api.github.com/rate_limit", map[string]string{"Authorization": "Bearer " + k}
