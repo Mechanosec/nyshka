@@ -89,31 +89,22 @@ func TestTwilio(t *testing.T) {
 }
 
 func TestBrokerKeysCheck(t *testing.T) {
-	find := func(name string) Service {
-		for _, s := range services {
-			if s.Key == name {
-				return s
-			}
-		}
-		t.Fatal("no service", name)
-		return Service{}
-	}
 	refused := keyEnv(t, "", "", func(*http.Request) (int, string) {
 		return 200, `{"success":false,"message":"Invalid or unauthorized key. Please check the API key and try again."}`
 	})
-	if err := find("NYSHKA_IPQS_KEY").checkKey(t.Context(), refused, "k"); err != errBadKey {
+	if err := find(t, "NYSHKA_IPQS_KEY").checkKey(t.Context(), refused, "k"); err != errBadKey {
 		t.Error(err)
 	}
 	// Any other refusal (no credits, a plan without this API) is not a bad key: say what the service said.
 	limited := keyEnv(t, "", "", func(*http.Request) (int, string) {
 		return 200, `{"success":false,"message":"You have insufficient credits to make this query."}`
 	})
-	if err := find("NYSHKA_IPQS_KEY").checkKey(t.Context(), limited, "k"); err == nil || err == errBadKey || !strings.Contains(err.Error(), "insufficient credits") {
+	if err := find(t, "NYSHKA_IPQS_KEY").checkKey(t.Context(), limited, "k"); err == nil || err == errBadKey || !strings.Contains(err.Error(), "insufficient credits") {
 		t.Error(err)
 	}
 	var user string
 	accepted := keyEnv(t, "", "", func(r *http.Request) (int, string) { user, _, _ = r.BasicAuth(); return 200, `{"valid":true}` })
-	if err := find("NYSHKA_TWILIO_KEY").checkKey(t.Context(), accepted, "SK1:s"); err != nil || user != "SK1" {
+	if err := find(t, "NYSHKA_TWILIO_KEY").checkKey(t.Context(), accepted, "SK1:s"); err != nil || user != "SK1" {
 		t.Error(err, user)
 	}
 }

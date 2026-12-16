@@ -64,6 +64,7 @@
 {{range .Data.Built}}<section><h2>{{.Name}}</h2>
 <p>{{.What}}. <a href="{{.URL}}" target="_blank" rel="noreferrer noopener">Отримати ключ</a></p>
 <p class="cost {{if .Free}}free{{else}}paid{{end}}"><b>{{if .Free}}Є безкоштовний ліміт.{{else}}Платно.{{end}}</b> {{.Cost}}.</p>
+{{if or .Tail .Spent}}<p class="usage">Цього місяця nyshka зробила запитів: <b>{{.Spent}}</b>.{{with .Balance}} За даними сервісу: {{.}}.{{end}}{{with .Unknown}} <span class="muted">Залишок у сервісу не вдалося дізнатися: {{.}}.</span>{{end}}{{if and .Tail (not .Balance) (not .Unknown)}} <span class="muted">Залишку сервіс не повідомляє, дивись у його кабінеті.</span>{{end}}</p>{{end}}
 {{if .FromEnv}}<p class="fact">Ключ {{.Tail}} задано змінною {{.Key}}. Вона важливіша за ключ, збережений тут.</p>
 {{else}}{{if .Tail}}<p class="fact">Ключ є: {{.Tail}}</p>{{end}}
 <div class="bar"><form class="bar" method="post" action="/keys"><input type="hidden" name="name" value="{{.Key}}">

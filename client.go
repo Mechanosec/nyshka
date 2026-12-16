@@ -33,7 +33,8 @@ func (r Response) Err() error {
 type Client struct {
 	HTTP    *http.Client
 	Backoff time.Duration
-	lists   *listCache // nil: no caching
+	lists   *listCache       // nil: no caching
+	Spend   func(key string) // told of each request to a paid API, by the name of its key
 }
 
 func NewClient() *Client {
@@ -120,6 +121,7 @@ func (c *Client) once(ctx context.Context, rawURL string, send []byte, headers m
 		return Response{}, c.Backoff, err
 	}
 	defer resp.Body.Close()
+	c.spend(rawURL)
 	wait := c.Backoff
 	if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && s > 0 {
 		wait = time.Duration(s) * time.Second

@@ -33,6 +33,7 @@ const usage = `Використання: nyshka [прапорці] <домен |
 func main() {
 	store := userStore()
 	env := &Env{Client: NewClient(), DNS: net.DefaultResolver, Getenv: store.Getenv, Store: store}
+	env.Client.Spend = store.Spend
 	if _, err := store.Keys(); err != nil {
 		fmt.Fprintln(os.Stderr, "Увага: ключі не прочитано:", err)
 	}
