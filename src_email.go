@@ -40,6 +40,8 @@ func EmailSources() []Source {
 		{Name: "Hudson Rock", Run: hudsonRock},
 		stopForumSpam("email"),
 		{Name: "Have I Been Pwned", Run: hibp},
+		{Name: "mail-archive", Run: mailArchive},
+		{Name: "ORCID", Run: orcid},
 	}
 }
 

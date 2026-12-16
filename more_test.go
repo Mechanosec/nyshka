@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -120,8 +121,13 @@ func TestDeepGoesOneStep(t *testing.T) {
 	requests := map[string]int{}
 	env := offline(fakeDNS{})
 	env.Client = fakeClient(func(r *http.Request) (*http.Response, error) {
+		key := r.URL.String()
+		if r.Body != nil { // one address answers POSTs for different nicks
+			body, _ := io.ReadAll(r.Body)
+			key += " " + string(body)
+		}
 		mu.Lock()
-		requests[r.URL.String()]++
+		requests[key]++
 		mu.Unlock()
 		if r.URL.Host == "dev.to" && r.URL.Query().Get("url") == "bob" {
 			return reply(200, `{"username":"bob","github_username":"bobby"}`), nil

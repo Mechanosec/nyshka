@@ -29,6 +29,13 @@ func IPSources() []Source {
 		stopForumSpam("ip"),
 		{Name: "THC", Run: thcIP},
 		{Name: "Контакт для скарг", Run: abuseContact},
+		{Name: "Mnemonic PDNS", Run: mnemonic},
+		{Name: "Spamhaus DROP", Run: spamhausDrop},
+		{Name: "Feodo Tracker", Run: feodo},
+		{Name: "Списки спаму", Run: dnsbl},
+		{Name: "Хмари", Run: clouds},
+		{Name: "PeeringDB", Run: peeringDB},
+		{Name: "RIPEstat, геолокація", Run: geoLite},
 		{Name: "Shodan", Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 			key := env.Getenv("NYSHKA_SHODAN_KEY")
 			if key == "" {

@@ -33,10 +33,11 @@ func (r Response) Err() error {
 type Client struct {
 	HTTP    *http.Client
 	Backoff time.Duration
+	lists   *listCache // nil: no caching
 }
 
 func NewClient() *Client {
-	return &Client{Backoff: time.Second, HTTP: &http.Client{CheckRedirect: checkRedirect}}
+	return &Client{Backoff: time.Second, HTTP: &http.Client{CheckRedirect: checkRedirect}, lists: &listCache{got: map[string]cachedList{}}}
 }
 
 // checkRedirect keeps API keys from following a redirect to another host.

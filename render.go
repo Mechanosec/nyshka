@@ -32,6 +32,7 @@ var labels = map[string]string{
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
 	"cross_link": "Зв'язок акаунтів", "refers_to": "Посилається на", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "region": "Регіон", "address": "Адреса", "activity": "Діяльність", "phone_name": "Підпис номера", "rating": "Оцінка номера", "review": "Відгук", "last_seen": "Остання активність",
+	"analytics_id": "ID аналітики", "dns_history": "Історія DNS", "blocklist": "У чорному списку", "cloud": "Хмара", "ssh_key": "Ключ SSH", "audience": "Аудиторія", "lei": "LEI (міжнародний код юрособи)",
 }
 
 var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон"}
@@ -289,12 +290,13 @@ var sectionOfType = map[string]string{}
 
 func init() {
 	for section, types := range map[string]string{
-		"person":   "name nick job_title org site_owner company_code address activity",
-		"accounts": "account profile repo signed_up cross_link refers_to link bio joined last_seen",
-		"contacts": "email phone pgp_key mail_domain carrier line_type format phone_name rating review",
-		"leaks":    "breach leaked infected spam",
+		"person":   "name nick job_title org site_owner company_code lei address activity",
+		"accounts": "account profile repo signed_up cross_link refers_to link bio joined last_seen audience",
+		"contacts": "email phone pgp_key ssh_key mail_domain carrier line_type format phone_name rating review",
+		"leaks":    "breach leaked infected spam blocklist",
 		"infra": `ip mx ns txt subdomain registered_domain registrar registered expires domain_status network owner host port tag os
-			vuln spf dmarc caa abuse related_domain seen_ip page_title server seen_site asn prefix service`,
+			vuln spf dmarc caa abuse related_domain seen_ip page_title server seen_site asn prefix service
+			analytics_id dns_history cloud`,
 		"mentions": "mention archived_url",
 	} {
 		for _, t := range strings.Fields(types) {

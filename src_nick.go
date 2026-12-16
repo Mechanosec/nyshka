@@ -26,6 +26,8 @@ type Site struct {
 	Name, Check, Profile string
 	Nick                 string // regexp of nicks the site allows; empty means any
 	Known                string // existing nick for the live test
+	Body                 string // a JSON body to POST instead of a GET; "{}" stands for the nick
+	Extended             bool   // only with the extended flag: children's or strictly limited sites
 	Found, Absent        Rule
 	Details              []Detail
 }
@@ -58,7 +60,15 @@ func (s Site) profileURL(nick string) string {
 }
 
 func (s Site) lookup(ctx context.Context, env *Env, nick string) (bool, []Finding, error) {
-	r, err := env.Client.Get(ctx, strings.ReplaceAll(s.Check, "{}", url.QueryEscape(nick)), nil)
+	var r Response
+	var err error
+	if s.Body == "" {
+		r, err = env.Client.Get(ctx, strings.ReplaceAll(s.Check, "{}", url.QueryEscape(nick)), nil)
+	} else {
+		quoted, _ := json.Marshal(nick)
+		body := strings.ReplaceAll(s.Body, "{}", strings.Trim(string(quoted), `"`))
+		r, err = env.Client.Post(ctx, s.Check, []byte(body), map[string]string{"Content-Type": "application/json"})
+	}
 	if err != nil {
 		return false, nil, err
 	}
@@ -69,9 +79,14 @@ func (s Site) lookup(ctx context.Context, env *Env, nick string) (bool, []Findin
 	return true, s.extract(r.Body, nick), nil
 }
 
-func NickSources() []Source {
+func NickSources() []Source { return siteSources(false) }
+
+func siteSources(extended bool) []Source {
 	var out []Source
 	for _, s := range sites {
+		if s.Extended != extended {
+			continue
+		}
 		allowed := regexp.MustCompile(s.Nick)
 		out = append(out, Source{Name: s.Name, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 			if !allowed.MatchString(seed.Value) {

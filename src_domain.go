@@ -49,7 +49,7 @@ func trimDot(s string) string { return strings.ToLower(strings.TrimSuffix(s, "."
 func rooted(name string) string { return name + "." }
 
 func DomainSources(domain string) []Source {
-	return []Source{
+	out := []Source{
 		{Name: "DNS A/AAAA", Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
 			ips, err := env.DNS.LookupNetIP(ctx, "ip", rooted(domain))
 			var out []Finding
@@ -95,7 +95,18 @@ func DomainSources(domain string) []Source {
 		{Name: "Microsoft 365", Run: microsoft365},
 		{Name: "Wikidata", Run: wikidata},
 		{Name: "OpenStreetMap", Timeout: 60 * time.Second, Run: openStreetMap},
+		{Name: "HackerTarget, аналітика", Run: analytics},
+		{Name: "HackerTarget, спільні DNS", Run: sharedDNS},
+		{Name: "Mnemonic PDNS", Run: mnemonic},
+		{Name: "HIBP, витоки сайту", Run: hibpDomain},
+		{Name: "Bluesky (домен)", Run: blueskyDomain},
+		rapidDNS(domain),
+		arquivo(domain),
 	}
+	if strings.HasSuffix(domain, ".ua") {
+		out = append(out, Source{Name: "WHOIS .ua", Run: whoisUA})
+	}
+	return out
 }
 
 func mxSource(domain string) Source {

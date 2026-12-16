@@ -39,7 +39,7 @@ var (
 	gluedRe   = regexp.MustCompile(`([a-z])\.[A-Z][a-z]+$`) // "bob.dev.Thanks": a lost space after a sentence
 	urlRe     = regexp.MustCompile(`(?i)https?://\S+`)
 	linkRe    = regexp.MustCompile(`(?i)https?://[^\s<>"']+|\b(?:[a-z0-9-]+\.)+[a-z]{2,24}/[^\s<>"']*`)
-	dateForms = []string{time.RFC3339, time.DateTime, "2006-01-02", "Jan 2, 2006"}
+	dateForms = []string{time.RFC3339, time.DateTime, "2006-01-02", "Jan 2, 2006", "January 2, 2006"}
 )
 
 // hrefs returns link targets. The visible text of a link may be shortened, and mentions are other people.
@@ -158,6 +158,7 @@ func (s Site) extract(body []byte, nick string) []Finding {
 			}
 		}
 	}
+	out = append(out, verifiedLinks(s.Name, doc, profile)...)
 	// A linked account under another nick is a new lead.
 	for _, f := range slices.Clone(out) {
 		if n := nickFromURL(f.Value); f.Type == "link" && n != "" && !strings.EqualFold(n, nick) {

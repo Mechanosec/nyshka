@@ -52,19 +52,9 @@ func sortedUnique(s []string) []string {
 // hackerTarget answers in plain text, errors included, always with HTTP 200.
 func hackerTarget(ctx context.Context, env *Env, domain string) ([]Finding, error) {
 	link := "https://api.hackertarget.com/hostsearch/?q=" + domain
-	r, err := env.Client.Get(ctx, link, nil)
-	if err != nil {
+	text, err := htGet(ctx, env, link)
+	if err != nil || text == "" {
 		return nil, err
-	}
-	text := strings.TrimSpace(string(r.Body))
-	if strings.Contains(text, "API count exceeded") {
-		return nil, errors.New("вичерпано денний ліміт")
-	}
-	if err := r.Err(); err != nil {
-		return nil, err
-	}
-	if text == "" || strings.HasPrefix(text, "error invalid host") || strings.HasPrefix(text, "No DNS A records") {
-		return nil, nil
 	}
 	var out []Finding
 	valid := false

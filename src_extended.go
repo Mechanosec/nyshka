@@ -26,7 +26,8 @@ func extendedSources(seed Seed) []Source {
 	case KindEmail:
 		return []Source{registrations(mailRules)}
 	case KindNick:
-		return []Source{whatsMyName(sensitiveName, slices.Concat(wmnSensitive, moreSensitive))}
+		return append(siteSources(true), whatsMyName(sensitiveName, slices.Concat(wmnSensitive, moreSensitive)),
+			Source{Name: "Fediverse", Run: fediSearch})
 	}
 	return nil
 }

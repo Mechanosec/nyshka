@@ -69,7 +69,7 @@ func TestSitesValid(t *testing.T) {
 			t.Errorf("bad site %+v", s)
 		}
 		seen[s.Name] = true
-		for _, u := range []string{s.Check, s.Profile} {
+		for _, u := range []string{s.Check + s.Body, s.Profile} {
 			if !strings.HasPrefix(u, "https://") || strings.Count(u, "{}") != 1 {
 				t.Errorf("%s: bad URL %q", s.Name, u)
 			}

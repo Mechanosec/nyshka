@@ -55,6 +55,7 @@ func PhoneSources() []Source {
 		{Name: "CallFilter", Run: callFilter},
 		{Name: "Телефонний довідник", Run: phoneDirectory},
 		{Name: "Wikidata", Run: wikidata},
+		{Name: "ShouldIAnswer", Run: shouldIAnswer},
 	}
 }
 
@@ -309,6 +310,6 @@ func openStreetMap(ctx context.Context, env *Env, seed Seed) ([]Finding, error) 
 func phoneSourcesFor(seed Seed) []Source {
 	n, err := phonenumbers.Parse(seed.Value, "")
 	return slices.DeleteFunc(PhoneSources(), func(s Source) bool {
-		return slices.Contains([]string{"Call Insider", "CallFilter", "Телефонний довідник"}, s.Name) && (err != nil || uaDigits(n) == "")
+		return slices.Contains([]string{"Call Insider", "CallFilter", "Телефонний довідник", "ShouldIAnswer"}, s.Name) && (err != nil || uaDigits(n) == "")
 	})
 }
