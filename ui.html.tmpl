@@ -62,7 +62,7 @@
 {{define "services"}}{{template "top" .}}
 <p class="muted">Без ключів nyshka теж працює, але з ними знаходить більше. Ключі лежать у {{.Data.Path}}/keys.json, прочитати файл може лише твій користувач. Він не зашифрований.</p>
 {{range .Data.Built}}<section><h2>{{.Name}}</h2>
-<p>{{.What}}. <a href="{{.URL}}" rel="noreferrer noopener" target="_blank">Отримати ключ</a></p>
+<p>{{.What}}. <a href="{{.URL}}" target="_blank" rel="noreferrer noopener" target="_blank">Отримати ключ</a></p>
 {{if .FromEnv}}<p class="fact">Ключ {{.Tail}} задано змінною {{.Key}}. Вона важливіша за ключ, збережений тут.</p>
 {{else}}{{if .Tail}}<p class="fact">Ключ є: {{.Tail}}</p>{{end}}
 <div class="bar"><form class="bar" method="post" action="/keys"><input type="hidden" name="name" value="{{.Key}}">

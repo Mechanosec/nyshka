@@ -105,3 +105,22 @@ func TestOtherReportsSayDirect(t *testing.T) {
 		t.Error("a domain report talks about nicks")
 	}
 }
+
+// Links that leave the report open in a new tab, so the report stays where it was.
+func TestOutsideLinksOpenNewTab(t *testing.T) {
+	var b strings.Builder
+	r := nickMatchReport()
+	r.Next = []string{"nick:Mechanosec"}
+	if err := renderHTML(&b, r, "abc"); err != nil {
+		t.Fatal(err)
+	}
+	links := regexp.MustCompile(`<a [^>]*href="(https?:|/\?q=)[^>]*>`).FindAllString(b.String(), -1)
+	if len(links) < 3 {
+		t.Fatal(links)
+	}
+	for _, a := range links {
+		if !strings.Contains(a, `target="_blank"`) || !strings.Contains(a, "noopener") {
+			t.Error(a)
+		}
+	}
+}
