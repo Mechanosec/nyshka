@@ -22,6 +22,7 @@ const usage = `Використання: nyshka [прапорці] <домен |
   --deep       перевірити й знайдені зачіпки: один крок, до 5 штук
   --extended   для email: чи зайнята адреса на сайтах; для ніка: ще й дорослі,
                дейтингові, медичні, релігійні та політичні сайти
+  --exact      шукати лише нік, як його введено: без схожих ніків і ніка без цифр
   --json       вивести JSON
 
 Приклади:
@@ -46,6 +47,9 @@ func main() {
 // sourcesFor lists built-in sources and the user's own services for this kind.
 func sourcesFor(env *Env, seed Seed) []Source {
 	out := builtInSources(seed)
+	if env.Exact {
+		out = slices.DeleteFunc(out, func(s Source) bool { return s.Name == similarName })
+	}
 	if env.Extended {
 		out = append(out, extendedSources(seed)...)
 	}
@@ -128,6 +132,7 @@ func runCtx(ctx context.Context, args []string, env *Env, stdout, stderr io.Writ
 	asJSON := fs.Bool("json", false, "")
 	deep := fs.Bool("deep", false, "")
 	fs.BoolVar(&env.Extended, "extended", false, "")
+	fs.BoolVar(&env.Exact, "exact", false, "")
 	rest, err := parseArgs(fs, args)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0

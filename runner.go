@@ -27,6 +27,7 @@ type Resolver interface {
 
 type Env struct {
 	Extended bool // also run extendedSources
+	Exact    bool // a nick only as typed: no similar nicks
 	Client   *Client
 	DNS      Resolver
 	Getenv   func(string) string

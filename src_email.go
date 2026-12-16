@@ -50,13 +50,13 @@ func EmailSources() []Source {
 // roleMailboxes belong to a company, not to a person with such a nick.
 var roleMailboxes = strings.Fields("abuse admin billing contact hello help hr info jobs mail marketing media news no-reply noreply office postmaster press root sales security service support team test webmaster")
 
-func splitEmail(_ context.Context, _ *Env, seed Seed) ([]Finding, error) {
+func splitEmail(_ context.Context, env *Env, seed Seed) ([]Finding, error) {
 	out := []Finding{fact("mail_domain", mailDomain(seed.Value), "")}
 	user, _, _ := strings.Cut(seed.Value, "@")
 	user, _, _ = strings.Cut(user, "+")
 	if nickRe.MatchString(user) && !slices.Contains(roleMailboxes, user) {
 		out = append(out, guess("nick", user, ""))
-		if base := digitsRe.ReplaceAllString(user, ""); base != user && len(base) >= 4 {
+		if base := digitsRe.ReplaceAllString(user, ""); base != user && len(base) >= 4 && !env.Exact {
 			variant := guess("nick", base, "")
 			variant.Evidence[0].Source = similarName // stamp keeps a source that is set
 			out = append(out, variant)

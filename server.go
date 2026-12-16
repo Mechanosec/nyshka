@@ -260,6 +260,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 	}
 	env := *s.env
 	env.Extended = r.PostFormValue("extended") != ""
+	env.Exact = r.PostFormValue("exact") != ""
 	env.Progress = func(p Progress) {
 		if p.Names != nil {
 			limits := make([]int, len(p.Limits))
