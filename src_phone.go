@@ -56,6 +56,7 @@ func PhoneSources() []Source {
 		{Name: "Телефонний довідник", Run: phoneDirectory},
 		{Name: "Wikidata", Run: wikidata},
 		{Name: "ShouldIAnswer", Run: shouldIAnswer},
+		leakCheckSource,
 	}
 }
 

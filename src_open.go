@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/netip"
@@ -929,4 +930,38 @@ func similarNicks(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		return nil, errs[0]
 	}
 	return out, nil
+}
+
+var (
+	lyzemPostRe  = regexp.MustCompile(`(?s)search-result-descr">\s*<a href="([^"]+)"[^>]*>(.*?)</a>`)
+	lyzemCountRe = regexp.MustCompile(`(\d+) results`)
+)
+
+// telegramPosts finds public Telegram posts that name the nick, through the Lyzem index.
+// It knows channels, not who wrote in a group, and its search is fuzzy: only posts with the nick as a word stay.
+func telegramPosts(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+	r, err := env.Client.Get(ctx, "https://lyzem.com/search?f=messages&per-page=50&q="+url.QueryEscape(seed.Value), nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.Err(); err != nil {
+		return nil, err
+	}
+	if !lyzemCountRe.Match(r.Body) {
+		return nil, errLayout
+	}
+	word := regexp.MustCompile(`(?i)(^|[^\pL\pN_])` + regexp.QuoteMeta(seed.Value) + `($|[^\pL\pN_])`)
+	var out []Finding
+	for _, m := range lyzemPostRe.FindAllSubmatch(r.Body, -1) {
+		link := webURL(html.UnescapeString(string(m[1])))
+		text := strings.Join(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(string(m[2]), ""))), " ")
+		if !strings.HasPrefix(link, "https://t.me/") || !word.MatchString(text) || len(out) >= 20 {
+			continue
+		}
+		if r := []rune(text); len(r) > 300 {
+			text = string(r[:300]) + "…"
+		}
+		out = append(out, guess("mention", strings.TrimPrefix(link, "https://")+": "+text, link))
+	}
+	return Merge(out), nil
 }

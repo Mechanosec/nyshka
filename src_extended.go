@@ -110,7 +110,7 @@ func registrations(rules []mailRule) Source {
 
 // leakCheckSource names the breaches and the kinds of leaked data. Its public API has no contents.
 var leakCheckSource = Source{Name: "LeakCheck", Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
-	r, err := env.Client.Get(ctx, "https://leakcheck.io/api/public?check="+url.QueryEscape(seed.Value), nil)
+	r, err := env.Client.Get(ctx, "https://leakcheck.io/api/public?check="+url.QueryEscape(strings.TrimPrefix(seed.Value, "+")), nil)
 	if err != nil {
 		return nil, err
 	}

@@ -288,3 +288,41 @@ func TestSimilarNicks(t *testing.T) {
 		t.Error(baseNick("Te.st_123"), baseNick("123"))
 	}
 }
+
+func TestLeakCheckPhone(t *testing.T) {
+	got, _, err := stubRun(t, phoneSourcesFor(phoneSeed), "LeakCheck", phoneSeed, map[string]Response{
+		"https://leakcheck.io/api/public?check=380445550100": ok(`{"success":true,"found":2,"fields":["phone","city"],"sources":[{"name":"Questel.com","date":"2026-07"}]}`),
+		"https://api.xposedornot.com/v1/breaches":            ok(`{"exposedBreaches":[]}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "breach=Questel.com (2026-07)", "leaked=phone, city")
+}
+
+func TestTelegramPosts(t *testing.T) {
+	seed := Seed{KindNick, "bob_stone"}
+	post := func(link, text string) string {
+		return `<li class="search-result"><p class="search-result-descr"><a href="` + link + `" target="_blank"> ` + text + ` </a></p></li>`
+	}
+	page := `<p class="is-size-6"> 3 results </p><ul class="search-results">` +
+		post("https://t.me/chat_ua/15", "Пишіть @<em>bob_stone</em> щодо обміну") +
+		post("https://t.me/news/7", "bob stones fell down the hill") + // a fuzzy match, not the nick
+		post("https://evil.test/1", "@bob_stone") + `</ul>`
+	got, f, err := stubRun(t, builtInSources(seed), "Telegram, пости", seed, map[string]Response{
+		"https://lyzem.com/search?f=messages&per-page=50&q=bob_stone": ok(page),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "mention=t.me/chat_ua/15: Пишіть @bob_stone щодо обміну")
+	if f[0].Level != Hypothesis || pageLink(f[0]) != "https://t.me/chat_ua/15" {
+		t.Error(f[0])
+	}
+	if got, _, err := one(t, builtInSources(seed), "Telegram, пости", seed, 200, `<p class="is-size-6"> 0 results </p>`); err != nil || len(got) != 0 {
+		t.Error(got, err)
+	}
+	if _, _, err := one(t, builtInSources(seed), "Telegram, пости", seed, 200, `<html>changed</html>`); err == nil {
+		t.Error("a changed page looks like nothing found")
+	}
+}

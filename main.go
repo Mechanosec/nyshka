@@ -68,7 +68,7 @@ func builtInSources(seed Seed) []Source {
 	case KindPhone:
 		return append(phoneSourcesFor(seed), SearchSource())
 	default:
-		return append(NickSources(), Source{Name: "GitHub, ключі", Run: githubKeys}, Source{Name: "Схожі ніки", Run: similarNicks}, whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
+		return append(NickSources(), Source{Name: "GitHub, ключі", Run: githubKeys}, Source{Name: "Схожі ніки", Run: similarNicks}, Source{Name: "Telegram, пости", Run: telegramPosts}, whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
 	}
 }
 
