@@ -56,6 +56,8 @@ func PhoneSources() []Source {
 		{Name: "Телефонний довідник", Run: phoneDirectory},
 		{Name: "Wikidata", Run: wikidata},
 		{Name: "ShouldIAnswer", Run: shouldIAnswer},
+		{Name: "IPQualityScore", Run: ipqs},
+		{Name: "Twilio Lookup", Run: twilio},
 		leakCheckSource,
 	}
 }

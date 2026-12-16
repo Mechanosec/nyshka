@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -53,6 +54,14 @@ var services = []Service{
 		func(k string) (string, map[string]string) {
 			return "https://haveibeenpwned.com/api/v3/subscription/status", map[string]string{"hibp-api-key": k}
 		}},
+	{"NYSHKA_IPQS_KEY", "IPQualityScore", "Номер: імена й пошти, прив'язані до номера, оператор, ризик шахрайства, спам і витоки", "https://www.ipqualityscore.com/create-account",
+		func(k string) (string, map[string]string) {
+			return "https://www.ipqualityscore.com/api/json/phone/" + url.PathEscape(k) + "/18007333333", nil
+		}},
+	{"NYSHKA_TWILIO_KEY", "Twilio Lookup", "Номер: ім'я власника лінії (лише США) і поточний оператор. Ключ у вигляді SID:секрет", "https://www.twilio.com/docs/lookup/v2-api",
+		func(k string) (string, map[string]string) { // the basic lookup is free
+			return "https://lookups.twilio.com/v2/PhoneNumbers/%2B14159929960", map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(k))}
+		}},
 	{"NYSHKA_SHODAN_KEY", "Shodan", "Докладніше про IP", "https://account.shodan.io/",
 		func(k string) (string, map[string]string) {
 			return "https://api.shodan.io/api-info?key=" + url.QueryEscape(k), nil
@@ -70,7 +79,7 @@ func (s Service) checkKey(ctx context.Context, env *Env, key string) error {
 	var object map[string]any
 	isJSON := json.Unmarshal(r.Body, &object) == nil
 	switch {
-	case r.Status == 401, isJSON && r.Status == 403, bytes.Contains(r.Body, []byte("SUBSCRIPTION_TOKEN_INVALID")):
+	case r.Status == 401, isJSON && r.Status == 403, bytes.Contains(r.Body, []byte("SUBSCRIPTION_TOKEN_INVALID")), object["success"] == false:
 		return errBadKey
 	case r.Status == 200 && isJSON:
 		return nil
