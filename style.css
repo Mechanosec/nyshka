@@ -1,6 +1,9 @@
-:root { color-scheme: light dark; --bg: #f5f6f8; --card: #fff; --text: #1c2126; --muted: #59636e; --line: #dde1e6; --link: #0b5cad; --fact: #1a7f37; --guess: #8a5c00; --fail: #b42318; --soft: #eef1f4; }
+:root { color-scheme: light dark; --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  /* Catppuccin Latte; green and yellow darkened to keep text contrast above 4.5:1. */
+  --bg: #eff1f5; --card: #fff; --text: #4c4f69; --muted: #5c5f77; --line: #ccd0da; --link: #1e66f5; --fact: #2b7a1c; --guess: #8a5c00; --fail: #d20f39; --soft: #e6e9ef; --accent: #8839ef; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #14171a; --card: #1d2125; --text: #e6e9ec; --muted: #a0a9b3; --line: #343a41; --link: #7cb7ff; --fact: #57c478; --guess: #e0b13c; --fail: #ff8f85; --soft: #262b30; }
+  /* Catppuccin Mocha */
+  :root { --bg: #1e1e2e; --card: #181825; --text: #cdd6f4; --muted: #a6adc8; --line: #313244; --link: #89b4fa; --fact: #a6e3a1; --guess: #f9e2af; --fail: #f38ba8; --soft: #313244; --accent: #cba6f7; }
 }
 * { box-sizing: border-box; }
 body { font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); max-width: 70rem; margin: 0 auto; padding: 2rem 1rem; }
@@ -113,3 +116,8 @@ progress { width: 100%; accent-color: var(--link); margin-top: .8rem; }
   .digest dt { padding-top: .4rem; }
   .bar .grow { flex-basis: 100%; }
 }
+nav, .count, .counts, .pills, .lvl, .at, .chip, .items, code, button.example, .digest dt, #done, #slow { font-family: var(--mono); font-size: .9em; }
+nav b { font-size: 1rem; }
+nav b::before { content: "● "; color: var(--accent); }
+h1 { letter-spacing: -.01em; }
+summary h2, .digest h2 { color: var(--accent); }
