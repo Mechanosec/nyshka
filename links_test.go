@@ -98,3 +98,19 @@ func TestOpenStreetMapBusy(t *testing.T) {
 		t.Error(r)
 	}
 }
+
+// A robot check is the site's refusal, not a fault: it goes to "skipped".
+func TestRobotCheckIsSkipped(t *testing.T) {
+	env := &Env{Client: fakeClient(func(*http.Request) (*http.Response, error) {
+		r := reply(404, `<html><title>reCAPTCHA</title><div class="g-recaptcha"></div></html>`)
+		return r, nil
+	})}
+	_, r := runOne(t.Context(), env, phoneSeed, Source{Name: "Телефонний довідник", Run: phoneDirectory})
+	if r.Status != Skipped || !strings.Contains(r.Reason, "бота") {
+		t.Error(r)
+	}
+	env.Client = fakeClient(func(*http.Request) (*http.Response, error) { return reply(200, "<h1>new design</h1>"), nil })
+	if _, r := runOne(t.Context(), env, phoneSeed, Source{Name: "Телефонний довідник", Run: phoneDirectory}); r.Status != Failed {
+		t.Error("a changed page must stay visible:", r)
+	}
+}

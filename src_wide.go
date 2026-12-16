@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -343,15 +344,21 @@ var (
 	pdReviewRe = regexp.MustCompile(`(?s)class="comment-text">(.*?)</p>.*?class="date">(.*?)</span>`)
 )
 
+// errRobot: nyshka does not pass robot checks.
+var errRobot = errors.New("сайт показав перевірку на бота, відкрий сторінку в браузері")
+
 // directoryPage loads a page about the number and checks that it is about this very number.
 func directoryPage(ctx context.Context, env *Env, seed Seed, link string, number *regexp.Regexp) (string, error) {
 	r, err := env.Client.Get(ctx, link, nil)
 	if err != nil {
 		return "", err
 	}
+	if bytes.Contains(bytes.ToLower(r.Body), []byte("recaptcha")) && !number.Match(r.Body) {
+		return "", errRobot
+	}
 	m := number.FindSubmatch(r.Body)
 	if m == nil || !strings.Contains(onlyDigits(plainText(string(m[1]))), onlyDigits(seed.Value)) {
-		return "", errLayout // this includes a robot check, which nyshka does not pass
+		return "", errLayout
 	}
 	return string(r.Body), r.Err()
 }
