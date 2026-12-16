@@ -38,31 +38,33 @@ var (
 // Service is a built-in source that works better with a key.
 type Service struct {
 	Key, Name, What, URL string
+	Free                 bool   // there is a free tier
+	Cost                 string // what is free and what it costs, from the official pricing page (checked 2026-12)
 	check                func(key string) (url string, headers map[string]string)
 }
 
 var services = []Service{
-	{"NYSHKA_SERPER_KEY", "Serper (Google)", "Пошук ніка, email і телефону в Google, оголошеннях, соцмережах і документах", "https://serper.dev/",
+	{"NYSHKA_SERPER_KEY", "Serper (Google)", "Пошук ніка, email і телефону в Google, оголошеннях, соцмережах і документах", "https://serper.dev/", true, "2500 запитів один раз після реєстрації, без картки. Далі від $50 за 50 тис. запитів, що діють 6 місяців",
 		func(k string) (string, map[string]string) {
 			return "https://google.serper.dev/account", map[string]string{"X-API-KEY": k}
 		}},
-	{"NYSHKA_SEARCH_KEY", "Brave Search", "Те саме через Brave; використовується, якщо немає ключа Serper", "https://brave.com/search/api/",
+	{"NYSHKA_SEARCH_KEY", "Brave Search", "Те саме через Brave; використовується, якщо немає ключа Serper", "https://brave.com/search/api/", true, "Щомісяця $5 безкоштовних кредитів, це близько 1000 запитів. Для підписки потрібна картка. Далі $5 за 1000 запитів",
 		func(k string) (string, map[string]string) {
 			return "https://api.search.brave.com/res/v1/web/search?count=1&q=test", map[string]string{"X-Subscription-Token": k}
 		}},
-	{"NYSHKA_HIBP_KEY", "Have I Been Pwned", "Назви й дати витоків, де є email", "https://haveibeenpwned.com/API/Key",
+	{"NYSHKA_HIBP_KEY", "Have I Been Pwned", "Назви й дати витоків, де є email", "https://haveibeenpwned.com/API/Key", false, "Від $4,39 на місяць при оплаті за рік, 10 запитів на хвилину",
 		func(k string) (string, map[string]string) {
 			return "https://haveibeenpwned.com/api/v3/subscription/status", map[string]string{"hibp-api-key": k}
 		}},
-	{"NYSHKA_IPQS_KEY", "IPQualityScore", "Номер: імена й пошти, прив'язані до номера, оператор, ризик шахрайства, спам і витоки", "https://www.ipqualityscore.com/create-account",
+	{"NYSHKA_IPQS_KEY", "IPQualityScore", "Номер: імена й пошти, прив'язані до номера, оператор, ризик шахрайства, спам і витоки", "https://www.ipqualityscore.com/create-account", true, "1000 безкоштовних перевірок (на сайті не сказано, на місяць чи один раз). Імена й пошти можуть бути лише на платних тарифах. Перевірка ключа витрачає одну",
 		func(k string) (string, map[string]string) {
 			return "https://www.ipqualityscore.com/api/json/phone/" + url.PathEscape(k) + "/18007333333", nil
 		}},
-	{"NYSHKA_TWILIO_KEY", "Twilio Lookup", "Номер: ім'я власника лінії (лише США) і поточний оператор. Ключ у вигляді SID:секрет", "https://www.twilio.com/docs/lookup/v2-api",
+	{"NYSHKA_TWILIO_KEY", "Twilio Lookup", "Номер: ім'я власника лінії (лише США) і поточний оператор. Ключ у вигляді SID:секрет", "https://www.twilio.com/docs/lookup/v2-api", false, "За кожен запит: оператор $0,008, ім'я власника (лише США) $0,01, навіть якщо відповідь порожня. Перевірка ключа безкоштовна. Пробний акаунт без картки",
 		func(k string) (string, map[string]string) { // the basic lookup is free
 			return "https://lookups.twilio.com/v2/PhoneNumbers/%2B14159929960", map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(k))}
 		}},
-	{"NYSHKA_SHODAN_KEY", "Shodan", "Докладніше про IP", "https://account.shodan.io/",
+	{"NYSHKA_SHODAN_KEY", "Shodan", "Докладніше про IP", "https://account.shodan.io/", true, "Безкоштовний ключ є, але дає мало. Одноразове членство $49: 100 запитів на місяць. План для API від $69 на місяць",
 		func(k string) (string, map[string]string) {
 			return "https://api.shodan.io/api-info?key=" + url.QueryEscape(k), nil
 		}},

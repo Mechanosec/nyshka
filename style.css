@@ -161,3 +161,6 @@ nav b::before { content: "● "; color: var(--accent); }
 h1 { letter-spacing: -.01em; }
 summary h2, .digest h2 { color: var(--accent); }
 .lead .chip .m { display: none; } /* the card already says how it matches */
+.cost { border-left: 3px solid; padding-left: .6rem; }
+.cost.free { border-color: var(--fact); }
+.cost.paid { border-color: var(--guess); border-left-style: dashed; }

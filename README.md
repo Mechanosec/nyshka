@@ -138,14 +138,14 @@ HTML-звіт (`-o`) починається зі зведення: імена, �
 
 Додай їх у `nyshka ui` на сторінці «Сервіси». Термінал бере ключі звідти ж.
 
-| Сервіс | Що додає | Змінна середовища |
-|---|---|---|
-| [Serper](https://serper.dev/) | пошук у вебі через Google | `NYSHKA_SERPER_KEY` |
-| [Brave Search](https://brave.com/search/api/) | те саме, якщо немає ключа Serper | `NYSHKA_SEARCH_KEY` |
-| [Have I Been Pwned](https://haveibeenpwned.com/API/Key) | витоки за email | `NYSHKA_HIBP_KEY` |
-| [Shodan](https://account.shodan.io/) | докладніше про IP | `NYSHKA_SHODAN_KEY` |
-| [IPQualityScore](https://www.ipqualityscore.com/create-account) | номер: імена й пошти, ризик, спам, витоки; перевірка ключа витрачає один запит | `NYSHKA_IPQS_KEY` |
-| [Twilio Lookup](https://www.twilio.com/docs/lookup/v2-api) | номер: ім'я власника лінії (США, платно за запит), оператор | `NYSHKA_TWILIO_KEY` у вигляді `SID:секрет` |
+| Сервіс | Що додає | Ціна (грудень 2026) | Змінна середовища |
+|---|---|---|---|
+| [Serper](https://serper.dev/) | пошук у вебі через Google | 2500 запитів безкоштовно один раз, далі від $50 | `NYSHKA_SERPER_KEY` |
+| [Brave Search](https://brave.com/search/api/) | те саме, якщо немає ключа Serper | $5 кредитів щомісяця (близько 1000 запитів), потрібна картка | `NYSHKA_SEARCH_KEY` |
+| [Have I Been Pwned](https://haveibeenpwned.com/API/Key) | витоки за email | платно, від $4,39 на місяць | `NYSHKA_HIBP_KEY` |
+| [Shodan](https://account.shodan.io/) | докладніше про IP | безкоштовний ключ дає мало; членство $49 один раз | `NYSHKA_SHODAN_KEY` |
+| [IPQualityScore](https://www.ipqualityscore.com/create-account) | номер: імена й пошти, ризик, спам, витоки | 1000 перевірок безкоштовно; імена й пошти можуть бути лише на платних тарифах | `NYSHKA_IPQS_KEY` |
+| [Twilio Lookup](https://www.twilio.com/docs/lookup/v2-api) | номер: ім'я власника лінії (США), оператор | платно: $0,008 за оператора, $0,01 за ім'я | `NYSHKA_TWILIO_KEY` у вигляді `SID:секрет` |
 
 Ключі лежать у `~/.config/nyshka/keys.json`. Файл може прочитати лише твій користувач, але він не зашифрований: програма, запущена від твого імені, теж зможе його прочитати. Змінна середовища, якщо вона є, важливіша за файл.
 
