@@ -169,6 +169,7 @@ func whatsMyName(name string, list []wmnSite) Source {
 					if err == nil {
 						link := s.profile(seed.Value)
 						hits[i] = append([]Finding{guess("account", s.Name, link)}, pageDetails(page, control, seed.Value, link)...)
+						env.found(hits[i]...)
 					}
 				}
 				failed[i] = err != nil

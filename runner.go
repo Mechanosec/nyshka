@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"sync"
 	"time"
 )
@@ -33,12 +34,22 @@ type Env struct {
 	// Progress, if set, is told when sources start and when each one ends, from several goroutines.
 	Progress func(Progress)
 	slots    chan struct{} // shared limit of parallel sources; nil means a limit per RunAll
+	partial  func([]Finding)
+}
+
+// found shows findings before the source ends: a source that asks many sites calls it as it goes.
+func (e *Env) found(f ...Finding) {
+	if e.partial != nil && len(f) > 0 {
+		e.partial(f)
+	}
 }
 
 // Progress is one step of a running check: the start of all sources or the result of one.
 type Progress struct {
 	Seed     Seed
-	Names    []string
+	Names    []string        // at the start
+	Limits   []time.Duration // at the start: how long each source may take
+	Source   string          // findings of a source that is still running
 	Result   *SourceResult
 	Findings []Finding
 }
@@ -63,11 +74,11 @@ func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
 	if progress == nil {
 		progress = func(Progress) {}
 	}
-	names := make([]string, len(sources))
+	names, limits := make([]string, len(sources)), make([]time.Duration, len(sources))
 	for i, s := range sources {
-		names[i] = s.Name
+		names[i], limits[i] = s.Name, s.timeout()
 	}
-	progress(Progress{Seed: seed, Names: names})
+	progress(Progress{Seed: seed, Names: names, Limits: limits})
 	slots := env.slots
 	if slots == nil {
 		slots = make(chan struct{}, maxParallel)
@@ -77,7 +88,16 @@ func RunAll(ctx context.Context, env *Env, seed Seed, sources []Source) Report {
 		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			found[i], report.Sources[i] = runOne(ctx, env, seed, s)
+			local := *env
+			local.partial = func(f []Finding) {
+				f = slices.Clone(f)
+				for j := range f {
+					f[j].Evidence = slices.Clone(f[j].Evidence)
+				}
+				stamp(f, s.Name, time.Now())
+				progress(Progress{Seed: seed, Source: s.Name, Findings: f})
+			}
+			found[i], report.Sources[i] = runOne(ctx, &local, seed, s)
 			progress(Progress{Seed: seed, Result: &report.Sources[i], Findings: found[i]})
 		})
 	}
@@ -108,23 +128,10 @@ type emptyNote string
 func (n emptyNote) Error() string { return string(n) }
 
 func runOne(ctx context.Context, env *Env, seed Seed, s Source) ([]Finding, SourceResult) {
-	timeout := s.Timeout
-	if timeout == 0 {
-		timeout = defaultTimeout
-	}
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	ctx, cancel := context.WithTimeout(ctx, s.timeout())
 	defer cancel()
 	findings, err := safeRun(ctx, env, seed, s)
-	now := time.Now()
-	for i := range findings {
-		if len(findings[i].Evidence) == 0 {
-			findings[i].Evidence = []Evidence{{}}
-		}
-		for j := range findings[i].Evidence {
-			e := &findings[i].Evidence[j]
-			e.Source, e.At = s.Name, now
-		}
-	}
+	stamp(findings, s.Name, time.Now())
 	result := SourceResult{Name: s.Name, Status: Empty}
 	var netErr net.Error
 	var note emptyNote
@@ -158,4 +165,24 @@ func (r Report) AllFailed(sources []Source) bool {
 		tried = true
 	}
 	return tried
+}
+
+func (s Source) timeout() time.Duration {
+	if s.Timeout == 0 {
+		return defaultTimeout
+	}
+	return s.Timeout
+}
+
+// stamp marks findings with the source and the time.
+func stamp(findings []Finding, name string, now time.Time) {
+	for i := range findings {
+		if len(findings[i].Evidence) == 0 {
+			findings[i].Evidence = []Evidence{{}}
+		}
+		for j := range findings[i].Evidence {
+			e := &findings[i].Evidence[j]
+			e.Source, e.At = name, now
+		}
+	}
 }

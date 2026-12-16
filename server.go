@@ -237,14 +237,26 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 	env := *s.env
 	env.Extended = r.PostFormValue("extended") != ""
 	env.Progress = func(p Progress) {
-		if p.Result == nil {
-			send(map[string]any{"seed": p.Seed.Value, "kind": kindNames[p.Seed.Kind], "start": p.Names})
+		if p.Names != nil {
+			limits := make([]int, len(p.Limits))
+			for i, l := range p.Limits {
+				limits[i] = int(l.Seconds())
+			}
+			send(map[string]any{"seed": p.Seed.Value, "kind": kindNames[p.Seed.Kind], "start": p.Names, "limits": limits})
 			return
+		}
+		name := p.Source
+		if p.Result != nil {
+			name = p.Result.Name
 		}
 		rows := []row{}
 		for _, f := range p.Findings {
 			link := pageLink(f)
-			rows = append(rows, row{label(f.Type), Clean(f.Value), link, f.Level == Fact, Clean(p.Result.Name), sectionOf(p.Seed.Kind, f.Type), f.Type == "account" && link != ""})
+			rows = append(rows, row{label(f.Type), Clean(f.Value), link, f.Level == Fact, Clean(name), sectionOf(p.Seed.Kind, f.Type), f.Type == "account" && link != ""})
+		}
+		if p.Result == nil {
+			send(map[string]any{"seed": p.Seed.Value, "partial": name, "rows": rows})
+			return
 		}
 		send(map[string]any{"seed": p.Seed.Value, "result": p.Result, "rows": rows})
 	}

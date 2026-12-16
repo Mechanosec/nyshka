@@ -32,7 +32,7 @@ var labels = map[string]string{
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
 	"cross_link": "Зв'язок акаунтів", "refers_to": "Посилається на", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "region": "Регіон", "address": "Адреса", "activity": "Діяльність", "phone_name": "Підпис номера", "rating": "Оцінка номера", "review": "Відгук", "last_seen": "Остання активність",
-	"analytics_id": "ID аналітики", "dns_history": "Історія DNS", "blocklist": "У чорному списку", "cloud": "Хмара", "ssh_key": "Ключ SSH", "audience": "Аудиторія", "lei": "LEI (міжнародний код юрособи)",
+	"analytics_id": "ID аналітики", "dns_history": "Історія DNS", "blocklist": "У чорному списку", "cloud": "Хмара", "ssh_key": "Ключ SSH", "audience": "Аудиторія", "lei": "LEI (міжнародний код юрособи)", "breach_summary": "Підсумок витоків",
 }
 
 var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон"}
@@ -248,7 +248,7 @@ func pageLink(f Finding) string {
 	switch {
 	case f.Type == "link" || f.Type == "profile":
 		return webURL(f.Value)
-	case slices.Contains([]string{"account", "mention", "signed_up", "repo"}, f.Type) && len(f.Evidence) > 0:
+	case slices.Contains([]string{"account", "mention", "signed_up", "repo", "nick"}, f.Type) && len(f.Evidence) > 0:
 		return webURL(f.Evidence[0].URL)
 	case f.Type == "company_code": // the public register card
 		return "https://opendatabot.ua/c/" + url.PathEscape(f.Value)
@@ -293,7 +293,7 @@ func init() {
 		"person":   "name nick job_title org site_owner company_code lei address activity",
 		"accounts": "account profile repo signed_up cross_link refers_to link bio joined last_seen audience",
 		"contacts": "email phone pgp_key ssh_key mail_domain carrier line_type format phone_name rating review",
-		"leaks":    "breach leaked infected spam blocklist",
+		"leaks":    "breach_summary breach leaked infected spam blocklist",
 		"infra": `ip mx ns txt subdomain registered_domain registrar registered expires domain_status network owner host port tag os
 			vuln spf dmarc caa abuse related_domain seen_ip page_title server seen_site asn prefix service
 			analytics_id dns_history cloud`,

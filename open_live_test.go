@@ -38,6 +38,9 @@ func TestLiveOpen(t *testing.T) {
 		{"Fediverse", Seed{KindNick, "nasa"}, Seed{KindNick, "zq7xk2vnyshka9"}},
 		{"mail-archive", Seed{KindEmail, "torvalds@linux-foundation.org"}, Seed{KindEmail, "zq7xk2vnyshka9@gmail.com"}},
 		{"ORCID", Seed{}, Seed{KindEmail, "zq7xk2vnyshka9@gmail.com"}},
+		{"XposedOrNot", Seed{KindEmail, "test@gmail.com"}, Seed{KindEmail, "zq7xk2vnyshka9@gmail.com"}},
+		{"LeakCheck", Seed{KindEmail, "test@gmail.com"}, Seed{KindEmail, "zq7xk2vnyshka9@gmail.com"}},
+		{"Схожі ніки", Seed{KindNick, "nasa"}, Seed{KindNick, "zq7xk2vnyshka9"}},
 		{"ShouldIAnswer", Seed{KindPhone, "+380800300466"}, Seed{KindPhone, "+380440000000"}},
 	} {
 		t.Run(c.source+" "+c.real.Value, func(t *testing.T) {

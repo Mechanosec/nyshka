@@ -28,20 +28,48 @@ func TestKeyserver(t *testing.T) {
 	}
 }
 
+const xonCatalog = `{"status":"success","exposedBreaches":[{"breachID":"Canva","breachedDate":"2019-05-01T00:00:00+00:00","domain":"canva.com","exposedData":["Email addresses","Names"],"exposedRecords":137504762,"exposureDescription":"Canva announced a breach. ","passwordRisk":"unknown"},{"breachID":"Collection-1","breachedDate":"2019-01-07T00:00:00+00:00","domain":"","exposedData":["Email addresses","Passwords"],"exposedRecords":772904991,"exposureDescription":"A big combo list.","passwordRisk":"plaintext"}]}`
+
 func TestXposedOrNot(t *testing.T) {
-	got, _, err := one(t, EmailSources(), "XposedOrNot", mailSeed, 200, `{"breaches":[["Canva","Bitly"]]}`)
+	analytics := `{"BreachMetrics":{"passwords_strength":[{"EasyToCrack":1,"PlainText":1,"StrongHash":0,"Unknown":1}],"risk":[{"risk_label":"High","risk_score":70}]},` +
+		`"ExposedBreaches":{"breaches_details":[{"breach":"Canva","xposed_date":"2019"},{"breach":"Bitly","domain":"bitly.com","xposed_date":"2014","xposed_data":"Email addresses;Passwords","xposed_records":9313136,"details":"Bitly was breached.","password_risk":"easytocrack"}]}}`
+	routes := map[string]Response{
+		"https://api.xposedornot.com/v1/breach-analytics?email=bob%40example.com": ok(analytics),
+		"https://api.xposedornot.com/v1/breaches":                                 ok(xonCatalog),
+	}
+	got, f, err := stubRun(t, EmailSources(), "XposedOrNot", mailSeed, routes)
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantList(t, got, "breach=Canva", "breach=Bitly")
+	wantList(t, got, "breach_summary=витоків: 2; паролі: відкритим текстом 1, легко зламати 1, невідомо 1; ризик за XposedOrNot: High (70 зі 100)",
+		"breach=Canva (2019-05, canva.com) · дані: Email addresses, Names · записів: 137 504 762 · Canva announced a breach.",
+		"breach=Bitly (2014, bitly.com) · дані: Email addresses, Passwords · записів: 9 313 136 · паролі: легко зламати · Bitly was breached.")
+	if pageLink(f[1]) != "https://xposedornot.com/breach/Canva" || f[1].Level != Hypothesis {
+		t.Error(f[1])
+	}
 	for _, status := range []int{200, 404} {
-		if got, _, err := one(t, EmailSources(), "XposedOrNot", mailSeed, status, `{"Error":"Not found","email":null}`); err != nil || len(got) != 0 {
+		empty := `{"BreachMetrics":null,"ExposedBreaches":null,"PastesSummary":{"cnt":0}}`
+		if got, _, err := one(t, EmailSources(), "XposedOrNot", mailSeed, status, empty); err != nil || len(got) != 0 {
 			t.Error(got, err)
 		}
 	}
 	if _, _, err := one(t, EmailSources(), "XposedOrNot", mailSeed, 200, `{"Error":"Slow down"}`); err == nil {
 		t.Error("an error looks like a clean address")
 	}
+}
+
+func TestLeakCheckUsesCatalog(t *testing.T) {
+	got, _, err := stubRun(t, EmailSources(), "LeakCheck", mailSeed, map[string]Response{
+		"https://leakcheck.io/api/public?check=bob%40example.com": ok(`{"success":true,"fields":["password"],"sources":[{"name":"Canva.com","date":"2019-05"},{"name":"Collection 1","date":"2019-01"},{"name":"Old","date":""}]}`),
+		"https://api.xposedornot.com/v1/breaches":                 ok(xonCatalog),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The same breach from two sources must merge into one row.
+	wantList(t, got, "breach=Canva (2019-05, canva.com) · дані: Email addresses, Names · записів: 137 504 762 · Canva announced a breach.",
+		"breach=Collection-1 (2019-01) · дані: Email addresses, Passwords · записів: 772 904 991 · паролі: відкритим текстом · A big combo list.",
+		"breach=Old", "leaked=password")
 }
 
 func TestLaunchpadAndNpm(t *testing.T) {

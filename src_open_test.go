@@ -268,3 +268,23 @@ func flat(f []Finding) (out []string) {
 	}
 	return out
 }
+
+func TestSimilarNicks(t *testing.T) {
+	seed := Seed{KindNick, "Bob_Stone"}
+	got, f, err := stubRun(t, builtInSources(seed), "Схожі ніки", seed, map[string]Response{
+		"https://api.github.com/search/users?per_page=100&q=bobstone+in%3Alogin": ok(`{"items":[{"login":"bob_stone","html_url":"https://github.com/bob_stone"},{"login":"BobStone99","html_url":"https://github.com/BobStone99"},{"login":"bobstonefan","html_url":"https://github.com/bobstonefan"}]}`),
+		"https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead?limit=100&q=bobstone":   ok(`{"actors":[{"handle":"bob.stone.bsky.social"},{"handle":"bobstone99.bsky.social"},{"handle":"bobstone.dev"}]}`),
+		"https://mastodon.social/api/v2/search?type=accounts&limit=40&q=bobstone":                       ok(`{"accounts":[{"acct":"bob-stone@example.social","username":"bob-stone","url":"https://example.social/@bob-stone"}]}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The same nick in another spelling, with a number, or on its own domain; never a longer word.
+	wantList(t, got, "nick=BobStone99", "nick=bob.stone", "nick=bobstone99", "nick=bobstone", "nick=bob-stone")
+	if f[0].Level != Hypothesis || pageLink(f[0]) != "https://github.com/BobStone99" {
+		t.Error(f[0])
+	}
+	if baseNick("Te.st_123") != "test" || baseNick("123") != "123" {
+		t.Error(baseNick("Te.st_123"), baseNick("123"))
+	}
+}

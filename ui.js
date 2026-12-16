@@ -29,7 +29,8 @@ function guessKind(raw) {
 const run = $("#run");
 if (run) {
   let controller, timer, began, firstSeed;
-  const waiting = new Map(); // "seed\nsource" -> start time
+  const waiting = new Map(); // "seed\nsource" -> {at: start time, limit: ms the source may take}
+  const shown = new Set(); // rows already on the page: partial results come again at the end
   let total = 0;
   let failed = [];
   const sections = new Map([...document.querySelectorAll("details.live")].map((d) => [d.dataset.sec, d]));
@@ -71,10 +72,17 @@ if (run) {
     if (!total) { $("#done").textContent = ""; $("#slow").textContent = ""; return; }
     const elapsed = Date.now() - began;
     let text = `Готово ${done} із ${total} · минуло ${seconds(elapsed)} с`;
-    if (waiting.size && done >= 3) text += ` · орієнтовно ще ~${Math.max(5, Math.ceil(elapsed / done * waiting.size / 5000) * 5)} с`;
+    if (waiting.size) {
+      // Each source stops at its own time limit, so the slowest one bounds the wait.
+      // While sources still queue (8 run at once) the pace of the finished ones is a better guess.
+      const bound = Math.max(...[...waiting.values()].map((w) => w.at + w.limit - Date.now()));
+      const pace = done >= 3 ? elapsed / done * waiting.size : 0;
+      const left = seconds(Math.max(1000, waiting.size > 8 ? Math.max(pace, bound) : bound));
+      text += ` · ${waiting.size > 8 ? "орієнтовно ще" : "ще не довше ніж"} ${left >= 90 ? `${Math.ceil(left / 60)} хв` : `${left} с`}`;
+    }
     $("#done").textContent = text;
-    const slow = [...waiting].filter(([, at]) => Date.now() - at > 8000).sort((a, b) => a[1] - b[1]);
-    $("#slow").textContent = slow.length ? `Довго відповідають: ${slow.slice(0, 5).map(([key, at]) => `${key.split("\n")[1]} (${seconds(Date.now() - at)} с)`).join(", ")}${slow.length > 5 ? ` і ще ${slow.length - 5}` : ""}` : "";
+    const slow = [...waiting].filter(([, w]) => Date.now() - w.at > 8000).sort((a, b) => a[1].at - b[1].at);
+    $("#slow").textContent = slow.length ? `Довго відповідають: ${slow.slice(0, 5).map(([key, w]) => `${key.split("\n")[1]} (${seconds(Date.now() - w.at)} с)`).join(", ")}${slow.length > 5 ? ` і ще ${slow.length - 5}` : ""}` : "";
   };
 
   const level = (fact) => {
@@ -93,6 +101,9 @@ if (run) {
     return a;
   };
   const addRow = (seed, row) => {
+    const key = [seed, row.source, row.type, row.value, row.link].join("\n");
+    if (shown.has(key)) return;
+    shown.add(key);
     const sec = sections.get(row.section) ?? sections.get("other");
     sec.hidden = false;
     const n = sec.dataset;
@@ -130,9 +141,11 @@ if (run) {
     if (event.done) { busy(false); location.assign(`/report/${event.done}`); return; }
     if (event.start) {
       firstSeed ??= event.seed;
-      for (const name of event.start) waiting.set(`${event.seed}\n${name}`, Date.now());
+      event.start.forEach((name, i) => waiting.set(`${event.seed}\n${name}`, { at: Date.now(), limit: (event.limits?.[i] ?? 15) * 1000 }));
       total += event.start.length;
       show(`Перевіряю: ${event.seed} (${event.kind})`);
+    } else if (event.partial) {
+      for (const row of event.rows) addRow(event.seed, row);
     } else {
       waiting.delete(`${event.seed}\n${event.result.name}`);
       if (event.result.status === "failed") {
@@ -147,6 +160,7 @@ if (run) {
   const start = async () => {
     controller = new AbortController();
     waiting.clear();
+    shown.clear();
     total = 0;
     failed = [];
     firstSeed = undefined;

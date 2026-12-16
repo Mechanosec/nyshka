@@ -863,3 +863,70 @@ func shouldIAnswer(ctx context.Context, env *Env, seed Seed) ([]Finding, error) 
 	}
 	return nil, errLayout
 }
+
+var digitsRe = regexp.MustCompile(`[0-9]+$`)
+
+// baseNick is the nick without case, separators and a trailing number: "Te.st_123" and "test" are the same base.
+func baseNick(nick string) string {
+	s := strings.ToLower(strings.NewReplacer(".", "", "_", "", "-", "").Replace(nick))
+	if t := digitsRe.ReplaceAllString(s, ""); t != "" {
+		return t
+	}
+	return s
+}
+
+// similarNicks searches sites that list accounts by name and keeps other spellings of the same nick:
+// bob_stone, Bob.Stone, bobstone99. A longer word such as bobstonefan is someone else.
+func similarNicks(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
+	base := baseNick(seed.Value)
+	if len(base) < 3 {
+		return nil, nil
+	}
+	var out []Finding
+	add := func(nick, link string) {
+		if baseNick(nick) == base && !strings.EqualFold(nick, seed.Value) && webURL(link) != "" && len(out) < 50 {
+			out = append(out, guess("nick", nick, link))
+		}
+	}
+	var errs []error
+	get := func(link string, v any) bool {
+		r, err := env.Client.Get(ctx, link, nil)
+		if err == nil {
+			err = decode(r, v)
+		}
+		if err != nil {
+			errs = append(errs, err)
+		}
+		return err == nil
+	}
+	var gh struct {
+		Items []struct{ Login, HTML_URL string }
+	}
+	if get("https://api.github.com/search/users?per_page=100&q="+url.QueryEscape(base+" in:login"), &gh) {
+		for _, u := range gh.Items {
+			add(u.Login, u.HTML_URL)
+		}
+	}
+	var bsky struct{ Actors []struct{ Handle string } }
+	if get("https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead?limit=100&q="+url.QueryEscape(base), &bsky) {
+		for _, a := range bsky.Actors {
+			name, ok := strings.CutSuffix(a.Handle, ".bsky.social")
+			if !ok { // an own domain: its first label is the name
+				name, _, _ = strings.Cut(a.Handle, ".")
+			}
+			add(name, "https://bsky.app/profile/"+a.Handle)
+		}
+	}
+	var masto struct {
+		Accounts []struct{ Acct, Username, URL string }
+	}
+	if get("https://mastodon.social/api/v2/search?type=accounts&limit=40&q="+url.QueryEscape(base), &masto) {
+		for _, a := range masto.Accounts {
+			add(a.Username, a.URL)
+		}
+	}
+	if len(errs) == 3 {
+		return nil, errs[0]
+	}
+	return out, nil
+}

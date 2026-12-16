@@ -85,7 +85,11 @@ func registrations(rules []mailRule) Source {
 		client := env.Client.staying()
 		var wg sync.WaitGroup
 		for i, rule := range rules {
-			wg.Go(func() { taken[i], errs[i] = rule.taken(ctx, client, seed.Value) })
+			wg.Go(func() {
+				if taken[i], errs[i] = rule.taken(ctx, client, seed.Value); taken[i] && errs[i] == nil {
+					env.found(fact("signed_up", rule.Name, rule.Site))
+				}
+			})
 		}
 		wg.Wait()
 		var out []Finding
@@ -140,7 +144,17 @@ var leakCheckSource = Source{Name: "LeakCheck", Run: func(ctx context.Context, e
 		return []Finding{guess("breach", fmt.Sprintf("збігів нік-витік: %d (%s)", len(body.Sources), strings.Join(names, ", ")), link)}, nil
 	}
 	var out []Finding
+	catalog := breachCatalog(ctx, env)
 	for _, s := range body.Sources {
+		name := strings.ToLower(s.Name)
+		if info, ok := catalog[name]; ok {
+			out = append(out, info.finding())
+			continue
+		}
+		if info, ok := catalog[strings.ReplaceAll(name, " ", "-")]; ok {
+			out = append(out, info.finding())
+			continue
+		}
 		if s.Date != "" {
 			s.Name += " (" + s.Date + ")"
 		}

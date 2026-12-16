@@ -164,6 +164,10 @@ func TestUIRunAndHistory(t *testing.T) {
 	if !strings.Contains(out, `"value":"8.8.8.8"`) || !strings.Contains(out, `"crt.sh"`) || !strings.Contains(out, `"done":"`) {
 		t.Fatal(out)
 	}
+	// The page needs the time limits to tell how long is left.
+	if !strings.Contains(out, `"limits":[`) {
+		t.Error("no time limits in the start event")
+	}
 	// Live rows land in the same sections as the report.
 	if !strings.Contains(out, `"section":"infra"`) {
 		t.Error(out)

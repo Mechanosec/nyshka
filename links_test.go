@@ -21,11 +21,11 @@ func TestGitHubCommitsLinkProfileAndRepo(t *testing.T) {
 }
 
 func TestBreachLinksToItsPage(t *testing.T) {
-	_, f, err := one(t, EmailSources(), "XposedOrNot", mailSeed, 200, `{"breaches":[["Canva","1.4 Billion"]]}`)
+	_, f, err := one(t, EmailSources(), "XposedOrNot", mailSeed, 200, `{"ExposedBreaches":{"breaches_details":[{"breach":"1.4 Billion"}]}}`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pageLink(f[0]) != "https://xposedornot.com/breach/Canva" || pageLink(f[1]) != "https://xposedornot.com/breach/1.4%20Billion" {
+	if pageLink(f[0]) != "https://xposedornot.com/breach/1.4%20Billion" {
 		t.Error(f)
 	}
 	// A bare home page explains nothing.

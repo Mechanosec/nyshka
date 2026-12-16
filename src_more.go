@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -59,25 +60,136 @@ func ubuntuKeys(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 	return onePerValue(out), nil
 }
 
-// xposedOrNot names the breaches an address was seen in, never their content.
+// breachInfo is what is known about one breach; never its contents.
+type breachInfo struct {
+	Name, Date, Domain, Description, PasswordRisk string
+	Data                                          []string
+	Records                                       int
+}
+
+var passwordRisk = map[string]string{"plaintext": "відкритим текстом", "easytocrack": "легко зламати", "hardtocrack": "стійкий хеш", "unknown": "невідомо"}
+
+// finding puts all that is known about a breach in one row, so the details stay next to the name.
+func (b breachInfo) finding() Finding {
+	parts := []string{b.Name}
+	if when := strings.Trim(b.Date+", "+b.Domain, ", "); when != "" {
+		parts[0] += " (" + when + ")"
+	}
+	if len(b.Data) > 0 {
+		parts = append(parts, "дані: "+strings.Join(b.Data, ", "))
+	}
+	if b.Records > 0 {
+		parts = append(parts, "записів: "+thousands(b.Records))
+	}
+	if r := passwordRisk[b.PasswordRisk]; r != "" && b.PasswordRisk != "unknown" {
+		parts = append(parts, "паролі: "+r)
+	}
+	if d := []rune(strings.TrimSpace(b.Description)); len(d) > 0 {
+		if len(d) > 400 {
+			d = append(d[:400], '…')
+		}
+		parts = append(parts, string(d))
+	}
+	return guess("breach", strings.Join(parts, " · "), "https://xposedornot.com/breach/"+url.PathEscape(b.Name))
+}
+
+func thousands(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + " " + s[i:]
+	}
+	return s
+}
+
+// breachCatalog is the public XposedOrNot list of breaches, by name and by site. Nil when it is unavailable.
+func breachCatalog(ctx context.Context, env *Env) map[string]breachInfo {
+	r, err := env.Client.GetList(ctx, "https://api.xposedornot.com/v1/breaches")
+	if err != nil {
+		return nil
+	}
+	var body struct {
+		ExposedBreaches []struct {
+			BreachID, BreachedDate, Domain, ExposureDescription, PasswordRisk string
+			ExposedData                                                       []string
+			ExposedRecords                                                    int
+		}
+	}
+	if decode(r, &body) != nil {
+		return nil
+	}
+	out := map[string]breachInfo{}
+	for _, b := range body.ExposedBreaches {
+		info := breachInfo{b.BreachID, b.BreachedDate[:min(7, len(b.BreachedDate))], b.Domain, b.ExposureDescription, b.PasswordRisk, b.ExposedData, b.ExposedRecords}
+		out[strings.ToLower(b.BreachID)] = info
+		if b.Domain != "" {
+			out[strings.ToLower(b.Domain)] = info
+		}
+	}
+	return out
+}
+
+// xposedOrNot names the breaches an address was seen in and describes them, never their content.
 func xposedOrNot(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
-	r, err := env.Client.Get(ctx, "https://api.xposedornot.com/v1/check-email/"+url.PathEscape(seed.Value), nil)
+	r, err := env.Client.Get(ctx, "https://api.xposedornot.com/v1/breach-analytics?email="+url.QueryEscape(seed.Value), nil)
 	if err != nil || r.Status == 404 {
 		return nil, err
 	}
 	var body struct {
-		Error    string
-		Breaches [][]string
+		Error         string
+		BreachMetrics *struct {
+			Passwords_Strength []map[string]int
+			Risk               []struct {
+				Risk_Label string
+				Risk_Score int
+			}
+		}
+		ExposedBreaches *struct {
+			Breaches_Details []struct {
+				Breach, Domain, Xposed_Date, Xposed_Data, Details, Password_Risk string
+				Xposed_Records                                                   int
+			}
+		}
 	}
 	if err := decode(r, &body); err != nil {
 		return nil, err
 	}
-	if body.Breaches == nil && body.Error != "Not found" {
+	if body.Error != "" {
 		return nil, errors.New("джерело повернуло помилку")
 	}
+	if body.ExposedBreaches == nil {
+		return nil, nil
+	}
+	list := body.ExposedBreaches.Breaches_Details
 	var out []Finding
-	for _, name := range slices.Concat(body.Breaches...) {
-		out = append(out, guess("breach", name, "https://xposedornot.com/breach/"+url.PathEscape(name)))
+	if m := body.BreachMetrics; m != nil {
+		summary := fmt.Sprintf("витоків: %d", len(list))
+		if len(m.Passwords_Strength) > 0 {
+			var parts []string
+			for _, k := range [][2]string{{"PlainText", "plaintext"}, {"EasyToCrack", "easytocrack"}, {"StrongHash", "hardtocrack"}, {"Unknown", "unknown"}} {
+				if n := m.Passwords_Strength[0][k[0]]; n > 0 {
+					parts = append(parts, fmt.Sprintf("%s %d", passwordRisk[k[1]], n))
+				}
+			}
+			if len(parts) > 0 {
+				summary += "; паролі: " + strings.Join(parts, ", ")
+			}
+		}
+		if len(m.Risk) > 0 && m.Risk[0].Risk_Label != "" {
+			summary += fmt.Sprintf("; ризик за XposedOrNot: %s (%d зі 100)", m.Risk[0].Risk_Label, m.Risk[0].Risk_Score)
+		}
+		out = append(out, guess("breach_summary", summary, "https://xposedornot.com/"))
+	}
+	catalog := breachCatalog(ctx, env)
+	for _, b := range list {
+		info, ok := catalog[strings.ToLower(b.Breach)]
+		if !ok {
+			var data []string
+			if b.Xposed_Data != "" {
+				data = strings.Split(b.Xposed_Data, ";")
+			}
+			info = breachInfo{b.Breach, b.Xposed_Date, b.Domain, b.Details, b.Password_Risk, data, b.Xposed_Records}
+		}
+		out = append(out, info.finding())
 	}
 	return out, nil
 }
