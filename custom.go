@@ -26,7 +26,7 @@ type Custom struct {
 // Field says which part of the answer to show and under what label.
 type Field struct{ Type, Path string }
 
-var allKinds = []Kind{KindNick, KindEmail, KindPhone, KindDomain, KindIP}
+var allKinds = []Kind{KindNick, KindEmail, KindPhone, KindDomain, KindIP, KindWallet}
 
 // keyName cannot collide with a name of an environment variable.
 func (c Custom) keyName() string { return "custom:" + c.Name }

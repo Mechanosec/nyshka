@@ -92,7 +92,7 @@ type Lead struct {
 
 // NextSeeds lists what the findings allow to check next.
 func NextSeeds(seed Seed, findings []Finding) []Lead {
-	kinds := map[string]Kind{"ip": KindIP, "host": KindDomain, "mail_domain": KindDomain, "nick": KindNick, "email": KindEmail, "phone": KindPhone}
+	kinds := map[string]Kind{"ip": KindIP, "host": KindDomain, "mail_domain": KindDomain, "nick": KindNick, "email": KindEmail, "phone": KindPhone, "wallet": KindWallet}
 	var out []Lead
 	key := func(s Seed) Seed { return Seed{s.Kind, strings.ToLower(s.Value)} }
 	seen := map[Seed]bool{key(seed): true}
@@ -122,7 +122,7 @@ const maxNext = 5
 func pickDeep(in []Lead) []Lead {
 	var out []Lead
 	for round := 0; len(out) < min(maxNext, len(in)); round++ {
-		for _, kind := range []Kind{KindEmail, KindNick, KindPhone, KindDomain, KindIP} {
+		for _, kind := range []Kind{KindEmail, KindNick, KindPhone, KindWallet, KindDomain, KindIP} {
 			n := 0
 			for _, s := range in {
 				if s.Seed.Kind != kind {

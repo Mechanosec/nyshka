@@ -21,6 +21,7 @@ function guessKind(raw) {
   if (!s) return "";
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(s) || (s.includes(":") && /^[0-9a-f:.]+$/i.test(s))) return "ip";
   if (s.includes("@")) return "email";
+  if (/^([13][a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[ac-hj-np-z02-9]{11,71}|0x[0-9a-fA-F]{40}|T[1-9A-HJ-NP-Za-km-z]{33}|([a-z0-9-]+\.)+eth)$/i.test(s)) return "wallet";
   if (s.startsWith("+") || /^(0[0-9]{9}|380[0-9]{9})$/.test(s.replace(/[\s()-]/g, ""))) return "phone";
   if (s.includes(".")) return "domain";
   return /^\d+$/.test(s) ? "" : "nick";

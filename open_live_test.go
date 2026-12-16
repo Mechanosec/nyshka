@@ -43,6 +43,11 @@ func TestLiveOpen(t *testing.T) {
 		{"Схожі ніки", Seed{KindNick, "nasa"}, Seed{KindNick, "zq7xk2vnyshka9"}},
 		{"Telegram, пости", Seed{KindNick, "nasa"}, Seed{KindNick, "zq7xk2vnyshka9"}},
 		{"LeakCheck", Seed{KindPhone, "+380800300466"}, Seed{KindPhone, "+380445550100"}},
+		{"mempool.space", Seed{KindWallet, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"}, Seed{}}, // a made-up address fails its checksum
+		{"Blockscout", Seed{KindWallet, "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe"}, Seed{}},
+		{"ENS", Seed{KindWallet, "ens.eth"}, Seed{KindWallet, "zq7xk2vnyshka9.eth"}},
+		{"TronGrid", Seed{KindWallet, "TA3rH2A7iHnm6pKH8gr9cK1EZnShnmZdFg"}, Seed{}},
+		{"Санкції OFAC", Seed{KindWallet, "TA3rH2A7iHnm6pKH8gr9cK1EZnShnmZdFg"}, Seed{KindWallet, "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe"}},
 		{"ShouldIAnswer", Seed{KindPhone, "+380800300466"}, Seed{KindPhone, "+380440000000"}},
 	} {
 		t.Run(c.source+" "+c.real.Value, func(t *testing.T) {

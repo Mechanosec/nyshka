@@ -17,7 +17,7 @@ import (
 const usage = `Використання: nyshka [прапорці] <домен | IP | нік | email | телефон>
                nyshka ui      відкрити в браузері: пошук, історія, ключі
 
-  --type ТИП   domain, ip, nick, email, phone (якщо тип вгадано неправильно)
+  --type ТИП   domain, ip, nick, email, phone, wallet (якщо тип вгадано неправильно)
   -o ФАЙЛ      зберегти HTML-звіт
   --deep       перевірити й знайдені зачіпки: один крок, до 5 штук
   --extended   для email: чи зайнята адреса на сайтах; для ніка: ще й дорослі,
@@ -67,6 +67,8 @@ func builtInSources(seed Seed) []Source {
 		return append(EmailSources(), SearchSource())
 	case KindPhone:
 		return append(phoneSourcesFor(seed), SearchSource())
+	case KindWallet:
+		return append(WalletSources(seed), Source{Name: "Telegram, пости", Run: telegramPosts}, SearchSource())
 	default:
 		return append(NickSources(), Source{Name: "GitHub, ключі", Run: githubKeys}, Source{Name: "Схожі ніки", Run: similarNicks}, Source{Name: "Telegram, пости", Run: telegramPosts}, whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
 	}

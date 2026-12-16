@@ -32,10 +32,10 @@ var labels = map[string]string{
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
 	"cross_link": "Зв'язок акаунтів", "refers_to": "Посилається на", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "region": "Регіон", "address": "Адреса", "activity": "Діяльність", "phone_name": "Підпис номера", "rating": "Оцінка номера", "review": "Відгук", "last_seen": "Остання активність",
-	"analytics_id": "ID аналітики", "dns_history": "Історія DNS", "blocklist": "У чорному списку", "cloud": "Хмара", "ssh_key": "Ключ SSH", "audience": "Аудиторія", "lei": "LEI (міжнародний код юрособи)", "breach_summary": "Підсумок витоків",
+	"analytics_id": "ID аналітики", "dns_history": "Історія DNS", "blocklist": "У чорному списку", "cloud": "Хмара", "ssh_key": "Ключ SSH", "audience": "Аудиторія", "lei": "LEI (міжнародний код юрособи)", "wallet": "Гаманець", "ens": "Ім'я ENS", "chain": "Мережа", "balance": "Баланс", "tx_count": "Транзакцій", "received": "Отримано всього", "breach_summary": "Підсумок витоків",
 }
 
-var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон"}
+var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон", KindWallet: "гаманець"}
 
 func label(typ string) string {
 	if l := labels[typ]; l != "" {
@@ -283,7 +283,7 @@ type tableRow struct {
 }
 
 // sectionNames order the report by meaning; a type not listed here goes to "other".
-var sectionNames = [][2]string{{"person", "Особа й організація"}, {"accounts", "Акаунти"}, {"contacts", "Контакти"},
+var sectionNames = [][2]string{{"wallet", "Гаманець"}, {"person", "Особа й організація"}, {"accounts", "Акаунти"}, {"contacts", "Контакти"},
 	{"leaks", "Витоки й репутація"}, {"infra", "Інфраструктура"}, {"mentions", "Згадки"}, {"other", "Інше"}}
 
 var sectionOfType = map[string]string{}
@@ -298,6 +298,7 @@ func init() {
 			vuln spf dmarc caa abuse related_domain seen_ip page_title server seen_site asn prefix service
 			analytics_id dns_history cloud`,
 		"mentions": "mention archived_url",
+		"wallet":   "chain wallet ens balance received tx_count",
 	} {
 		for _, t := range strings.Fields(types) {
 			sectionOfType[t] = section
@@ -308,6 +309,8 @@ func init() {
 // sectionOf places a finding; a place belongs to the network for an IP or a site, to the person otherwise.
 func sectionOf(seed Kind, typ string) string {
 	switch {
+	case seed == KindWallet && slices.Contains([]string{"tag", "joined", "last_seen"}, typ):
+		return "wallet"
 	case sectionOfType[typ] != "":
 		return sectionOfType[typ]
 	case !slices.Contains([]string{"country", "location", "region"}, typ):

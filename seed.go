@@ -19,6 +19,7 @@ const (
 	KindNick   Kind = "nick"
 	KindEmail  Kind = "email"
 	KindPhone  Kind = "phone"
+	KindWallet Kind = "wallet"
 )
 
 type Seed struct {
@@ -62,12 +63,14 @@ func ParseSeed(raw string, forced Kind) (Seed, error) {
 		s, err = parsePhone(s)
 	case KindDomain:
 		s, err = parseDomain(s)
+	case KindWallet:
+		s, err = parseWallet(s)
 	case KindNick:
 		if !nickRe.MatchString(s) || forced == "" && numericRe.MatchString(s) {
 			err = fmt.Errorf("не схоже на домен, IP, email, телефон чи нік: %q. Номер почни з +, для ніка додай --type nick", s)
 		}
 	default:
-		err = fmt.Errorf("невідомий тип %q: domain, ip, nick, email, phone", kind)
+		err = fmt.Errorf("невідомий тип %q: domain, ip, nick, email, phone, wallet", kind)
 	}
 	if err != nil {
 		return Seed{}, err
@@ -81,6 +84,9 @@ func detect(s string) Kind {
 	}
 	if strings.Contains(s, "@") {
 		return KindEmail
+	}
+	if _, err := parseWallet(s); err == nil {
+		return KindWallet
 	}
 	if strings.HasPrefix(s, "+") || phoneRe.MatchString(phoneNoise.Replace(s)) {
 		return KindPhone
