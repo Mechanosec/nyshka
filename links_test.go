@@ -114,3 +114,16 @@ func TestRobotCheckIsSkipped(t *testing.T) {
 		t.Error("a changed page must stay visible:", r)
 	}
 }
+
+func TestOpenStreetMapErrorPage(t *testing.T) {
+	n := 0
+	env := &Env{Client: fakeClient(func(*http.Request) (*http.Response, error) {
+		if n++; n == 1 {
+			return reply(200, `<?xml version="1.0"?><osm><remark>rate_limited</remark></osm>`), nil
+		}
+		return reply(200, `{"elements":[{"type":"node","id":1,"tags":{"name":"Shop"}}]}`), nil
+	})}
+	if f, r := runOne(t.Context(), env, mailSeed, Source{Name: "OpenStreetMap", Run: openStreetMap}); r.Status != Found || len(f) != 1 {
+		t.Error(r)
+	}
+}

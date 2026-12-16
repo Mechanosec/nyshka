@@ -255,8 +255,8 @@ func overpass(ctx context.Context, env *Env, query string) ([]osmElement, error)
 			Remark   string
 			Elements []osmElement
 		}
-		if err := decode(r, &body); err != nil {
-			return nil, err
+		if decode(r, &body) != nil { // an error page instead of data
+			continue
 		}
 		if len(body.Elements) > 0 || !strings.Contains(body.Remark, "error") {
 			return body.Elements, nil
