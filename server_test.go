@@ -172,6 +172,10 @@ func TestUIRunAndHistory(t *testing.T) {
 	if !strings.Contains(out, `"section":"infra"`) {
 		t.Error(out)
 	}
+	// Both options are on by default: they are what people turn on every time.
+	if page := u.send("GET", "/", nil, nil).Body.String(); !strings.Contains(page, `name="deep" value="1" checked`) || !strings.Contains(page, `name="extended" value="1" checked`) {
+		t.Error("options are off by default")
+	}
 	if page := u.send("GET", "/", nil, nil).Body.String(); !strings.Contains(page, `data-sec="accounts"`) {
 		t.Error("no live sections on the search page")
 	}
