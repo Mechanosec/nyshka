@@ -33,8 +33,9 @@ func (r Response) Err() error {
 type Client struct {
 	HTTP    *http.Client
 	Backoff time.Duration
-	lists   *listCache       // nil: no caching
-	Spend   func(key string) // told of each request to a paid API, by the name of its key
+	lists   *listCache              // nil: no caching
+	Spend   func(key string)        // told of each request to a paid API, by the name of its key
+	Getenv  func(key string) string // optional keys the client itself adds, such as a GitHub token
 }
 
 func NewClient() *Client {
@@ -107,6 +108,11 @@ func (c *Client) once(ctx context.Context, rawURL string, send []byte, headers m
 	req.Header.Set("User-Agent", userAgent)
 	for k, v := range headers {
 		req.Header.Set(k, v)
+	}
+	if c.Getenv != nil && strings.HasPrefix(rawURL, "https://api.github.com/") && req.Header.Get("Authorization") == "" { // a key being checked wins
+		if token := c.Getenv("NYSHKA_GITHUB_KEY"); token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {

@@ -138,3 +138,15 @@ func serperBalance(ctx context.Context, env *Env, key string) (string, error) {
 	}
 	return fmt.Sprintf("лишилось запитів: %d", *v.Balance), nil
 }
+
+func githubBalance(ctx context.Context, env *Env, key string) (string, error) {
+	var v struct {
+		Resources struct {
+			Core struct{ Limit, Remaining int }
+		}
+	}
+	if err := getJSON(ctx, env, "https://api.github.com/rate_limit", map[string]string{"Authorization": "Bearer " + key}, &v); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("лишилось запитів цієї години: %d із %d", v.Resources.Core.Remaining, v.Resources.Core.Limit), nil
+}

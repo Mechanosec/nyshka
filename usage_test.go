@@ -84,3 +84,25 @@ func TestServicesPageShowsUsage(t *testing.T) {
 		}
 	}
 }
+
+// A GitHub token, if the user added one, goes with every GitHub API request and nowhere else.
+func TestGitHubToken(t *testing.T) {
+	var auth []string
+	c := fakeClient(func(r *http.Request) (*http.Response, error) {
+		auth = append(auth, r.Header.Get("Authorization"))
+		return reply(200, "{}"), nil
+	})
+	c.Getenv = func(k string) string {
+		if k == "NYSHKA_GITHUB_KEY" {
+			return "ghp_x"
+		}
+		return ""
+	}
+	c.Get(context.Background(), "https://api.github.com/users/bob", nil)
+	c.Get(context.Background(), "https://github.com/bob.keys", nil)
+	c.Get(context.Background(), "https://api.github.com.evil.test/", nil)
+	wantList(t, auth, "Bearer ghp_x", "", "")
+	if find(t, "NYSHKA_GITHUB_KEY").Cost == "" {
+		t.Error("no price")
+	}
+}

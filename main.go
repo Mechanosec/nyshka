@@ -33,7 +33,7 @@ const usage = `Використання: nyshka [прапорці] <домен |
 func main() {
 	store := userStore()
 	env := &Env{Client: NewClient(), DNS: net.DefaultResolver, Getenv: store.Getenv, Store: store}
-	env.Client.Spend = store.Spend
+	env.Client.Spend, env.Client.Getenv = store.Spend, store.Getenv
 	if _, err := store.Keys(); err != nil {
 		fmt.Fprintln(os.Stderr, "Увага: ключі не прочитано:", err)
 	}
@@ -71,7 +71,7 @@ func builtInSources(seed Seed) []Source {
 	case KindWallet:
 		return append(WalletSources(seed), Source{Name: "Telegram, пости", Run: telegramPosts}, SearchSource())
 	default:
-		return append(NickSources(), Source{Name: "GitHub, ключі", Run: githubKeys}, Source{Name: "Схожі ніки", Run: similarNicks}, Source{Name: "Telegram, пости", Run: telegramPosts}, Source{Name: "Duolingo", Run: duolingo}, whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
+		return append(NickSources(), Source{Name: "GitHub, ключі", Run: githubKeys}, Source{Name: "GitHub, пошти з комітів", Run: githubCommitEmails}, Source{Name: "Схожі ніки", Run: similarNicks}, Source{Name: "Telegram, пости", Run: telegramPosts}, Source{Name: "Duolingo", Run: duolingo}, whatsMyName(wmnName, wmnSites), whatsMyName(moreName, moreSites), leakCheckSource, SearchSource())
 	}
 }
 
