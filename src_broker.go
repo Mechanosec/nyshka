@@ -59,6 +59,9 @@ func ipqs(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		if strings.Contains(v.Message, "insufficient credits") {
 			return nil, errNoCredits
 		}
+		if strings.Contains(strings.ToLower(v.Message), "invalid or unauthorized key") {
+			return nil, errBadKey
+		}
 		return nil, errors.New(hideKey(Clean(v.Message), key))
 	}
 	var out []Finding

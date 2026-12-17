@@ -126,3 +126,12 @@ func TestSearchShowsOnePageOnce(t *testing.T) {
 	}
 	wantList(t, got, "mention=Офіс 0445550100")
 }
+
+// An empty search says how much was asked, so "nothing" reads as a checked answer.
+func TestSearchSaysWhatWasAsked(t *testing.T) {
+	r := RunAll(t.Context(), searchEnv("NYSHKA_SERPER_KEY", 200, `{"organic":[]}`, nil), phoneSeed, []Source{SearchSource()})
+	want := fmt.Sprintf("Google: запитів %d", len(searchQueries(phoneSeed)))
+	if s := r.Sources[0]; s.Status != Empty || !strings.Contains(s.Reason, want) {
+		t.Fatalf("%+v", s)
+	}
+}

@@ -147,7 +147,7 @@ func TestHTMLSummaryAndEmptyBlocks(t *testing.T) {
 		Evidence: []Evidence{{Source: "GitHub", URL: "https://github.com/bob", At: testTime}}})
 	r.Sources = []SourceResult{{"a", Empty, ""}, {"b", Empty, ""}, {"c", Failed, "x"}}
 	out := render(t, RenderHTML, r)
-	for _, want := range []string{"Фактів: 0", "Гіпотез: 1", "не відповіли <b>1</b>", `href="https://github.com/bob"`, "<b>a</b>", "<b>b</b>"} {
+	for _, want := range []string{"Фактів: 0", "Гіпотез: 1", "перевірено <b>3</b>", "нічого не знайшли <b>2</b>", "не відповіли <b>1</b>", `href="https://github.com/bob"`, "<b>a</b>", "<b>b</b>"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q", want)
 		}

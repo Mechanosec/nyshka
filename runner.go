@@ -64,7 +64,7 @@ type Source struct {
 
 var (
 	ErrNoKey  = errors.New("немає ключа, додай його в nyshka ui")
-	errBadKey = errors.New("ключ відхилено")
+	errBadKey = errors.New("ключ відхилено, перевір його на сторінці «Сервіси»")
 )
 
 // RunAll queries every source in parallel; one failure never affects the others.

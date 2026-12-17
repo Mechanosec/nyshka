@@ -127,9 +127,9 @@ func onlyDigits(s string) string {
 // SearchSource uses Google through Serper, or Brave if only its key is set.
 func SearchSource() Source {
 	return Source{Name: searchName, Timeout: 90 * time.Second, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
-		search, key := serper, env.Getenv("NYSHKA_SERPER_KEY")
+		search, key, engine := serper, env.Getenv("NYSHKA_SERPER_KEY"), "Google"
 		if key == "" {
-			search, key = brave, env.Getenv("NYSHKA_SEARCH_KEY")
+			search, key, engine = brave, env.Getenv("NYSHKA_SEARCH_KEY"), "Brave"
 		}
 		if key == "" {
 			return nil, ErrNoKey
@@ -184,8 +184,12 @@ func SearchSource() Source {
 		if refused != nil {
 			return out, refused
 		}
-		if len(out) == 0 && len(hidden) > 0 {
-			return nil, emptyNote(fmt.Sprintf("відкинуто сторінок: %d, у їх описі й адресі немає точного збігу", len(hidden)))
+		if len(out) == 0 {
+			note := fmt.Sprintf("%s: запитів %d, жодної сторінки з точним збігом", engine, len(searchQueries(seed)))
+			if len(hidden) > 0 {
+				note += fmt.Sprintf("; відкинуто сторінок: %d, у їх описі й адресі немає точного збігу", len(hidden))
+			}
+			return nil, emptyNote(note)
 		}
 		return out, nil
 	}}

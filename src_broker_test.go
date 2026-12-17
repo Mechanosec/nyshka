@@ -154,3 +154,12 @@ func TestKeylessSourcesApart(t *testing.T) {
 		t.Error("a keyless source is among the skipped")
 	}
 }
+
+func TestIPQSBadKey(t *testing.T) {
+	env := keyEnv(t, "NYSHKA_IPQS_KEY", "k", func(*http.Request) (int, string) {
+		return 200, `{"success":false,"message":"Invalid or unauthorized key. Please check the API key and try again."}`
+	})
+	if _, _, err := runSource(t, PhoneSources(), "IPQualityScore", env, usSeed); err != errBadKey {
+		t.Error(err)
+	}
+}
