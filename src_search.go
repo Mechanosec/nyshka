@@ -51,7 +51,8 @@ func searchQueries(seed Seed) []string {
 		if n, err := phonenumbers.Parse(seed.Value, ""); err == nil {
 			if d := uaDigits(n); d != "" {
 				tail := d[1:3] + " " + d[3:6] + " " + d[6:8] + " " + d[8:]
-				values = append(values, "+380 "+tail, "+38 0"+tail)
+				values = append(values, "+380 "+tail, "+38 0"+tail,
+					d[:3]+"-"+d[3:6]+"-"+d[6:8]+"-"+d[8:], "("+d[:3]+") "+d[3:6]+"-"+d[6:8]+"-"+d[8:]) // as in ads
 			}
 		}
 		for _, v := range values {

@@ -66,6 +66,11 @@ var services = []Service{
 		func(k string) (string, map[string]string) {
 			return "https://www.ipqualityscore.com/api/json/phone/" + url.PathEscape(k) + "/18007333333", nil
 		}},
+	{"NYSHKA_INTELX_KEY", "Intelligence X", "Номер, пошта, домен: у яких витоках, пастах і дампах вони трапляються. У звіт ідуть лише назви файлів, розділи й дати, без вмісту", "https://intelx.io/signup",
+		true, "Безкоштовна реєстрація дає ключ з обмеженою кількістю пошуків (скільки саме, видно після перевірки ключа). Кожна перевірка витрачає один пошук", intelxBalance,
+		func(k string) (string, map[string]string) {
+			return intelxAPI + "/authenticate/info", map[string]string{"X-Key": k}
+		}},
 	{"NYSHKA_TWILIO_KEY", "Twilio Lookup", "Номер: ім'я власника лінії (лише США) і поточний оператор. Ключ у вигляді SID:секрет", "https://www.twilio.com/docs/lookup/v2-api", false, "За кожен запит: оператор $0,008, ім'я власника (лише США) $0,01, навіть якщо відповідь порожня. Перевірка ключа безкоштовна. Пробний акаунт без картки", nil,
 		func(k string) (string, map[string]string) { // the basic lookup is free
 			return "https://lookups.twilio.com/v2/PhoneNumbers/%2B14159929960", map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(k))}

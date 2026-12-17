@@ -102,6 +102,7 @@ func DomainSources(domain string) []Source {
 		{Name: "Bluesky (домен)", Run: blueskyDomain},
 		rapidDNS(domain),
 		arquivo(domain),
+		{Name: "Intelligence X", Run: intelx},
 	}
 	if strings.HasSuffix(domain, ".ua") {
 		out = append(out, Source{Name: "WHOIS .ua", Run: whoisUA})

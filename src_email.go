@@ -44,6 +44,7 @@ func EmailSources() []Source {
 		{Name: "ORCID", Run: orcid},
 		{Name: "Duolingo", Run: duolingo},
 		{Name: "GitHub, код", Run: githubCode},
+		{Name: "Intelligence X", Run: intelx},
 	}
 }
 

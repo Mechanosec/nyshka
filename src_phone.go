@@ -59,6 +59,7 @@ func PhoneSources() []Source {
 		{Name: "IPQualityScore", Run: ipqs},
 		{Name: "Twilio Lookup", Run: twilio},
 		{Name: "GitHub, код", Run: githubCode},
+		{Name: "Intelligence X", Run: intelx},
 		leakCheckSource,
 	}
 }

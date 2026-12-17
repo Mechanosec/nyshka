@@ -104,7 +104,7 @@ func TestSearchCountsHiddenPages(t *testing.T) {
 // One big OR query loses pages that Google finds by a single spelling.
 func TestPhoneSpellingsAreSearchedSeparately(t *testing.T) {
 	all := searchQueries(Seed{KindPhone, "+380671234567"})
-	for _, want := range []string{`"+380671234567"`, `"067 123 45 67"`, `"067 123 4567"`, `"0671234567"`, `"+380 67 123 45 67"`, `"+38 067 123 45 67"`} {
+	for _, want := range []string{`"+380671234567"`, `"067 123 45 67"`, `"067 123 4567"`, `"0671234567"`, `"+380 67 123 45 67"`, `"+38 067 123 45 67"`, `"067-123-45-67"`, `"(067) 123-45-67"`} {
 		if !slices.Contains(all, want) {
 			t.Errorf("no %s in %q", want, all)
 		}

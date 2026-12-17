@@ -20,6 +20,7 @@ var paidAPIs = [][2]string{
 	{"https://api.shodan.io/shodan/host/", "NYSHKA_SHODAN_KEY"},
 	{"https://www.ipqualityscore.com/api/json/phone/", "NYSHKA_IPQS_KEY"},
 	{"https://lookups.twilio.com/v2/PhoneNumbers/", "NYSHKA_TWILIO_KEY"},
+	{intelxAPI + "/intelligent/search?", "NYSHKA_INTELX_KEY"},
 }
 
 func (c *Client) spend(rawURL string) {
@@ -149,4 +150,18 @@ func githubBalance(ctx context.Context, env *Env, key string) (string, error) {
 		return "", err
 	}
 	return fmt.Sprintf("лишилось запитів цієї години: %d із %d", v.Resources.Core.Remaining, v.Resources.Core.Limit), nil
+}
+
+func intelxBalance(ctx context.Context, env *Env, key string) (string, error) {
+	var v struct {
+		Paths map[string]struct{ Credit, CreditMax int }
+	}
+	if err := getJSON(ctx, env, intelxAPI+"/authenticate/info", map[string]string{"X-Key": key}, &v); err != nil {
+		return "", err
+	}
+	p, ok := v.Paths["/intelligent/search"]
+	if !ok {
+		return "", fmt.Errorf("ключ не дає пошуку")
+	}
+	return fmt.Sprintf("лишилось пошуків: %d із %d", p.Credit, p.CreditMax), nil
 }
