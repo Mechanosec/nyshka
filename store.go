@@ -207,10 +207,15 @@ func (s *Store) reportPath(id string) (string, error) {
 	return filepath.Join(s.Data, "history", id+".json"), nil
 }
 
-func (s *Store) SaveReport(r Report) (string, error) {
+// newID is a time with a random tail, for reports and projects.
+func newID(t time.Time) string {
 	var tail [4]byte
 	rand.Read(tail[:])
-	id := r.StartedAt.UTC().Format("20060102-150405") + "-" + hex.EncodeToString(tail[:])
+	return t.UTC().Format("20060102-150405") + "-" + hex.EncodeToString(tail[:])
+}
+
+func (s *Store) SaveReport(r Report) (string, error) {
+	id := newID(r.StartedAt)
 	path, err := s.reportPath(id)
 	if err != nil {
 		return "", err
