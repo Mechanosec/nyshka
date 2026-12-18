@@ -43,6 +43,7 @@ var words = map[string][2]string{
 	"e.notInProject":  {"Звіт збережено, але не в проєкт: ", "The report is saved, but not in the project: "},
 	"e.projects":      {"Не вдалося прочитати проєкти: ", "Could not read the projects: "},
 	"e.badLead":       {"Неправильна зачіпка", "Invalid lead"},
+	"e.save":          {"Не вдалося зберегти звіт: ", "Could not save the report: "},
 	"e.badNode":       {"Неправильний вузол", "Invalid node"},
 
 	// the leads panel of the report page

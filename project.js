@@ -323,11 +323,13 @@ svg.addEventListener("pointermove", (ev) => {
   view.moved = true;
   setView();
 });
-svg.addEventListener("pointerup", () => {
-  if (drag && !drag.moved) select(drag.id ?? "");
+const release = (click) => {
+  if (click && drag && !drag.moved) select(drag.id ?? "");
   drag = null;
   svg.classList.remove("panning");
-});
+};
+svg.addEventListener("pointerup", () => release(true));
+svg.addEventListener("pointercancel", () => release(false));
 svg.addEventListener("wheel", (ev) => {
   ev.preventDefault();
   const k = Math.min(4, Math.max(0.2, view.k * Math.exp(-ev.deltaY * 0.0015)));
@@ -443,7 +445,7 @@ function renderInspector() {
   note.maxLength = 2000;
   note.setAttribute("aria-label", w("p.note"));
   note.addEventListener("blur", () => {
-    if (note.value.trim() !== (n.note ?? "")) load(`/project/${pid}/note`, { node: n.id, text: note.value });
+    if (note.value.trim() !== (n.note ?? "")) load(`/project/${pid}/note`, { node: n.id, text: note.value.trim() });
   });
   out.push(note);
   body.replaceChildren(...out);
@@ -487,7 +489,10 @@ async function scan(q, type, parent = "", lead = "") {
   }
   pending.delete(id);
   renderPending();
-  if (await load()) select(report || selected);
+  const ok = await load();
+  if (document.activeElement?.matches("textarea.note")) return; // a note being typed stays put
+  if (ok) select(report || selected);
+  else renderInspector(); // the dig button must not stay "digging"
 }
 
 addEventListener("beforeunload", (ev) => { if (pending.size) ev.preventDefault(); }); // leaving stops the checks
@@ -495,6 +500,7 @@ addEventListener("beforeunload", (ev) => { if (pending.size) ev.preventDefault()
 $("#scan").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const form = ev.target.elements;
+  if (!form.q.value.trim()) return;
   scan(form.q.value.trim(), form.type.value);
   form.q.value = "";
 });

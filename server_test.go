@@ -296,3 +296,14 @@ func TestProjectAssets(t *testing.T) {
 		t.Error("inline script or style:", page)
 	}
 }
+
+func TestRunSaveErrorTranslated(t *testing.T) {
+	u := newUI(t, nil)
+	u.s.store.Data = "" // nowhere to save
+	w := u.send("POST", "/run", url.Values{"q": {"example-shop.ua"}, "type": {"domain"}}, func(r *http.Request) {
+		r.AddCookie(&http.Cookie{Name: "nyshka_lang", Value: "en"})
+	})
+	if !strings.Contains(w.Body.String(), `"error":"Could not save the report: `) {
+		t.Error(w.Body.String())
+	}
+}

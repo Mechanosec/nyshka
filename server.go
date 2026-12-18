@@ -340,7 +340,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := s.store.SaveReport(report)
 	if err != nil {
-		send(map[string]string{"error": "Не вдалося зберегти звіт: " + err.Error()})
+		send(map[string]string{"error": tr(langOf(r), "e.save") + err.Error()})
 		return
 	}
 	done := map[string]string{"done": id}
