@@ -112,7 +112,7 @@ func TestRobotCheckIsSkipped(t *testing.T) {
 		return r, nil
 	})}
 	_, r := runOne(t.Context(), env, phoneSeed, Source{Name: "Телефонний довідник", Run: phoneDirectory})
-	if r.Status != Skipped || !strings.Contains(r.Reason, "бота") {
+	if r.Status != Skipped || !strings.Contains(r.Reason, "капч") {
 		t.Error(r)
 	}
 	env.Client = fakeClient(func(*http.Request) (*http.Response, error) { return reply(200, "<h1>new design</h1>"), nil })

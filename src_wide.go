@@ -398,6 +398,14 @@ func certOwner(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 // errRobot: nyshka does not pass robot checks.
 var errRobot = errors.New("сайт закрився перевіркою на бота, а nyshka її не обходить")
 
+// noPage: the directory opens a page for a new number only to a person who passes its captcha.
+type noPage string
+
+const noPageSays = "схоже, у довідника ще немає сторінки про цей номер: нову він відкриває лише людині після капчі, nyshka її не обходить. Відкрий сам: "
+
+func (l noPage) Error() string { return noPageSays + string(l) }
+func (noPage) Unwrap() error   { return errRobot }
+
 // directoryPage loads a page about the number and checks that it is about this very number.
 func directoryPage(ctx context.Context, env *Env, seed Seed, link string, number *regexp.Regexp) (string, error) {
 	r, err := env.Client.Get(ctx, link, nil)
@@ -439,6 +447,9 @@ func callFilter(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 func phoneDirectory(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 	link := "https://www.telefonnyjdovidnyk.com.ua/nomer/" + onlyDigits(seed.Value)
 	page, err := directoryPage(ctx, env, seed, link, pdNumberRe)
+	if errors.Is(err, errRobot) { // it sends numbers it has no page for to a captcha
+		return nil, noPage(link)
+	}
 	if err != nil {
 		return nil, err
 	}

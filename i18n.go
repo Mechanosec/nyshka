@@ -362,6 +362,8 @@ var words = map[string][2]string{
 	"fr.stopped":     {"перевірку зупинено", "the check was stopped"},
 	"fr.noKey":       {"потрібен необов'язковий ключ, його можна додати на сторінці «Сервіси»", "needs an optional key, you can add it on the Services page"},
 	"fr.unsure":      {"%s сайтів не дали чіткої відповіді; решту перевірено", "%s sites gave no clear answer; the rest were checked"},
+	"fr.robot":       {"сайт закрився перевіркою на бота, а nyshka її не обходить", "the site put up a bot check, and nyshka does not get around it"},
+	"fr.noPage":      {noPageSays, "the directory seems to have no page for this number yet: it opens new ones only to a person who passes a captcha, and nyshka does not get around it. Open it yourself: "},
 	"fr.429":         {"сайт просить зачекати: забагато запитів (HTTP 429)", "the site asks to wait: too many requests (HTTP 429)"},
 	"fr.denied":      {"сайт не пустив (HTTP %d)", "the site refused access (HTTP %d)"},
 	"fr.down":        {"сайт тимчасово не працює (HTTP %d)", "the site is temporarily down (HTTP %d)"},

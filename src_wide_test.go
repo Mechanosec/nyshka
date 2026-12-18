@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -175,8 +176,18 @@ func TestPhoneDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantList(t, got, "org=ПРИКЛАД", "address=Київ", "email=info@example.com", "rating=Телефонний довідник: небезпека 33 %, оцінок 3", "review=Довго мовчать (09.06.2020)")
-	if _, _, err := one(t, PhoneSources(), "Телефонний довідник", phoneSeed, 404, "recaptcha"); err == nil {
-		t.Error("a robot check looks like an empty answer")
+	_, _, err = one(t, PhoneSources(), "Телефонний довідник", phoneSeed, 404, "recaptcha")
+	link := "https://www.telefonnyjdovidnyk.com.ua/nomer/" + digits
+	if !errors.Is(err, errRobot) || !strings.HasSuffix(err.Error(), link) {
+		t.Fatalf("a robot check must stay a skip and point to the page to open by hand: %v", err)
+	}
+	for _, lang := range []string{"uk", "en"} {
+		if got := friendlyReason(lang, err.Error()); !strings.HasSuffix(got, link) || got == link {
+			t.Errorf("%s: %q", lang, got)
+		}
+	}
+	if got := friendlyReason("en", errRobot.Error()); got == errRobot.Error() {
+		t.Error("the robot check reason is not translated")
 	}
 }
 

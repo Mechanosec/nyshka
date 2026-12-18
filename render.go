@@ -493,6 +493,10 @@ func friendlyReason(lang, reason string) string {
 		return tr(lang, "fr.stopped")
 	case reason == ErrNoKey.Error():
 		return tr(lang, "fr.noKey")
+	case reason == errRobot.Error():
+		return tr(lang, "fr.robot")
+	case strings.HasPrefix(reason, noPageSays):
+		return tr(lang, "fr.noPage") + strings.TrimPrefix(reason, noPageSays)
 	case strings.HasPrefix(reason, "без надійної відповіді сайтів: "):
 		return fmt.Sprintf(tr(lang, "fr.unsure"), strings.TrimPrefix(reason, "без надійної відповіді сайтів: "))
 	}
