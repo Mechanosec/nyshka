@@ -376,8 +376,7 @@ func rdapDomain(ctx context.Context, env *Env, domain string) ([]Finding, error)
 
 // publicURL tells whether a link read from another server's answer leads to the public internet:
 // a forged answer must not make nyshka ask a router, a cloud metadata service or the user's own machine.
-// ponytail: checks the name once, so DNS rebinding between this and the request is not covered;
-// a dialer that checks the address it connects to would close that.
+// The client checks the address again when it connects, which also covers redirects and DNS rebinding.
 func publicURL(ctx context.Context, env *Env, link string) bool {
 	u, err := url.Parse(link)
 	if err != nil || u.Scheme != "https" || !strings.Contains(u.Hostname(), ".") {
@@ -391,7 +390,7 @@ func publicURL(ctx context.Context, env *Env, link string) bool {
 		return false
 	}
 	for _, ip := range ips {
-		if ip = ip.Unmap(); !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() {
+		if !publicAddr(ip) {
 			return false
 		}
 	}

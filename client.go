@@ -39,7 +39,7 @@ type Client struct {
 }
 
 func NewClient() *Client {
-	return &Client{Backoff: time.Second, HTTP: &http.Client{CheckRedirect: checkRedirect}, lists: &listCache{got: map[string]cachedList{}}}
+	return &Client{Backoff: time.Second, HTTP: &http.Client{Transport: publicTransport(), CheckRedirect: checkRedirect}, lists: &listCache{got: map[string]cachedList{}}}
 }
 
 // checkRedirect keeps API keys from following a redirect to another host.
