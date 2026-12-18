@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
-	"net/url"
 	"testing"
 )
 
@@ -33,21 +32,10 @@ func TestClientReachesOnlyPublicAddresses(t *testing.T) {
 	}
 }
 
-// Through a proxy the client never dials the target, so the target is checked before the proxy is used,
-// and only the proxy's own host and port are let through.
-func TestProxyTargetChecked(t *testing.T) {
-	for _, c := range []struct {
-		target string
-		ok     bool
-	}{{"https://127.0.0.1/", false}, {"https://[::1]/", false}, {"https://8.8.8.8/", true}} {
-		req, _ := http.NewRequest("GET", c.target, nil)
-		_, err := checkProxied(func(*http.Request) (*url.URL, error) { return url.Parse("http://127.0.0.1:3128") })(req)
-		if (err == nil) != c.ok {
-			t.Error(c.target, err)
-		}
-	}
-	allowed := proxyAddrs(func(string) string { return "http://127.0.0.1:3128" })
-	if !allowed["127.0.0.1:3128"] || allowed["127.0.0.1:8080"] {
-		t.Error(allowed)
+// A proxy from the environment would connect to the target past the dial-time check.
+func TestNoProxyFromEnvironment(t *testing.T) {
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:3128")
+	if publicTransport().Proxy != nil {
+		t.Error("a proxy is used")
 	}
 }
