@@ -39,9 +39,10 @@ func nickMatchReport() Report {
 		Deeper:   []Report{{Seed: Seed{KindNick, "Mechanosec"}, From: &variant, Findings: []Finding{deep}}}}
 }
 
+// Cards are a part of the saved file; the interface shows the leads panel instead.
 func TestNickReportSeparatesMatches(t *testing.T) {
 	var b strings.Builder
-	if err := renderHTML(&b, nickMatchReport(), "abc"); err != nil {
+	if err := renderHTML(&b, nickMatchReport(), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	page := html.UnescapeString(b.String())
@@ -76,7 +77,7 @@ func TestNickReportSeparatesMatches(t *testing.T) {
 	r := nickMatchReport()
 	r.Deeper[0].Findings = append(r.Deeper[0].Findings, r.Findings[1])
 	b.Reset()
-	renderHTML(&b, r, "abc")
+	renderHTML(&b, r, "", nil)
 	if n := strings.Count(b.String(), `<article class="lead"`); n != 1 {
 		t.Error(n, "cards")
 	}
@@ -98,7 +99,7 @@ func TestMentionsFromOneSourceFilterByPlace(t *testing.T) {
 func TestOtherReportsSayDirect(t *testing.T) {
 	r := Report{Seed: Seed{KindDomain, "example.com"}, Findings: []Finding{guess("ip", "1.2.3.4", "")}}
 	var b strings.Builder
-	if err := renderHTML(&b, r, ""); err != nil {
+	if err := renderHTML(&b, r, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(b.String(), "точний нік") || !strings.Contains(b.String(), `data-match="exact"`) {
@@ -111,7 +112,7 @@ func TestOutsideLinksOpenNewTab(t *testing.T) {
 	var b strings.Builder
 	r := nickMatchReport()
 	r.Next = []string{"nick:Mechanosec"}
-	if err := renderHTML(&b, r, "abc"); err != nil {
+	if err := renderHTML(&b, r, "abc", nil); err != nil {
 		t.Fatal(err)
 	}
 	links := regexp.MustCompile(`<a [^>]*href="(https?:|/\?q=)[^>]*>`).FindAllString(b.String(), -1)

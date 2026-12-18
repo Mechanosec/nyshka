@@ -17,10 +17,18 @@
 {{if gt (len .Links) 1}}<p class="muted">Є на: {{range $i, $l := .Links}}{{if $i}}, {{end}}<a href="{{$l}}" target="_blank" rel="noreferrer noopener">{{host $l}}</a>{{end}}</p>{{end}}
 <div class="body">{{with .Rows}}<ul class="chips">{{range .}}{{template "chip" .}}{{end}}</ul>{{end}}
 {{with .Summary}}<dl class="mini">{{range .}}<dt>{{.Title}}</dt><dd>{{range $i, $x := .Items}}{{if $i}}, {{end}}{{if $x.Link}}<a href="{{$x.Link}}" target="_blank" rel="noreferrer noopener">{{clean $x.Value}}</a>{{else}}{{clean $x.Value}}{{end}}{{end}}{{if .More}} і ще {{.More}}{{end}}</dd>{{end}}</dl>{{end}}</div>
-<div class="bar">{{if .Anchor}}<a class="act" href="#{{.Anchor}}summary">Усе знайдене: {{.Total}}</a>{{else if .Check}}{{if $.UI}}<a class="act" target="_blank" rel="noopener" href="/?q={{.Check.Value}}&amp;type={{.Check.Kind}}&amp;go=1">Перевірити цей нік</a>{{else}}<span class="muted">Не перевірено: за один раз глибше йдуть до 5 зачіпок.</span>{{end}}{{end}}
+<div class="bar">{{if .Anchor}}<a class="act" href="#{{.Anchor}}summary">Усе знайдене: {{.Total}}</a>{{else if .Check}}<span class="muted">Не перевірено: за один раз глибше йдуть до 5 зачіпок.</span>{{end}}
 <button type="button" class="act same" aria-pressed="false" hidden>Це той самий</button> <button type="button" class="act other" aria-pressed="false" hidden>Не той</button></div>
 </article>{{end}}
-{{define "blocks"}}{{$p := .P}}<section class="digest" id="{{$p}}summary"><h2>Зведення</h2>
+{{define "panel"}}{{$id := .UI}}{{$x := .Extra}}{{$l := $x.Lang}}{{with $x.Leads}}<aside class="leadpanel" id="leads" aria-labelledby="leads-h">
+<h2 id="leads-h">{{t $l "r.leads"}} · {{len .}}</h2>{{with $x.Project}}
+<p class="muted">{{t $l "r.inProject"}} <a href="/project/{{.ID}}">«{{.Name}}»</a></p>{{end}}
+<ul class="plain leadlist">{{range .}}<li class="{{.State}}"><b>{{if eq .State "notmine"}}<s>{{clean .Seed.Value}}</s>{{else}}{{clean .Seed.Value}}{{end}}</b>{{with .Why}}<small class="muted">{{.}}</small>{{end}}
+{{if eq .State "checked"}}<span><span class="fact">✔ {{t $l "r.checked"}} · {{.Total}} {{t $l "r.findings"}}</span>{{with .Scan}} <a href="/report/{{.}}">{{t $l "r.open"}}</a>{{end}}</span>
+{{else if eq .State "open"}}<span class="acts"><form method="post" action="/dig"><input type="hidden" name="from" value="{{$id}}"><input type="hidden" name="lead" value="{{.Key}}"><button class="act">{{t $l "r.dig"}}</button></form>{{if $x.Project}}<form method="post" action="/project/{{$x.Project.ID}}/notmine"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="on" value="1"><input type="hidden" name="back" value="/report/{{$id}}"><button class="act quiet">✕ {{t $l "r.notmine"}}</button></form>{{end}}</span>
+{{else if $x.Project}}<form method="post" action="/project/{{$x.Project.ID}}/notmine"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="back" value="/report/{{$id}}"><button class="act quiet">{{t $l "r.restore"}}</button></form>
+{{end}}{{with .Also}}<span class="also">⚡ {{t $l "r.also"}} {{range $i, $v := .}}{{if $i}}, {{end}}«{{clean $v}}»{{end}}</span>{{end}}</li>
+{{end}}</ul></aside>{{end}}{{end}}{{define "blocks"}}{{$p := .P}}<section class="digest" id="{{$p}}summary"><h2>Зведення</h2>
 {{if .Summary}}<dl>{{range .Summary}}<dt>{{.Title}}</dt><dd><ul class="items">{{range .Items}}<li class="{{if .Fact}}fact{{else}}guess{{end}}">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noreferrer noopener">{{clean .Value}}</a>{{else}}{{clean .Value}}{{end}}{{if not .Fact}}<span class="q" aria-hidden="true">?</span><span class="sr"> (гіпотеза)</span>{{end}}</li>{{end}}{{if .More}}<li class="more">і ще {{.More}}</li>{{end}}</ul></dd>{{end}}</dl>
 {{else}}<p class="muted">Імен, ніків, пошт, телефонів і посилань не знайдено.</p>{{end}}
 <ul class="counts">{{range .Sections}}<li><a href="#{{$p}}{{.ID}}">{{.Title}} <b>{{.Total}}</b></a></li>{{end}}{{if .Cards}}<li><a href="#{{$p}}leads">Зачіпки <b>{{len .Cards}}</b></a></li>{{end}}<li><a href="#{{$p}}sources">Джерела: перевірено <b>{{len .R.Sources}}</b> · знайшли <b>{{.Found}}</b>{{with index .Statuses 2}}{{with .List}} · нічого не знайшли <b>{{len .}}</b>{{end}}{{end}}{{with index .Statuses 1}}{{with .List}} · пропущено <b>{{len .}}</b>{{end}}{{end}}{{with index .Statuses 3}}{{with .List}} · без ключа <b>{{len .}}</b>{{end}}{{end}}{{if .Failed}} · не відповіли <b>{{.Failed}}</b>{{end}}</a></li></ul>
@@ -35,8 +43,8 @@
 {{end}}{{with .Cards}}<section class="leads" id="{{$p}}leads"><h2>Зачіпки</h2>
 <p class="muted">Що знайшлося на шляху: схожі ніки, пошти, домени. Кожна може належати іншій людині, тож познач, що твоє, а що ні: вибір запам'ятається в цьому браузері.</p>
 {{range .}}{{template "card" .}}{{end}}</section>{{end}}
-{{if .R.Next}}<section><h2>Що перевірити далі</h2>
-{{if .UI}}<div class="bar">{{range .Leads}}<a class="act" target="_blank" rel="noopener" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">Перевірити {{clean .Value}}</a>{{end}}</div>{{else}}<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul>{{end}}</section>{{end}}
+{{if and .R.Next (not .UI)}}<section><h2>Що перевірити далі</h2>
+<ul>{{range .R.Next}}<li><code>{{clean .}}</code></li>{{end}}</ul></section>{{end}}
 <details class="sources" id="{{$p}}sources"><summary><h2>Стан джерел</h2> <span class="count">знайшли {{.Found}}{{range .Statuses}}{{if .List}} · {{.Title}}: {{len .List}}{{end}}{{end}}</span></summary>
 {{range .Statuses}}{{if .List}}<h3>{{.Title}}</h3>{{with .Note}}<p class="muted">{{.}}</p>{{end}}
 <ul class="plain">{{range .List}}<li><b>{{.Name}}</b>{{with .Reason}}: {{.}}{{end}}</li>{{end}}</ul>{{end}}{{end}}
@@ -66,10 +74,11 @@
 <div id="tools" hidden><label for="search">Фільтр</label><input id="search" type="search" autocomplete="off" placeholder="сайт, значення чи джерело">
 <div class="views" role="group" aria-label="Що показати"><button type="button" data-view="all" aria-pressed="true">Усе</button><button type="button" data-view="direct" aria-pressed="false">Лише прямі</button><button type="button" data-view="nomention" aria-pressed="false">Без згадок</button></div>
 <span id="count" class="muted" role="status"></span></div>
-{{template "blocks" .}}
+{{if .Extra}}<div class="split"><div class="findings">{{end}}{{template "blocks" .}}
 {{range .Deeper}}<div class="deeper" data-match="{{.Match}}" data-key="{{.Key}}"><h2 class="seed">{{clean .R.Seed.Value}} <span class="m m-{{.Match}}">{{badge .Match}}</span></h2>
 <p class="muted">Тип: {{kind .R.Seed.Kind}}. {{if .R.From}}{{origin .R.From}}{{end}}</p>
 {{template "blocks" .}}</div>
-{{end}}</main><script>{{.Script}}</script>
+{{end}}{{if .Extra}}</div>
+{{template "panel" .}}</div>{{end}}</main><script>{{.Script}}</script>
 </body>
 </html>

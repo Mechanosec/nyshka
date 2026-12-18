@@ -1,8 +1,13 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"html"
+	"net/http"
+	"net/url"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -61,5 +66,81 @@ func TestHTMLSourceStatus(t *testing.T) {
 		if !strings.Contains(block, want) {
 			t.Errorf("no %q", want)
 		}
+	}
+}
+
+// exportFixture has every block the web UI changes: lead cards, a nested check and "what to check next".
+func exportFixture() Report {
+	r := nickMatchReport()
+	r.StartedAt = testTime
+	r.Findings = append(r.Findings, fact("email", "owner@example.com", ""))
+	r.Next = []string{"nick:Mechanosec", "email:owner@example.com"}
+	return r
+}
+
+// The saved file must not change when the web UI does: same bytes as before the leads panel.
+func TestExportUnchanged(t *testing.T) {
+	sum := sha256.Sum256([]byte(render(t, RenderHTML, exportFixture())))
+	if got := hex.EncodeToString(sum[:]); got != exportGolden {
+		t.Error(got)
+	}
+}
+
+const exportGolden = "d57f13b9b0aad826847e1223ab855a1e99342af9c8cd3499374a74118e2daeec" // captured before the leads panel
+
+func TestReportLeadPanel(t *testing.T) {
+	u := newUI(t, nil)
+	r := exportFixture()
+	id, err := u.s.store.SaveReport(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := u.send("GET", "/report/"+id, nil, nil).Body.String()
+	for _, want := range []string{`<aside class="leadpanel"`, `action="/dig"`, `name="from" value="` + id + `"`, `name="lead" value="email:owner@example.com"`, "Зачіпки · 2", "Копати →", "що можна копати далі",
+		`<input type="hidden" name="back" value="/report/` + id + `">`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+	for _, bad := range []string{"Що перевірити далі", "Це той самий", `<article class="lead"`, "/notmine"} {
+		if strings.Contains(page, bad) {
+			t.Errorf("%s is still there", bad)
+		}
+	}
+	en := u.send("GET", "/report/"+id, nil, func(r *http.Request) { r.AddCookie(&http.Cookie{Name: "nyshka_lang", Value: "en"}) }).Body.String()
+	if !strings.Contains(en, "Leads · 2") || !strings.Contains(en, "Dig →") || !strings.Contains(en, ">Search</a>") {
+		t.Error("the panel is not in English")
+	}
+}
+
+func TestReportLeadPanelInProject(t *testing.T) {
+	u := newUI(t, nil)
+	s := u.s.store
+	root, err := s.SaveReport(Report{Seed: Seed{KindDomain, "example-shop.ua"}, StartedAt: testTime,
+		Findings: []Finding{fact("phone", "+380445550100", ""), fact("email", "owner@example.com", ""), fact("nick", "exampleshop", "")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	child, _ := s.SaveReport(Report{Seed: Seed{KindPhone, "+380445550100"}, StartedAt: testTime, Findings: []Finding{fact("name", "Owner", "")}})
+	pid := newProjectVia(u, url.Values{"name": {"exampleshop"}})
+	s.UpdateProject(pid, func(p *Project) error {
+		p.Scans = []ProjectScan{{Report: root}, {Report: child, Parent: root}}
+		p.NotMine = []string{"nick:exampleshop"}
+		return nil
+	})
+	page := u.send("GET", "/report/"+root, nil, nil).Body.String()
+	for _, want := range []string{`href="/project/` + pid + `"`, "exampleshop", "✔ перевірено · 1", `href="/report/` + child + `"`,
+		`<s>exampleshop</s>`, `action="/project/` + pid + `/notmine"`, `name="key" value="email:owner@example.com"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+	// "not mine" from the report returns to the report; a foreign address goes home.
+	w := u.send("POST", "/project/"+pid+"/notmine", url.Values{"key": {"email:owner@example.com"}, "on": {"1"}, "back": {"/report/" + root}}, nil)
+	if p, _ := s.LoadProject(pid); w.Code != 303 || w.Header().Get("Location") != "/report/"+root || !slices.Contains(p.NotMine, "email:owner@example.com") {
+		t.Error(w.Code, w.Header(), p.NotMine)
+	}
+	if w := u.send("POST", "/project/"+pid+"/notmine", url.Values{"key": {"email:owner@example.com"}, "back": {"//evil.example.com"}}, nil); w.Header().Get("Location") != "/" {
+		t.Error(w.Header())
 	}
 }

@@ -106,7 +106,6 @@ func leadKey(s Seed) string { return string(s.Kind) + ":" + strings.ToLower(s.Va
 // leadCard is a lead the check found: why it is there and what its own check found.
 type leadCard struct {
 	Key, Value, Why, Match string
-	UI                     string // the report ID in the interface, for the button that checks the lead
 	Kind                   Kind
 	Links                  []string // pages where a variant was seen
 	Rows                   []tableRow
@@ -217,11 +216,4 @@ func serviceCounts(rows []tableRow) (out []serviceCount) {
 	}
 	slices.SortStableFunc(out, func(a, b serviceCount) int { return b.N - a.N })
 	return out[:min(len(out), 12)] // more buttons than this is noise; the word filter finds the rest
-}
-
-func withUI(cards []leadCard, id string) []leadCard {
-	for i := range cards {
-		cards[i].UI = id
-	}
-	return cards
 }

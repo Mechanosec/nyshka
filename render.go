@@ -276,15 +276,30 @@ var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	},
 }).Parse(reportHTML))
 
-func RenderHTML(w io.Writer, r Report) error { return renderHTML(w, r, "") }
+func RenderHTML(w io.Writer, r Report) error { return renderHTML(w, r, "", nil) }
 
-// renderHTML adds navigation when the report is shown in the web interface under this ID.
-func renderHTML(w io.Writer, r Report, id string) error {
+// uiExtra is what the web interface knows beyond the report: the language and the project with its leads.
+type uiExtra struct {
+	Lang    string
+	Project *Project
+	Leads   []leadState
+}
+
+// renderHTML adds navigation and the leads panel when the report is shown in the web interface under this ID.
+func renderHTML(w io.Writer, r Report, id string, ui *uiExtra) error {
 	view := htmlView(r, id)
+	css := reportCSS
 	if id != "" {
-		view["Page"], view["Lang"], view["Back"] = "report", "uk", "/" // ponytail: report nav stays Ukrainian until renderHTML learns the language
+		if ui == nil {
+			ui = &uiExtra{}
+		}
+		view["Page"], view["Lang"], view["Back"], view["Extra"] = "report", ui.Lang, "/report/"+id, ui
+		view["Cards"] = nil // the leads panel replaces the cards
+		lead := &view["Tiles"].([]tile)[1]
+		lead.N, lead.Note = len(ui.Leads), tr(ui.Lang, "r.tile")
+		css += uiCSS
 	}
-	view["Script"], view["ScriptHash"], view["CSS"] = template.JS(reportJS), reportJSHash, template.CSS(reportCSS)
+	view["Script"], view["ScriptHash"], view["CSS"] = template.JS(reportJS), reportJSHash, template.CSS(css)
 	return reportTmpl.Execute(w, view)
 }
 
@@ -449,10 +464,8 @@ func htmlView(r Report, id string) map[string]any {
 	if under == "" { // cards belong to the top of the report only
 		cards, rest = leadCards(r, prefixes)
 	}
-	leads := []Seed{}
 	checks := map[string]Seed{}
 	for _, l := range NextSeeds(r.Seed, r.Findings) {
-		leads = append(leads, l.Seed)
 		checks[l.From.Type+" "+l.From.Value] = l.Seed
 	}
 	// Facts first, then rows of one type together, in the order the types were found.
@@ -552,11 +565,11 @@ func htmlView(r Report, id string) map[string]any {
 		statuses[i].List = append(statuses[i].List, sourceLine{s.Name, reason})
 	}
 	return map[string]any{
-		"UI": id, "Leads": leads[:min(len(leads), 2*maxNext)], "P": "",
+		"UI": id, "P": "",
 		"R": r, "Deeper": deeper, "Facts": facts, "Guesses": len(r.Findings) - facts,
 		"Summary": summarize(rest), "Sections": sections,
 		"Statuses": statuses, "Found": found, "Failed": len(statuses[0].List),
-		"Cards": withUI(cards, id), "Tiles": tiles(r, cards, rest, ""), "Top": r.From == nil, "Under": under,
+		"Cards": cards, "Tiles": tiles(r, cards, rest, ""), "Top": r.From == nil, "Under": under,
 		"Key": leadKey(r.Seed) + "@" + r.StartedAt.UTC().Format("20060102T150405"),
 	}
 }

@@ -2,3 +2,20 @@ nav .lang { display: inline-flex; gap: 0; }
 nav .lang button { font: inherit; font-family: var(--mono); font-size: .8rem; padding: .1rem .5rem; background: none; color: var(--muted, inherit); border: 1px solid var(--line); cursor: pointer; }
 nav .lang button + button { border-left: 0; }
 nav .lang button[aria-current] { color: var(--text); border-color: var(--accent); background: var(--line); }
+/* The report page in the interface: findings on the left, leads on the right; one column on a narrow screen. */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.2rem; align-items: start; }
+.leadpanel { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; margin-top: 1rem; padding: 1rem 0 1rem 1.2rem; border-left: 2px solid var(--line); }
+.leadpanel h2 { color: var(--accent); font-family: var(--mono); }
+.leadlist { flex-direction: column; gap: .9rem; margin-top: .8rem; }
+.leadlist li { display: flex; flex-direction: column; gap: .2rem; overflow-wrap: anywhere; }
+.leadlist small { font-size: .85em; }
+.leadlist .acts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.leadlist form { margin: 0; }
+.leadlist button.act { font-size: .9em; padding: .2rem .7rem; border-color: var(--accent); color: var(--accent); }
+.leadlist button.act.quiet { border-color: var(--line); color: var(--muted); }
+.leadlist .also { color: var(--guess); font-size: .9em; }
+.leadlist li.notmine { opacity: .6; }
+@media (max-width: 56rem) {
+  .split { grid-template-columns: 1fr; }
+  .leadpanel { position: static; max-height: none; padding-left: 0; border-left: 0; border-top: 2px solid var(--line); }
+}

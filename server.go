@@ -505,13 +505,19 @@ func (s *server) notMine(w http.ResponseWriter, r *http.Request) {
 		fail(w, errors.New(tr(langOf(r), "e.badLead")))
 		return
 	}
-	s.changeProject(w, r, func(p *Project) error {
+	change := func(p *Project) error {
 		p.NotMine = slices.DeleteFunc(p.NotMine, func(k string) bool { return k == key })
 		if on {
 			p.NotMine = append(p.NotMine, key)
 		}
 		return nil
-	})
+	}
+	if back := r.PostFormValue("back"); back != "" { // a plain form from the report page
+		_, err := s.store.UpdateProject(r.PathValue("id"), change)
+		s.back(w, r, localPath(back), "", err)
+		return
+	}
+	s.changeProject(w, r, change)
 }
 
 func (s *server) note(w http.ResponseWriter, r *http.Request) {
@@ -544,7 +550,8 @@ func (s *server) history(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) report(w http.ResponseWriter, r *http.Request) {
-	report, err := s.store.LoadReport(r.PathValue("id"))
+	id := r.PathValue("id")
+	report, err := s.store.LoadReport(id)
 	if err != nil {
 		http.Error(w, "Звіт не знайдено", http.StatusNotFound)
 		return
@@ -552,7 +559,13 @@ func (s *server) report(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	// The report carries its own stricter script rule in a meta tag.
 	w.Header().Set("Content-Security-Policy", "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
-	if err := renderHTML(w, report, r.PathValue("id")); err != nil {
+	ui := &uiExtra{Lang: langOf(r)}
+	var reports map[string]Report
+	if p, ok, _ := s.store.ProjectOf(id); ok { // an unreadable project only hides the project part
+		ui.Project, reports = &p, s.store.ReportsOf(p)
+	}
+	ui.Leads = leadStates(report, id, ui.Project, reports)
+	if err := renderHTML(w, report, id, ui); err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка сторінки:", err)
 	}
 }

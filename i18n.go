@@ -45,6 +45,18 @@ var words = map[string][2]string{
 	"e.badLead":       {"Неправильна зачіпка", "Invalid lead"},
 	"e.badNode":       {"Неправильний вузол", "Invalid node"},
 
+	// the leads panel of the report page
+	"r.leads":     {"Зачіпки", "Leads"},
+	"r.inProject": {"У проєкті", "In the project"},
+	"r.dig":       {"Копати →", "Dig →"},
+	"r.notmine":   {"не моє", "not mine"},
+	"r.restore":   {"повернути", "restore"},
+	"r.checked":   {"перевірено", "checked"},
+	"r.findings":  {"знахідок", "findings"},
+	"r.open":      {"відкрити", "open"},
+	"r.also":      {"збіг: є ще в", "match: also in"},
+	"r.tile":      {"що можна копати далі", "what you can dig further"},
+
 	// the project page; its script gets them through /project/{id}/graph
 	"p.tree":     {"Дерево", "Tree"},
 	"p.graph":    {"Граф", "Graph"},
@@ -110,7 +122,11 @@ func setLang(w http.ResponseWriter, r *http.Request) {
 		lang = "en"
 	}
 	http.SetCookie(w, &http.Cookie{Name: "nyshka_lang", Value: lang, Path: "/", MaxAge: 365 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteStrictMode})
-	back := r.FormValue("back")
+	http.Redirect(w, r, localPath(r.FormValue("back")), http.StatusSeeOther)
+}
+
+// localPath keeps a return address on this site and drops the parameters that would start a scan again.
+func localPath(back string) string {
 	if back == "" || back[0] != '/' || len(back) > 1 && (back[1] == '/' || back[1] == '\\') {
 		back = "/"
 	}
@@ -123,6 +139,5 @@ func setLang(w http.ResponseWriter, r *http.Request) {
 		q.Del(k)
 	}
 	u.RawQuery = q.Encode()
-	back = u.String()
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	return u.String()
 }

@@ -48,7 +48,7 @@ func TestSignedUpLinksToTheSite(t *testing.T) {
 func TestUIReportOffersToCheckValues(t *testing.T) {
 	r := Report{Seed: mailSeed, Findings: []Finding{guess("nick", "bobdev", "https://github.com/x/y/commit/1"), guess("name", "Bob", "")}}
 	var ui, file bytes.Buffer
-	if err := renderHTML(&ui, r, "id"); err != nil {
+	if err := renderHTML(&ui, r, "id", nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := RenderHTML(&file, r); err != nil {

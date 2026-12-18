@@ -142,7 +142,7 @@ func TestIPQSOutOfCredits(t *testing.T) {
 func TestKeylessSourcesApart(t *testing.T) {
 	r := Report{Seed: phoneSeed, Sources: []SourceResult{{"Twilio Lookup", Skipped, ErrNoKey.Error()}, {"Довідник", Skipped, errRobot.Error()}}}
 	var b strings.Builder
-	if err := renderHTML(&b, r, ""); err != nil {
+	if err := renderHTML(&b, r, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	page := b.String()
