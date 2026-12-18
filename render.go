@@ -287,28 +287,36 @@ type uiExtra struct {
 
 // renderHTML adds navigation and the leads panel when the report is shown in the web interface under this ID.
 func renderHTML(w io.Writer, r Report, id string, ui *uiExtra) error {
-	view := htmlView(r, id)
+	if id != "" && ui == nil {
+		ui = &uiExtra{}
+	}
+	lang := "uk"
+	if ui != nil && ui.Lang == "en" {
+		lang = "en"
+	}
+	view := htmlView(r, id, lang)
+	view["Lang"] = lang // the export is always Ukrainian
 	css := reportCSS
 	if id != "" {
-		if ui == nil {
-			ui = &uiExtra{}
-		}
-		view["Page"], view["Lang"], view["Back"], view["Extra"] = "report", ui.Lang, "/report/"+id, ui
+		view["Page"], view["Back"], view["Extra"] = "report", "/report/"+id, ui
 		view["Cards"] = nil // the leads panel replaces the cards
 		lead := &view["Tiles"].([]tile)[1]
-		lead.N, lead.Note = len(ui.Leads), tr(ui.Lang, "r.tile")
+		lead.N, lead.Note = len(ui.Leads), tr(lang, "r.tile")
 		css += uiCSS
 	}
 	view["Script"], view["ScriptHash"], view["CSS"] = template.JS(reportJS), reportJSHash, template.CSS(css)
 	return reportTmpl.Execute(w, view)
 }
 
-// tableRow is a finding with a seed that the interface can check in one click.
+// tableRow is a finding with a seed that the interface can dig in one click.
 type tableRow struct {
 	Finding
-	Check      *Seed
+	Dig        *rowDig
 	Match, Svc string // see matchOf; the sources, joined by "|"
 }
+
+// rowDig is the form that digs a row's value from report From.
+type rowDig struct{ From, Key, Lang string }
 
 // sectionNames order the report by meaning; a type not listed here goes to "other".
 var sectionNames = [][2]string{{"wallet", "Гаманець"}, {"person", "Особа й організація"}, {"accounts", "Акаунти"}, {"contacts", "Контакти"},
@@ -449,11 +457,11 @@ func friendlyReason(reason string) string {
 
 type sourceLine struct{ Name, Reason string }
 
-func htmlView(r Report, id string) map[string]any {
+func htmlView(r Report, id, lang string) map[string]any {
 	var deeper []map[string]any
 	var prefixes []string
 	for i, d := range r.Deeper {
-		v := htmlView(d, id)
+		v := htmlView(d, id, lang)
 		v["P"] = fmt.Sprintf("d%d-", i+1)
 		v["Key"], v["Match"] = leadKey(d.Seed), underOf(d)
 		prefixes = append(prefixes, v["P"].(string))
@@ -488,7 +496,7 @@ func htmlView(r Report, id string) map[string]any {
 	for _, f := range findings {
 		row := tableRow{Finding: f, Match: matchOf(f, under), Svc: sourcesOf(f)}
 		if s, ok := checks[f.Type+" "+f.Value]; ok && id != "" { // a saved file has no server
-			row.Check = &s
+			row.Dig = &rowDig{id, leadKey(s), lang}
 		}
 		byType[f.Type] = append(byType[f.Type], row)
 		if f.Level == Fact {

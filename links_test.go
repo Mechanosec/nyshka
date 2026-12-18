@@ -48,7 +48,7 @@ func TestSignedUpLinksToTheSite(t *testing.T) {
 func TestUIReportOffersToCheckValues(t *testing.T) {
 	r := Report{Seed: mailSeed, Findings: []Finding{guess("nick", "bobdev", "https://github.com/x/y/commit/1"), guess("name", "Bob", "")}}
 	var ui, file bytes.Buffer
-	if err := renderHTML(&ui, r, "id", nil); err != nil {
+	if err := renderHTML(&ui, r, "id", &uiExtra{Lang: "en"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := RenderHTML(&file, r); err != nil {
@@ -59,10 +59,16 @@ func TestUIReportOffersToCheckValues(t *testing.T) {
 		s, _, _ = strings.Cut(s, "</td>")
 		return s
 	}
-	if !strings.Contains(row(ui.String()), `href="/?q=bobdev&amp;type=nick&amp;go=1"`) {
-		t.Error(row(ui.String()))
+	// The interface digs the value from this report, so the new scan joins the report's project.
+	for _, want := range []string{`<form class="dig" method="post" action="/dig">`, `name="from" value="id"`, `name="lead" value="nick:bobdev"`, ">Dig →</button>"} {
+		if !strings.Contains(row(ui.String()), want) {
+			t.Error("no", want, "in", row(ui.String()))
+		}
 	}
-	if strings.Contains(file.String(), `href="/?q=`) {
+	if strings.Contains(ui.String(), `href="/?q=`) {
+		t.Error("an unlinked scan is still offered")
+	}
+	if strings.Contains(file.String(), `href="/?q=`) || strings.Contains(file.String(), `action="/dig"`) {
 		t.Error("a saved file has links that only work in the interface")
 	}
 }

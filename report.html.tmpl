@@ -8,7 +8,7 @@
 {{define "table"}}<div class="wrap"><table>
 <thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Певність</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
 <tbody>{{range .}}{{$link := pageLink .Finding}}{{$m := .Match}}
-<tr data-match="{{.Match}}" data-svc="{{.Svc}}"><td class="type">{{label .Type}}{{with badge .Match}} <span class="m m-{{$m}}">{{.}}</span>{{end}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a class="open" href="{{$link}}" target="_blank" rel="noreferrer noopener">{{$link}}</a>{{end}}{{with .Check}} <a class="check" target="_blank" rel="noopener" href="/?q={{.Value}}&amp;type={{.Kind}}&amp;go=1">перевірити</a>{{end}}</td><td>{{template "level" .Level}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" target="_blank" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
+<tr data-match="{{.Match}}" data-svc="{{.Svc}}"><td class="type">{{label .Type}}{{with badge .Match}} <span class="m m-{{$m}}">{{.}}</span>{{end}}</td><td class="value">{{if ne $link .Value}}{{clean .Value}}{{end}}{{if $link}}{{if ne $link .Value}}<br>{{end}}<a class="open" href="{{$link}}" target="_blank" rel="noreferrer noopener">{{$link}}</a>{{end}}{{with .Dig}} <form class="dig" method="post" action="/dig"><input type="hidden" name="from" value="{{.From}}"><input type="hidden" name="lead" value="{{.Key}}"><button>{{t .Lang "r.dig"}}</button></form>{{end}}</td><td>{{template "level" .Level}}</td><td>{{range .Evidence}}<div>{{$u := web .URL}}{{if and $u (ne $u $link)}}<a href="{{$u}}" target="_blank" rel="noreferrer noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}} <span class="at">{{.At.Format "2006-01-02 15:04:05"}}</span></div>{{end}}</td></tr>{{end}}
 </tbody></table></div>{{end}}
 {{define "chip"}}{{$link := pageLink .Finding}}<li data-match="{{.Match}}" data-svc="{{.Svc}}">{{if $link}}<a class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}" href="{{$link}}" target="_blank" rel="noreferrer noopener" title="{{$link}}">{{else}}<span class="chip {{if eq .Level "fact"}}fact{{else}}guess{{end}}">{{end}}{{if ne .Match "exact"}}<span class="m m-{{.Match}}" aria-hidden="true">{{if eq .Match "variant"}}≈{{else}}→{{end}}</span>{{end}}{{clean .Value}}{{template "level" .Level}}{{with badge .Match}}<span class="sr"> ({{.}})</span>{{end}}{{if $link}}</a>{{else}}</span>{{end}}</li>{{end}}
 {{define "card"}}<article class="lead" data-key="{{.Key}}" data-match="{{.Match}}">
@@ -20,7 +20,7 @@
 <div class="bar">{{if .Anchor}}<a class="act" href="#{{.Anchor}}summary">Усе знайдене: {{.Total}}</a>{{else if .Check}}<span class="muted">Не перевірено: за один раз глибше йдуть до 5 зачіпок.</span>{{end}}
 <button type="button" class="act same" aria-pressed="false" hidden>Це той самий</button> <button type="button" class="act other" aria-pressed="false" hidden>Не той</button></div>
 </article>{{end}}
-{{define "panel"}}{{$id := .UI}}{{$x := .Extra}}{{$l := $x.Lang}}{{with $x.Leads}}<aside class="leadpanel" id="leads" aria-labelledby="leads-h">
+{{define "panel"}}{{$id := .UI}}{{$x := .Extra}}{{$l := .Lang}}{{with $x.Leads}}<aside class="leadpanel" id="leads" aria-labelledby="leads-h">
 <h2 id="leads-h">{{t $l "r.leads"}} · {{len .}}</h2>{{with $x.Project}}
 <p class="muted">{{t $l "r.inProject"}} <a href="/project/{{.ID}}">«{{.Name}}»</a></p>{{end}}
 <ul class="plain leadlist">{{range .}}<li class="{{.State}}"><b>{{if eq .State "notmine"}}<s>{{clean .Seed.Value}}</s>{{else}}{{clean .Seed.Value}}{{end}}</b>{{with .Why}}<small class="muted">{{.}}</small>{{end}}
@@ -51,7 +51,7 @@
 {{if .Failed}}<p class="muted">«Не відповіли» не означає «нічого немає». Спробуй пізніше.</p>{{end}}
 </details>{{end -}}
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

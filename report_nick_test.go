@@ -115,7 +115,7 @@ func TestOutsideLinksOpenNewTab(t *testing.T) {
 	if err := renderHTML(&b, r, "abc", nil); err != nil {
 		t.Fatal(err)
 	}
-	links := regexp.MustCompile(`<a [^>]*href="(https?:|/\?q=)[^>]*>`).FindAllString(b.String(), -1)
+	links := regexp.MustCompile(`<a [^>]*href="https?:[^>]*>`).FindAllString(b.String(), -1)
 	if len(links) < 3 {
 		t.Fatal(links)
 	}

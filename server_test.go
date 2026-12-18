@@ -192,7 +192,7 @@ func TestUIRunAndHistory(t *testing.T) {
 		t.Error(page)
 	}
 	page := u.send("GET", "/report/"+id, nil, nil).Body.String()
-	if !strings.Contains(page, "<nav") || !strings.Contains(page, "q=8.8.8.8") {
+	if !strings.Contains(page, "<nav") || !strings.Contains(page, `name="lead" value="ip:8.8.8.8"`) {
 		t.Error(page)
 	}
 	w := u.send("GET", "/report/"+id+"/export", nil, nil)

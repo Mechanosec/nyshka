@@ -96,7 +96,7 @@ func TestReportLeadPanel(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := u.send("GET", "/report/"+id, nil, nil).Body.String()
-	for _, want := range []string{`<aside class="leadpanel"`, `action="/dig"`, `name="from" value="` + id + `"`, `name="lead" value="email:owner@example.com"`, "Зачіпки · 2", "Копати →", "що можна копати далі",
+	for _, want := range []string{`<aside class="leadpanel"`, `action="/dig"`, `name="from" value="` + id + `"`, `name="lead" value="email:owner@example.com"`, "Зачіпки · 2", "Копати →", "що можна копати далі", `<html lang="uk">`,
 		`<input type="hidden" name="back" value="/report/` + id + `">`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("no %s", want)
@@ -108,7 +108,7 @@ func TestReportLeadPanel(t *testing.T) {
 		}
 	}
 	en := u.send("GET", "/report/"+id, nil, func(r *http.Request) { r.AddCookie(&http.Cookie{Name: "nyshka_lang", Value: "en"}) }).Body.String()
-	if !strings.Contains(en, "Leads · 2") || !strings.Contains(en, "Dig →") || !strings.Contains(en, ">Search</a>") {
+	if !strings.Contains(en, `<html lang="en">`) || !strings.Contains(en, "Leads · 2") || !strings.Contains(en, "Dig →") || !strings.Contains(en, ">Search</a>") {
 		t.Error("the panel is not in English")
 	}
 }
@@ -121,13 +121,18 @@ func TestReportLeadPanelInProject(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	child, _ := s.SaveReport(Report{Seed: Seed{KindPhone, "+380445550100"}, StartedAt: testTime, Findings: []Finding{fact("name", "Owner", "")}})
+	child, err := s.SaveReport(Report{Seed: Seed{KindPhone, "+380445550100"}, StartedAt: testTime, Findings: []Finding{fact("name", "Owner", "")}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	pid := newProjectVia(u, url.Values{"name": {"exampleshop"}})
-	s.UpdateProject(pid, func(p *Project) error {
+	if _, err := s.UpdateProject(pid, func(p *Project) error {
 		p.Scans = []ProjectScan{{Report: root}, {Report: child, Parent: root}}
 		p.NotMine = []string{"nick:exampleshop"}
 		return nil
-	})
+	}); err != nil {
+		t.Fatal(err)
+	}
 	page := u.send("GET", "/report/"+root, nil, nil).Body.String()
 	for _, want := range []string{`href="/project/` + pid + `"`, "exampleshop", "✔ перевірено · 1", `href="/report/` + child + `"`,
 		`<s>exampleshop</s>`, `action="/project/` + pid + `/notmine"`, `name="key" value="email:owner@example.com"`} {
