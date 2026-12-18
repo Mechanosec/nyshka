@@ -29,6 +29,8 @@ import (
 var (
 	//go:embed ui.html.tmpl
 	uiHTML string
+	//go:embed ui.css
+	uiCSS string
 	//go:embed ui.js
 	uiJS string
 
@@ -126,9 +128,10 @@ func newServer(env *Env, port string) *server {
 
 func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { s.page(w, "search", "Пошук", nil) })
-	mux.HandleFunc("GET /ui.css", asset("text/css; charset=utf-8", reportCSS))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { s.page(w, r, "search", "Пошук", nil) })
+	mux.HandleFunc("GET /ui.css", asset("text/css; charset=utf-8", reportCSS+uiCSS))
 	mux.HandleFunc("GET /ui.js", asset("text/javascript; charset=utf-8", uiJS))
+	mux.HandleFunc("POST /lang", setLang)
 	mux.HandleFunc("POST /run", s.run)
 	mux.HandleFunc("GET /history", s.history)
 	mux.HandleFunc("POST /history/delete", func(w http.ResponseWriter, r *http.Request) {
@@ -205,13 +208,13 @@ func (s *server) guard(next http.Handler) http.Handler {
 	})
 }
 
-func (s *server) page(w http.ResponseWriter, name, title string, data any) {
+func (s *server) page(w http.ResponseWriter, r *http.Request, name, title string, data any) {
 	s.mu.Lock()
 	flash := s.flash
 	s.flash = ""
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := uiTmpl.ExecuteTemplate(w, name, map[string]any{"Page": name, "Title": title, "Flash": flash, "Data": data, "Kinds": allKinds, "Sections": sectionNames}); err != nil {
+	if err := uiTmpl.ExecuteTemplate(w, name, map[string]any{"Page": name, "Title": title, "Flash": flash, "Data": data, "Kinds": allKinds, "Sections": sectionNames, "Lang": langOf(r), "Back": r.URL.RequestURI()}); err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка сторінки:", err)
 	}
 }
@@ -311,13 +314,13 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 	send(map[string]string{"done": id})
 }
 
-func (s *server) history(w http.ResponseWriter, _ *http.Request) {
+func (s *server) history(w http.ResponseWriter, r *http.Request) {
 	list, broken, err := s.store.History()
 	if err != nil {
 		http.Error(w, "Не вдалося прочитати історію: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	s.page(w, "history", "Історія", map[string]any{"List": list, "Broken": broken, "Dir": s.store.Data})
+	s.page(w, r, "history", "Історія", map[string]any{"List": list, "Broken": broken, "Dir": s.store.Data})
 }
 
 func (s *server) report(w http.ResponseWriter, r *http.Request) {
@@ -401,7 +404,7 @@ func (s *server) services(w http.ResponseWriter, r *http.Request) {
 	for _, c := range custom {
 		mine = append(mine, own{c, tail(keys[c.keyName()])})
 	}
-	s.page(w, "services", "Сервіси", map[string]any{"Built": built, "Custom": mine, "Path": s.store.Config, "Types": fieldTypes})
+	s.page(w, r, "services", "Сервіси", map[string]any{"Built": built, "Custom": mine, "Path": s.store.Config, "Types": fieldTypes})
 }
 
 func (s *server) saveKey(w http.ResponseWriter, r *http.Request) {

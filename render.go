@@ -263,6 +263,7 @@ func pageLink(f Finding) string {
 }
 
 var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
+	"t":     func(lang any, key string) string { l, _ := lang.(string); return tr(l, key) }, // lang may be missing in bare template tests
 	"clean": Clean, "label": label, "web": webURL, "pageLink": pageLink, "origin": origin,
 	"kind":  func(k Kind) string { return kindNames[k] },
 	"badge": func(m string) string { return matchBadges[m] },
@@ -280,6 +281,9 @@ func RenderHTML(w io.Writer, r Report) error { return renderHTML(w, r, "") }
 // renderHTML adds navigation when the report is shown in the web interface under this ID.
 func renderHTML(w io.Writer, r Report, id string) error {
 	view := htmlView(r, id)
+	if id != "" {
+		view["Page"], view["Lang"], view["Back"] = "report", "uk", "/" // ponytail: report nav stays Ukrainian until renderHTML learns the language
+	}
 	view["Script"], view["ScriptHash"], view["CSS"] = template.JS(reportJS), reportJSHash, template.CSS(reportCSS)
 	return reportTmpl.Execute(w, view)
 }

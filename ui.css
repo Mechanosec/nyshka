@@ -1,0 +1,4 @@
+nav .lang { display: inline-flex; gap: 0; }
+nav .lang button { font: inherit; font-family: var(--mono); font-size: .8rem; padding: .1rem .5rem; background: none; color: var(--muted, inherit); border: 1px solid var(--line); cursor: pointer; }
+nav .lang button + button { border-left: 0; }
+nav .lang button[aria-current] { color: var(--text); border-color: var(--accent); background: var(--line); }

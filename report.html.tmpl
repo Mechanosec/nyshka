@@ -1,7 +1,9 @@
-{{define "nav"}}<nav aria-label="Розділи nyshka"><b>nyshka</b>
-<a href="/"{{if eq . "search"}} aria-current="page"{{end}}>Пошук</a>
-<a href="/history"{{if eq . "history"}} aria-current="page"{{end}}>Історія</a>
-<a href="/services"{{if eq . "services"}} aria-current="page"{{end}}>Сервіси</a></nav>
+{{define "nav"}}<nav aria-label="{{t .Lang "nav.label"}}"><b>nyshka</b>
+<a href="/"{{if eq .Page "search"}} aria-current="page"{{end}}>{{t .Lang "nav.search"}}</a>
+<a href="/projects"{{if eq .Page "projects"}} aria-current="page"{{end}}>{{t .Lang "nav.projects"}}</a>
+<a href="/history"{{if eq .Page "history"}} aria-current="page"{{end}}>{{t .Lang "nav.history"}}</a>
+<a href="/services"{{if eq .Page "services"}} aria-current="page"{{end}}>{{t .Lang "nav.services"}}</a>
+<form class="lang" method="post" action="/lang" aria-label="{{t .Lang "nav.lang"}}"><input type="hidden" name="back" value="{{.Back}}"><button name="to" value="uk"{{if ne .Lang "en"}} aria-current="true"{{end}}>UK</button><button name="to" value="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>EN</button></form></nav>
 {{end}}{{define "level"}}{{if eq . "fact"}}<span class="lvl fact">факт</span>{{else}}<span class="lvl guess">гіпотеза</span>{{end}}{{end}}
 {{define "table"}}<div class="wrap"><table>
 <thead><tr><th><button type="button">Тип</button></th><th><button type="button">Значення</button></th><th><button type="button">Певність</button></th><th><button type="button">Джерело й час</button></th></tr></thead>
@@ -51,7 +53,7 @@
 {{.CSS}}</style>
 </head>
 <body data-key="{{.Key}}">
-{{if .UI}}{{template "nav" "report"}}<div class="bar"><a class="act" href="/report/{{.UI}}/export">Зберегти HTML</a></div>{{end}}
+{{if .UI}}{{template "nav" .}}<div class="bar"><a class="act" href="/report/{{.UI}}/export">Зберегти HTML</a></div>{{end}}
 <main>
 <h1>{{clean .R.Seed.Value}}</h1>
 <p class="muted">Тип: {{kind .R.Seed.Kind}}. Перевірено: {{.R.StartedAt.Format "2006-01-02 15:04:05 MST"}}</p>

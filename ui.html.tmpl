@@ -1,5 +1,5 @@
 {{define "top"}}<!DOCTYPE html>
-<html lang="uk">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
 <script src="/ui.js" defer></script>
 </head>
 <body>
-{{template "nav" .Page}}
+{{template "nav" .}}
 <h1>{{.Title}}</h1>
 {{if .Flash}}<section class="flash" role="status">{{clean .Flash}}</section>{{end}}
 {{end}}
