@@ -60,8 +60,8 @@ func langCookie(t *testing.T, w *httptest.ResponseRecorder) *http.Cookie {
 // Switching language must not start the scan again.
 func TestLangBackDropsGo(t *testing.T) {
 	u := newUI(t, nil)
-	w := u.send("POST", "/lang", url.Values{"to": {"en"}, "back": {"/?q=a.example&type=domain&go=1"}}, nil)
-	if got := w.Header().Get("Location"); got != "/?q=a.example&type=domain" {
+	w := u.send("POST", "/lang", url.Values{"to": {"en"}, "back": {"/project/20260101-000000-00000000?q=a.example&type=domain&go=1&run=1&dig=email%3Aa%40example.com&from=x"}}, nil)
+	if got := w.Header().Get("Location"); got != "/project/20260101-000000-00000000?q=a.example&type=domain" {
 		t.Error(got)
 	}
 }

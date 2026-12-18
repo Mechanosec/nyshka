@@ -226,7 +226,11 @@ if (run) {
     }
   };
 
-  run.addEventListener("submit", (event) => { event.preventDefault(); start(); });
+  run.addEventListener("submit", (event) => {
+    if (event.submitter?.id === "newProject") return; // a plain post: the project page starts the scan
+    event.preventDefault();
+    start();
+  });
   $("#stop").addEventListener("click", () => controller.abort());
 
   const query = new URLSearchParams(location.search);

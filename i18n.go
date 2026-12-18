@@ -14,6 +14,49 @@ var words = map[string][2]string{
 	"nav.services": {"Сервіси", "Services"},
 	"nav.projects": {"Проєкти", "Projects"},
 	"nav.lang":     {"Мова", "Language"},
+
+	"project.untitled": {"Без назви", "Untitled"},
+
+	// the projects list, the history column and the search page button
+	"pl.title":   {"Проєкти", "Projects"},
+	"pl.new":     {"Новий проєкт", "New project"},
+	"pl.name":    {"Назва проєкту", "Project name"},
+	"pl.create":  {"Створити", "Create"},
+	"pl.scans":   {"Сканів", "Scans"},
+	"pl.created": {"Створено", "Created"},
+	"pl.delete":  {"Видалити", "Delete"},
+	"pl.confirm": {"Видалити проєкт? Звіти лишаться в історії.", "Delete the project? Its reports stay in the history."},
+	"pl.deleted": {"Проєкт видалено, звіти лишились в історії.", "Project deleted, its reports stay in the history."},
+	"pl.empty":   {"Ще немає жодного проєкту.", "No projects yet."},
+	"pl.hint":    {"Проєкт збирає скани в дерево: який скан виріс з якої зачіпки. Звіти лежать лише на цьому комп'ютері.", "A project gathers scans into a tree: which scan grew from which lead. Reports stay on this computer only."},
+	"pl.project": {"Проєкт", "Project"},
+	"pl.move":    {"Перенести", "Move"},
+	"pl.moveTo":  {"Перенести звіт у проєкт", "Move the report into a project"},
+	"pl.inNew":   {"у новий проєкт", "into a new project"},
+	"pl.taken":   {"цей звіт уже в проєкті", "this report is already in a project"},
+
+	// the project page; its script gets them through /project/{id}/graph
+	"p.tree":     {"Дерево", "Tree"},
+	"p.graph":    {"Граф", "Graph"},
+	"p.inspect":  {"Інспектор", "Inspector"},
+	"p.search":   {"Скан у проєкті", "Scan in the project"},
+	"p.dig":      {"Копати", "Dig"},
+	"p.digging":  {"Копаю…", "Digging…"},
+	"p.open":     {"не перевірено", "not checked"},
+	"p.checked":  {"перевірено", "checked"},
+	"p.match":    {"збіг", "match"},
+	"p.notmine":  {"Не моє", "Not mine"},
+	"p.restore":  {"Повернути", "Restore"},
+	"p.note":     {"Нотатка", "Note"},
+	"p.save":     {"Зберегти", "Save"},
+	"p.report":   {"Повний звіт", "Full report"},
+	"p.findings": {"знахідок", "findings"},
+	"p.leads":    {"Зачіпки", "Leads"},
+	"p.legacy":   {"зі старого звіту, лише для читання", "from an old report, read only"},
+	"p.missing":  {"звіт видалено з історії", "the report was deleted from the history"},
+	"p.empty":    {"У проєкті ще немає сканів. Почни з пошуку вище.", "The project has no scans yet. Start with the search above."},
+	"p.serper":   {"Serper цього місяця", "Serper this month"},
+	"p.error":    {"Помилка", "Error"},
 }
 
 // langOf is "en" only when the visitor chose it; Ukrainian otherwise.
@@ -66,7 +109,9 @@ func setLang(w http.ResponseWriter, r *http.Request) {
 		u, _ = url.Parse("/")
 	}
 	q := u.Query() // ponytail: re-encodes the query; the scan must not restart on a language switch
-	q.Del("go")
+	for _, k := range []string{"go", "run", "dig", "from"} {
+		q.Del(k)
+	}
 	u.RawQuery = q.Encode()
 	back = u.String()
 	http.Redirect(w, r, back, http.StatusSeeOther)

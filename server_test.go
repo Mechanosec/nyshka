@@ -74,7 +74,7 @@ func TestUIRejectsOutsiders(t *testing.T) {
 			}
 		}
 	}
-	for _, path := range []string{"/run", "/keys", "/keys/delete", "/services", "/services/try", "/services/delete", "/history/delete", "/history/clear"} {
+	for _, path := range []string{"/run", "/keys", "/keys/delete", "/services", "/services/try", "/services/delete", "/history/delete", "/history/clear", "/projects", "/projects/delete", "/project/x/notmine", "/project/x/note", "/dig", "/history/move"} {
 		w := u.send("POST", path, url.Values{}, func(r *http.Request) {
 			r.Header.Set("Sec-Fetch-Site", "same-site")
 			r.Header.Set("Origin", "http://127.0.0.1:3000")
@@ -82,7 +82,7 @@ func TestUIRejectsOutsiders(t *testing.T) {
 		if w.Code != 403 {
 			t.Errorf("foreign POST %s: %d", path, w.Code)
 		}
-		if w := u.send("GET", path, nil, nil); path != "/services" && w.Code < 400 {
+		if w := u.send("GET", path, nil, nil); path != "/services" && path != "/projects" && w.Code < 400 {
 			t.Errorf("GET %s changes something: %d", path, w.Code)
 		}
 	}

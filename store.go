@@ -193,6 +193,8 @@ type Saved struct {
 	Seed           Seed
 	StartedAt      time.Time
 	Facts, Guesses int
+	Project        string // "" outside a project
+	ProjectName    string
 }
 
 var reportID = regexp.MustCompile(`^\d{8}-\d{6}-[0-9a-f]{8}$`)
@@ -253,6 +255,13 @@ func (s *Store) History() (out []Saved, broken int, err error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, 0, nil
 	}
+	projects, _ := s.Projects() // a missing project column must not hide the history
+	in := map[string]Project{}
+	for _, p := range projects {
+		for _, x := range p.Scans {
+			in[x.Report] = p
+		}
+	}
 	for _, f := range files {
 		id := strings.TrimSuffix(f.Name(), ".json")
 		if !reportID.MatchString(id) {
@@ -263,7 +272,8 @@ func (s *Store) History() (out []Saved, broken int, err error) {
 			broken++ // one damaged file must not hide the others
 			continue
 		}
-		out = append(out, Saved{id, r.Seed, r.StartedAt, len(byLevel(r, Fact)), len(byLevel(r, Hypothesis))})
+		p := in[id]
+		out = append(out, Saved{id, r.Seed, r.StartedAt, len(byLevel(r, Fact)), len(byLevel(r, Hypothesis)), p.ID, p.Name})
 	}
 	slices.SortFunc(out, func(a, b Saved) int { return cmp.Or(b.StartedAt.Compare(a.StartedAt), strings.Compare(a.ID, b.ID)) })
 	return out, broken, err

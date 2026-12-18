@@ -22,6 +22,7 @@
 <select class="field" id="type" name="type"><option value="">Тип: визначити самому</option>{{range .Kinds}}<option value="{{.}}">{{kind .}}</option>{{end}}</select>
 <button class="act main" id="start">Перевірити</button>
 <button class="act" id="stop" type="button" hidden>Зупинити</button>
+<button class="act" id="newProject" formaction="/projects" formmethod="post" formnovalidate>{{t .Lang "pl.new"}}</button>
 </div>
 <p id="kind" class="muted" aria-live="polite"></p>
 <p class="muted">Приклади: <button type="button" class="example" data-q="kyivstar.ua">kyivstar.ua</button> <button type="button" class="example" data-q="nasa" data-type="nick">nasa</button> <button type="button" class="example" data-q="torvalds@linux-foundation.org">torvalds@linux-foundation.org</button> <button type="button" class="example" data-q="+380800300466">+380800300466</button> <button type="button" class="example" data-q="1.1.1.1">1.1.1.1</button> <button type="button" class="example" data-q="0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe" title="Гаманець Ethereum Foundation">0xde0B…7BAe</button></p>
@@ -50,13 +51,33 @@
 <p class="muted">Звіти зберігаються лише на цьому комп'ютері: {{.Data.Dir}}/history</p>
 {{if .Data.Broken}}<p class="fail">Пошкоджених звітів, які не вдалося прочитати: {{.Data.Broken}}</p>{{end}}
 {{if .Data.List}}<section><div class="wrap"><table>
-<thead><tr><th>Зачіпка</th><th>Тип</th><th>Коли</th><th>Знайдено</th><th></th></tr></thead>
+<thead><tr><th>Зачіпка</th><th>Тип</th><th>Коли</th><th>Знайдено</th><th>{{t .Lang "pl.project"}}</th><th></th></tr></thead>
 <tbody>{{range .Data.List}}<tr><td class="value"><a href="/report/{{.ID}}">{{clean .Seed.Value}}</a></td><td>{{kind .Seed.Kind}}</td><td>{{.StartedAt.Local.Format "2006-01-02 15:04"}}</td>
 <td>фактів {{.Facts}}, гіпотез {{.Guesses}}</td>
+<td>{{if .Project}}<a href="/project/{{.Project}}">{{clean .ProjectName}}</a>{{else}}<form class="bar" method="post" action="/history/move"><input type="hidden" name="id" value="{{.ID}}">
+<select class="field" name="project" aria-label="{{t $.Lang "pl.moveTo"}}"><option value="new">{{t $.Lang "pl.inNew"}}</option>{{range $.Data.Projects}}<option value="{{.ID}}">{{clean .Name}}</option>{{end}}</select>
+<button class="act">{{t $.Lang "pl.move"}}</button></form>{{end}}</td>
 <td><form method="post" action="/history/delete" data-confirm="Видалити цей звіт? Повернути його не можна."><input type="hidden" name="id" value="{{.ID}}"><button class="act" aria-label="Видалити звіт {{clean .Seed.Value}}">Видалити</button></form></td></tr>{{end}}</tbody>
 </table></div></section>
 <div class="bar"><form method="post" action="/history/clear" data-confirm="Видалити всі звіти? Повернути їх не можна."><button class="act risk">Видалити всі</button></form></div>
 {{else}}<section>Ще немає жодного звіту. <a href="/">Перевірити щось</a></section>{{end}}
+</body></html>{{end}}
+
+{{define "projects"}}{{template "top" .}}
+<p class="muted">{{t .Lang "pl.hint"}}</p>
+<form class="bar" method="post" action="/projects"><label class="sr" for="name">{{t .Lang "pl.name"}}</label>
+<input class="field grow" id="name" name="name" maxlength="200" autocomplete="off" placeholder="{{t .Lang "pl.name"}}">
+<button class="act main">{{t .Lang "pl.create"}}</button></form>
+{{if .Data}}<section><div class="wrap"><table>
+<thead><tr><th>{{t .Lang "pl.project"}}</th><th>{{t .Lang "pl.scans"}}</th><th>{{t .Lang "pl.created"}}</th><th></th></tr></thead>
+<tbody>{{range .Data}}<tr><td class="value"><a href="/project/{{.ID}}">{{clean .Name}}</a></td><td>{{len .Scans}}</td><td>{{.Created.Local.Format "2006-01-02 15:04"}}</td>
+<td><form method="post" action="/projects/delete" data-confirm="{{t $.Lang "pl.confirm"}}"><input type="hidden" name="id" value="{{.ID}}"><button class="act" aria-label="{{t $.Lang "pl.delete"}} {{clean .Name}}">{{t $.Lang "pl.delete"}}</button></form></td></tr>{{end}}</tbody>
+</table></div></section>
+{{else}}<section>{{t .Lang "pl.empty"}}</section>{{end}}
+</body></html>{{end}}
+
+{{define "project"}}{{template "top" .}}
+<main id="project" data-id="{{.Data}}"></main>
 </body></html>{{end}}
 
 {{define "services"}}{{template "top" .}}
