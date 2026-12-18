@@ -70,10 +70,12 @@ func TestUpdateProjectConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			s.UpdateProject(p.ID, func(p *Project) error {
+			if _, err := s.UpdateProject(p.ID, func(p *Project) error {
 				p.Scans = append(p.Scans, ProjectScan{Report: fmt.Sprint(i)})
 				return nil
-			})
+			}); err != nil {
+				t.Error(err)
+			}
 		}()
 	}
 	wg.Wait()
@@ -214,5 +216,32 @@ func TestLeadStates(t *testing.T) {
 	}
 	if l := got[2]; l.State != "notmine" {
 		t.Error(l)
+	}
+	again := "20261218-100400-00000005" // a second scan of the same nick adds no duplicate
+	p.Scans = append(p.Scans, ProjectScan{Report: again})
+	reports[again] = reports[nickID]
+	delete(reports, phoneID) // the checking report is gone: still checked, nothing to open
+	got = leadStates(root, rootID, &p, reports)
+	if l := got[0]; l.State != "checked" || l.Scan != "" || l.Total != 0 {
+		t.Error(l)
+	}
+	if l := got[1]; !slices.Equal(l.Also, []string{"exampleshop"}) {
+		t.Error(l.Also)
+	}
+}
+
+func TestGraphNotMineAndNotes(t *testing.T) {
+	p, reports := testProject([]Finding{fact("phone", "+380445550100", ""), fact("email", "owner@example.com", "")}, nil)
+	p.NotMine = []string{"email:owner@example.com", "phone:+380445550100"}
+	p.Notes = map[string]string{rootID: "root note", "email:owner@example.com": "lead note"}
+	g := buildGraph(p, reports)
+	if n := nodeOf(g, rootID); n.Note != "root note" || n.NotMine {
+		t.Error(n)
+	}
+	if n := nodeOf(g, "email:owner@example.com"); n.Note != "lead note" || !n.NotMine {
+		t.Error(n)
+	}
+	if n := nodeOf(g, phoneID); !n.NotMine {
+		t.Error(n)
 	}
 }

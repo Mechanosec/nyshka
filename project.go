@@ -44,7 +44,8 @@ func (s *Store) projectPath(id string) (string, error) {
 }
 
 func (s *Store) NewProject(name string) (Project, error) {
-	p := Project{ID: newID(time.Now()), Name: name, Created: time.Now(), Scans: []ProjectScan{}}
+	now := time.Now()
+	p := Project{ID: newID(now), Name: name, Created: now, Scans: []ProjectScan{}}
 	path, err := s.projectPath(p.ID)
 	if err != nil {
 		return p, err
@@ -84,6 +85,8 @@ func (s *Store) UpdateProject(id string, change func(*Project) error) (Project, 
 
 // DeleteProject removes the project file only; its reports stay in the history.
 func (s *Store) DeleteProject(id string) error {
+	projectMu.Lock() // so a running UpdateProject cannot write it back
+	defer projectMu.Unlock()
 	path, err := s.projectPath(id)
 	if err != nil {
 		return err
@@ -272,7 +275,7 @@ type leadState struct {
 	Key   string
 	Why   string
 	State string   // "open", "checked", "notmine"
-	Scan  string   // the report that checked it
+	Scan  string   // the report that checked it; "" when it is gone or legacy
 	Total int      // its findings
 	Also  []string // seed values of other scans in the project with this key
 }
@@ -295,14 +298,17 @@ func (s *leadState) check(p Project, id string, reports map[string]Report) {
 	for _, x := range p.Scans {
 		r, ok := reports[x.Report]
 		if seed := scanSeed(x, reports); s.State == "open" && leadKey(seed) == s.Key {
-			s.State, s.Scan, s.Total = "checked", x.Report, len(r.Findings)
+			s.State, s.Total = "checked", len(r.Findings)
+			if ok {
+				s.Scan = x.Report
+			}
 		}
 		for _, d := range r.Deeper {
 			if s.State == "open" && leadKey(d.Seed) == s.Key {
 				s.State, s.Total = "checked", len(d.Findings)
 			}
 		}
-		if ok && x.Report != id && slices.ContainsFunc(NextSeeds(r.Seed, r.Findings), func(l Lead) bool { return leadKey(l.Seed) == s.Key }) {
+		if ok && x.Report != id && !slices.Contains(s.Also, r.Seed.Value) && slices.ContainsFunc(NextSeeds(r.Seed, r.Findings), func(l Lead) bool { return leadKey(l.Seed) == s.Key }) {
 			s.Also = append(s.Also, r.Seed.Value)
 		}
 	}
