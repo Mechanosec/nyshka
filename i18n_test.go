@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -30,7 +31,7 @@ func TestLangSwitch(t *testing.T) {
 	if c == "" {
 		t.Fatal("no language cookie", w.Header())
 	}
-	page := u.send("GET", "/", nil, func(r *http.Request) { r.AddCookie(w.Result().Cookies()[0]) })
+	page := u.send("GET", "/", nil, func(r *http.Request) { r.AddCookie(langCookie(t, w)) })
 	if body := page.Body.String(); !strings.Contains(body, `<html lang="en">`) || !strings.Contains(body, "Projects") {
 		t.Error("page is not English")
 	}
@@ -43,5 +44,24 @@ func TestLangBackStaysLocal(t *testing.T) {
 		if w.Code != 303 || w.Header().Get("Location") != "/" {
 			t.Errorf("%q -> %d %q", back, w.Code, w.Header().Get("Location"))
 		}
+	}
+}
+
+func langCookie(t *testing.T, w *httptest.ResponseRecorder) *http.Cookie {
+	for _, c := range w.Result().Cookies() {
+		if c.Name == "nyshka_lang" {
+			return c
+		}
+	}
+	t.Fatal("no language cookie")
+	return nil
+}
+
+// Switching language must not start the scan again.
+func TestLangBackDropsGo(t *testing.T) {
+	u := newUI(t, nil)
+	w := u.send("POST", "/lang", url.Values{"to": {"en"}, "back": {"/?q=a.example&type=domain&go=1"}}, nil)
+	if got := w.Header().Get("Location"); got != "/?q=a.example&type=domain" {
+		t.Error(got)
 	}
 }

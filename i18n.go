@@ -61,8 +61,13 @@ func setLang(w http.ResponseWriter, r *http.Request) {
 	if back == "" || back[0] != '/' || len(back) > 1 && (back[1] == '/' || back[1] == '\\') {
 		back = "/"
 	}
-	if _, err := url.ParseRequestURI(back); err != nil {
-		back = "/"
+	u, err := url.ParseRequestURI(back)
+	if err != nil {
+		u, _ = url.Parse("/")
 	}
+	q := u.Query() // ponytail: re-encodes the query; the scan must not restart on a language switch
+	q.Del("go")
+	u.RawQuery = q.Encode()
+	back = u.String()
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
