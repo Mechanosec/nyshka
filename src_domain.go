@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -339,7 +340,7 @@ func rdapDomain(ctx context.Context, env *Env, domain string) ([]Finding, error)
 		c, owner := o.card("registrant"), link
 		if hiddenRe.MatchString(cmp.Or(c["org"], c["fn"])) { // .com and .org registries keep a thin record
 			for _, l := range o.Links {
-				if l.Rel == "related" && strings.HasPrefix(l.Href, "https://") {
+				if l.Rel == "related" && publicURL(ctx, env, l.Href) {
 					if r, ok, _ := rdapGet(ctx, env, l.Href); ok {
 						c, owner = r.card("registrant"), l.Href
 					}
@@ -371,4 +372,28 @@ func rdapDomain(ctx context.Context, env *Env, domain string) ([]Finding, error)
 		return out, nil
 	}
 	return nil, nil
+}
+
+// publicURL tells whether a link read from another server's answer leads to the public internet:
+// a forged answer must not make nyshka ask a router, a cloud metadata service or the user's own machine.
+// ponytail: checks the name once, so DNS rebinding between this and the request is not covered;
+// a dialer that checks the address it connects to would close that.
+func publicURL(ctx context.Context, env *Env, link string) bool {
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "https" || !strings.Contains(u.Hostname(), ".") {
+		return false
+	}
+	if _, err := netip.ParseAddr(u.Hostname()); err == nil {
+		return false // registrars publish names, not addresses
+	}
+	ips, err := env.DNS.LookupNetIP(ctx, "ip", rooted(u.Hostname()))
+	if err != nil || len(ips) == 0 {
+		return false
+	}
+	for _, ip := range ips {
+		if ip = ip.Unmap(); !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() {
+			return false
+		}
+	}
+	return true
 }

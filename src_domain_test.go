@@ -187,7 +187,7 @@ func TestRDAPAsksTheRegistrar(t *testing.T) {
 		"entities":[{"roles":["registrar"],"vcardArray":["vcard",[["fn",{},"text","Best Registrar"]]]}]}`
 	full := `{"entities":[{"roles":["registrant"],"vcardArray":["vcard",[["fn",{},"text","Redacted for Privacy"],
 		["org",{},"text","Example Foundation"],["adr",{},"text",["","","REDACTED FOR PRIVACY","","Oregon","","US"]]]]}]}`
-	env := &Env{Client: stubClient(t, map[string]Response{
+	env := &Env{DNS: fakeDNS{ip: []netip.Addr{netip.MustParseAddr("192.0.2.80")}}, Client: stubClient(t, map[string]Response{
 		"https://rdap.org/domain/example.org":            {200, []byte(thin)},
 		"https://rdap.registrar.test/domain/EXAMPLE.ORG": {200, []byte(full)},
 	})}
@@ -196,4 +196,18 @@ func TestRDAPAsksTheRegistrar(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantList(t, got, "registrar=Best Registrar", "site_owner=Example Foundation", "address=Oregon, US")
+	// The link comes from another server's answer: it must not lead into the local network.
+	for _, c := range []struct{ href, ip string }{{"https://127.0.0.1/x", ""}, {"https://[::1]/x", ""}, {"https://localhost/x", "127.0.0.1"},
+		{"https://rdap.registrar.test/x", "10.0.0.5"}, {"https://rdap.registrar.test/x", "169.254.169.254"}, {"https://intranet/x", "192.0.2.80"}} {
+		dns := fakeDNS{err: &net.DNSError{IsNotFound: true}}
+		if c.ip != "" {
+			dns = fakeDNS{ip: []netip.Addr{netip.MustParseAddr(c.ip)}}
+		}
+		env := &Env{DNS: dns, Client: stubClient(t, map[string]Response{
+			"https://rdap.org/domain/example.org": {200, []byte(strings.Replace(thin, "https://rdap.registrar.test/domain/EXAMPLE.ORG", c.href, 1))},
+		})}
+		if got, _ := domainRun(t, "RDAP", "example.org", env); slices.ContainsFunc(got, func(s string) bool { return strings.HasPrefix(s, "site_owner") }) {
+			t.Error(c, got)
+		}
+	}
 }
