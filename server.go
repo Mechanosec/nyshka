@@ -245,7 +245,7 @@ func (s *server) page(w http.ResponseWriter, r *http.Request, name, title string
 // back returns to a page and shows the outcome there.
 func (s *server) back(w http.ResponseWriter, r *http.Request, to, ok string, err error) {
 	if err != nil {
-		ok = "Помилка: " + err.Error()
+		ok = tr(langOf(r), "p.error") + ": " + err.Error()
 	}
 	s.mu.Lock()
 	s.flash = ok
@@ -300,6 +300,8 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 	env.Exact = r.PostFormValue("exact") != ""
 	if parent.Options != nil { // a dig repeats the options of the scan it grew from
 		env.Extended, env.Exact = parent.Options.Extended, parent.Options.Exact
+	} else if parentID != "" { // a report older than saved options: the main page defaults
+		env.Extended, env.Exact = true, false
 	}
 	env.Progress = func(p Progress) {
 		if p.Names != nil {
@@ -352,7 +354,14 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 				x.Lead = &leads[i]
 			}
 		}
-		if _, err := s.store.UpdateProject(project, func(p *Project) error { p.Scans = append(p.Scans, x); return nil }); err != nil {
+		if _, err := s.store.UpdateProject(project, func(p *Project) error {
+			p.Scans = append(p.Scans, x)
+			if note, ok := p.Notes[r.PostFormValue("lead")]; ok && x.Lead != nil { // the note on the lead moves to its scan
+				delete(p.Notes, r.PostFormValue("lead"))
+				p.Notes[id] = note
+			}
+			return nil
+		}); err != nil {
 			send(map[string]string{"error": tr(langOf(r), "e.notInProject") + err.Error()})
 			return
 		}
@@ -468,8 +477,10 @@ func (s *server) newProject(w http.ResponseWriter, r *http.Request) {
 	to := "/project/" + p.ID
 	if q != "" {
 		v := url.Values{"q": {q}, "run": {"1"}}
-		if t := r.PostFormValue("type"); t != "" {
-			v.Set("type", t)
+		for _, k := range []string{"type", "extended", "exact"} {
+			if t := r.PostFormValue(k); t != "" {
+				v.Set(k, t)
+			}
 		}
 		to += "?" + v.Encode()
 	}

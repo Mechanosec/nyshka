@@ -461,7 +461,7 @@ func htmlView(r Report, id, lang string) map[string]any {
 	var deeper []map[string]any
 	var prefixes []string
 	for i, d := range r.Deeper {
-		v := htmlView(d, id, lang)
+		v := htmlView(d, "", lang) // its rows are not leads of report id
 		v["P"] = fmt.Sprintf("d%d-", i+1)
 		v["Key"], v["Match"] = leadKey(d.Seed), underOf(d)
 		prefixes = append(prefixes, v["P"].(string))

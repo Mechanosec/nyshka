@@ -281,14 +281,15 @@ type leadState struct {
 }
 
 // leadStates lists the leads of report r (id) and how far the project got with each.
-// Without a project every lead is open: there is nothing to compare with.
+// Without a project only the report's own legacy Deeper checks count.
 func leadStates(r Report, id string, p *Project, reports map[string]Report) []leadState {
+	if p == nil {
+		p, reports = &Project{Scans: []ProjectScan{{Report: id}}}, map[string]Report{id: r}
+	}
 	var out []leadState
 	for _, l := range NextSeeds(r.Seed, r.Findings) {
 		s := leadState{Seed: l.Seed, Key: leadKey(l.Seed), Why: origin(&l.From), State: "open"}
-		if p != nil {
-			s.check(*p, id, reports)
-		}
+		s.check(*p, id, reports)
 		out = append(out, s)
 	}
 	return out

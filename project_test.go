@@ -245,3 +245,14 @@ func TestGraphNotMineAndNotes(t *testing.T) {
 		t.Error(n)
 	}
 }
+
+// Leads the report already checked with the old Deeper stay checked without a project.
+func TestLeadStatesLegacyWithoutProject(t *testing.T) {
+	from := fact("email", "owner@example.com", "")
+	root := Report{Seed: Seed{KindDomain, "example-shop.ua"}, Findings: []Finding{from},
+		Deeper: []Report{{Seed: Seed{KindEmail, "owner@example.com"}, From: &from, Findings: []Finding{fact("nick", "exampleshop", "")}}}}
+	got := leadStates(root, rootID, nil, map[string]Report{rootID: root})
+	if len(got) != 1 || got[0].State != "checked" || got[0].Total != 1 || got[0].Scan != "" {
+		t.Error(got)
+	}
+}

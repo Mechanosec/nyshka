@@ -252,3 +252,50 @@ func TestRunRefusesUnknownPlace(t *testing.T) {
 		t.Error(w.Code, w.Header(), w.Body)
 	}
 }
+
+// A dig from a report made before options were saved runs like the main page: Extended on, Exact off.
+func TestRunParentWithoutOptions(t *testing.T) {
+	u := newUI(t, nil)
+	from := leadReport(t, u.s.store, nil)
+	child, _ := runDone(t, u.send("POST", "/run", url.Values{"q": {"owner@example.com"}, "parent": {from}, "lead": {"email:owner@example.com"}, "exact": {"1"}}, nil).Body.String())
+	if r, _ := u.s.store.LoadReport(child); r.Options == nil || *r.Options != (ScanOptions{Extended: true}) {
+		t.Errorf("%+v", r.Options)
+	}
+}
+
+// The options of the main page form reach the first scan of a new project.
+func TestNewProjectKeepsOptions(t *testing.T) {
+	u := newUI(t, nil)
+	loc := u.send("POST", "/projects", url.Values{"q": {"example-shop.ua"}, "extended": {"1"}, "exact": {"1"}}, nil).Header().Get("Location")
+	if !strings.Contains(loc, "exact=1") || !strings.Contains(loc, "extended=1") {
+		t.Error(loc)
+	}
+	if loc := u.send("POST", "/projects", url.Values{"q": {"example-shop.ua"}}, nil).Header().Get("Location"); strings.Contains(loc, "ext") {
+		t.Error(loc)
+	}
+}
+
+// A note on an open lead follows the lead into the scan that checks it.
+func TestNoteFollowsDug(t *testing.T) {
+	u := newUI(t, nil)
+	from := leadReport(t, u.s.store, nil)
+	u.send("POST", "/dig", url.Values{"from": {from}, "lead": {"email:owner@example.com"}}, nil)
+	list, _ := u.s.store.Projects()
+	pid := list[0].ID
+	u.send("POST", "/project/"+pid+"/note", url.Values{"node": {"email:owner@example.com"}, "text": {"call back"}}, nil)
+	child, _ := runDone(t, u.send("POST", "/run", url.Values{"q": {"owner@example.com"}, "project": {pid}, "parent": {from}, "lead": {"email:owner@example.com"}}, nil).Body.String())
+	p, _ := u.s.store.LoadProject(pid)
+	if len(p.Notes) != 1 || p.Notes[child] != "call back" {
+		t.Error(p.Notes)
+	}
+}
+
+// The flash of a failed form speaks the page language.
+func TestBackTranslated(t *testing.T) {
+	u := newUI(t, nil)
+	en := langCookie(t, u.send("POST", "/lang", url.Values{"to": {"en"}, "back": {"/"}}, nil))
+	u.send("POST", "/history/move", url.Values{"id": {"bad"}, "project": {"new"}}, func(r *http.Request) { r.AddCookie(en) })
+	if page := u.send("GET", "/history", nil, func(r *http.Request) { r.AddCookie(en) }).Body.String(); !strings.Contains(page, "Error: ") || strings.Contains(page, "Помилка: ") {
+		t.Error("flash is not English")
+	}
+}

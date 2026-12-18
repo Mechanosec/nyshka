@@ -149,3 +149,17 @@ func TestReportLeadPanelInProject(t *testing.T) {
 		t.Error(w.Header())
 	}
 }
+
+// Rows of an old Deeper block are not leads of this report: no Dig button there.
+func TestNoDigInDeeperRows(t *testing.T) {
+	u := newUI(t, nil)
+	from := fact("email", "owner@example.com", "")
+	id, err := u.s.store.SaveReport(Report{Seed: Seed{KindDomain, "example-shop.ua"}, StartedAt: testTime, Findings: []Finding{from},
+		Deeper: []Report{{Seed: Seed{KindEmail, "owner@example.com"}, From: &from, Findings: []Finding{fact("phone", "+380445550100", "")}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := u.send("GET", "/report/"+id, nil, nil).Body.String(); strings.Contains(page, `value="phone:&#43;380445550100"`) || !strings.Contains(page, "&#43;380445550100") {
+		t.Error("a nested row can be dug from the top report")
+	}
+}

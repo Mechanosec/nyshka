@@ -16,6 +16,7 @@ let words = {};
 let byId = new Map();
 let selected = "";
 let runs = 0;
+let stale = false; // the inspector skipped a change while a note had focus
 let nodeEls = new Map(); // node id -> its <g>
 let links = []; // drawn edges: {e, path, label}
 let shown = []; // nodes on the graph
@@ -99,7 +100,8 @@ function render() {
   $("#treeCount").textContent = `${scans} · ${leads}`;
   renderTree(hidden);
   renderGraph(hidden);
-  if (!document.activeElement?.matches("textarea.note")) renderInspector(); // keep a note being typed
+  if (document.activeElement?.matches("textarea.note")) stale = true; // keep a note being typed; its blur catches up
+  else renderInspector();
 }
 
 function renderTree(hidden) {
@@ -371,6 +373,7 @@ function actions(n) {
 }
 
 function renderInspector() {
+  stale = false;
   const head = $("#inspHead"), body = $("#insp");
   const n = byId.get(selected);
   if (!n) {
@@ -446,18 +449,21 @@ function renderInspector() {
   note.setAttribute("aria-label", w("p.note"));
   note.addEventListener("blur", () => {
     if (note.value.trim() !== (n.note ?? "")) load(`/project/${pid}/note`, { node: n.id, text: note.value.trim() });
+    else if (stale) setTimeout(() => { if (!document.activeElement?.matches("textarea.note")) renderInspector(); }); // a dig ended meanwhile
   });
   out.push(note);
   body.replaceChildren(...out);
 }
 
-function digLead(n) {
+// The scan grows from parent (default: the scan the lead node hangs under); the server takes its options.
+function digLead(n, parent = n.parent) {
   if (!n.open || n.not_mine || digging(n)) return;
-  scan(n.label, n.kind, n.parent, n.id);
+  scan(n.label, n.kind, parent, n.id);
 }
 
 // scan runs one check in the project and follows its stream; several may run at once.
-async function scan(q, type, parent = "", lead = "") {
+// options apply to a root scan only; the main page has Extended on by default.
+async function scan(q, type, parent = "", lead = "", options = { extended: "1" }) {
   const id = ++runs;
   const run = { q, parent, lead, total: 0, done: 0 };
   pending.set(id, run);
@@ -465,7 +471,7 @@ async function scan(q, type, parent = "", lead = "") {
   if (byId.has(selected)) renderInspector();
   let report = "";
   try {
-    const res = await fetch("/run", { method: "POST", body: new URLSearchParams({ q, type, project: pid, parent, lead }) });
+    const res = await fetch("/run", { method: "POST", body: new URLSearchParams({ q, type, project: pid, parent, lead, ...options }) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let rest = "";
@@ -490,7 +496,7 @@ async function scan(q, type, parent = "", lead = "") {
   pending.delete(id);
   renderPending();
   const ok = await load();
-  if (document.activeElement?.matches("textarea.note")) return; // a note being typed stays put
+  if (document.activeElement?.matches("textarea.note")) return void (stale = true); // a note being typed stays put
   if (ok) select(report || selected);
   else renderInspector(); // the dig button must not stay "digging"
 }
@@ -528,10 +534,10 @@ for (const pane of panes) {
   if (!(await load())) return;
   if (params.has("dig")) {
     const key = params.get("dig"), from = params.get("from");
-    const lead = graph.nodes.find((n) => n.open && n.id === key && n.parent === from);
+    const lead = graph.nodes.find((n) => n.open && n.id === key); // one node per key, under the first scan having it
     if (lead) {
       select(lead.id);
-      digLead(lead);
+      digLead(lead, from);
     } else select(graph.nodes.find((n) => keyOf(n) === key)?.id ?? from); // already checked
-  } else if (params.get("run") === "1" && params.get("q")) scan(params.get("q"), params.get("type") ?? "");
+  } else if (params.get("run") === "1" && params.get("q")) scan(params.get("q"), params.get("type") ?? "", "", "", { extended: params.get("extended") ?? "", exact: params.get("exact") ?? "" });
 })();
