@@ -277,3 +277,22 @@ func TestRunSavesOptionsAndNeverDigs(t *testing.T) {
 		t.Fatal("the form still offers the deeper check")
 	}
 }
+
+func TestProjectAssets(t *testing.T) {
+	u := newUI(t, nil)
+	for path, mime := range map[string]string{"/project.js": "text/javascript", "/project.css": "text/css"} {
+		if w := u.send("GET", path, nil, nil); w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), mime) || w.Body.Len() < 100 {
+			t.Error(path, w.Code, w.Header().Get("Content-Type"))
+		}
+	}
+	id := newProjectVia(u, url.Values{"name": {"exampleshop"}})
+	page := u.send("GET", "/project/"+id, nil, nil).Body.String()
+	for _, want := range []string{`<script src="/project.js" defer></script>`, `<link rel="stylesheet" href="/project.css">`, `name="project" value="` + id + `"`, `action="/lang"`} {
+		if !strings.Contains(page, want) {
+			t.Error("missing", want)
+		}
+	}
+	if strings.Count(page, "<script") != 1 || strings.Contains(page, "style=") || strings.Contains(page, "<style") {
+		t.Error("inline script or style:", page)
+	}
+}

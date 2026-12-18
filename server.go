@@ -35,6 +35,10 @@ var (
 	uiCSS string
 	//go:embed ui.js
 	uiJS string
+	//go:embed project.css
+	projectCSS string
+	//go:embed project.js
+	projectJS string
 
 	uiTmpl = template.Must(template.Must(reportTmpl.Clone()).Parse(uiHTML))
 )
@@ -135,6 +139,8 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { s.page(w, r, "search", "Пошук", nil) })
 	mux.HandleFunc("GET /ui.css", asset("text/css; charset=utf-8", reportCSS+uiCSS))
 	mux.HandleFunc("GET /ui.js", asset("text/javascript; charset=utf-8", uiJS))
+	mux.HandleFunc("GET /project.css", asset("text/css; charset=utf-8", projectCSS))
+	mux.HandleFunc("GET /project.js", asset("text/javascript; charset=utf-8", projectJS))
 	mux.HandleFunc("POST /lang", setLang)
 	mux.HandleFunc("POST /run", s.run)
 	mux.HandleFunc("GET /history", s.history)

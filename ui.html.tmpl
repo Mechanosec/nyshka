@@ -76,8 +76,66 @@
 {{else}}<section>{{t .Lang "pl.empty"}}</section>{{end}}
 </body></html>{{end}}
 
-{{define "project"}}{{template "top" .}}
-<main id="project" data-id="{{.Data}}"></main>
+{{define "project"}}<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · nyshka</title>
+<link rel="stylesheet" href="/project.css">
+<script src="/project.js" defer></script>
+</head>
+<body>
+<header class="bar">
+{{template "nav" .}}
+<div class="pill">{{t .Lang "p.project"}} <b>{{.Title}}</b></div>
+<div class="pill" id="counts"></div>
+<div class="pill busy" id="runs" role="status" hidden></div>
+<div class="pill err" id="msg" role="alert" hidden></div>
+{{if .Flash}}<div class="pill" role="status">{{clean .Flash}}</div>{{end}}
+<div class="grow"></div>
+<div class="pill" id="serper" title="{{t .Lang "p.serper"}}"></div>
+<div class="pill keys"><kbd>/</kbd> {{t .Lang "p.kSearch"}} · <kbd>g</kbd> {{t .Lang "p.kGraph"}} · <kbd>d</kbd> {{t .Lang "p.kDig"}} · <kbd>esc</kbd> {{t .Lang "p.kClear"}}</div>
+</header>
+<main class="tiles" id="project" data-id="{{.Data}}">
+<section class="pane" aria-labelledby="tree-h">
+<div class="ph"><span class="t" id="tree-h">{{t .Lang "p.tree"}}</span><span class="k" id="treeCount"></span></div>
+<form id="scan" class="prompt">
+<input type="hidden" name="project" value="{{.Data}}">
+<span class="ps" aria-hidden="true">❯</span>
+<label class="sr" for="q">{{t .Lang "p.search"}}</label>
+<input id="q" name="q" required autocomplete="off" placeholder="{{t .Lang "p.search"}}">
+<label class="sr" for="type">{{t .Lang "p.typeLabel"}}</label>
+<select id="type" name="type"><option value="">{{t .Lang "p.auto"}}</option>{{range .Kinds}}<option value="{{.}}">{{t $.Lang (print "p.k." .)}}</option>{{end}}</select>
+<button class="btn pri">{{t .Lang "p.start"}}</button>
+</form>
+<div class="body" id="tree"></div>
+</section>
+<section class="pane focus" aria-labelledby="graph-h">
+<div class="ph"><span class="t" id="graph-h">{{t .Lang "p.graph"}}</span><span class="k">{{t .Lang "p.hint"}}</span></div>
+<div class="canvas">
+<svg id="graph" tabindex="0" role="img" aria-label="{{t .Lang "p.graph"}}">
+<defs>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="bg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#cba6f7" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#313244"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="url(#grid)"/><rect width="100%" height="100%" fill="url(#bg)"/>
+<g id="world"></g>
+</svg>
+</div>
+<div class="legend">
+<span><i class="dot d-domain"></i>{{t .Lang "p.k.domain"}}</span><span><i class="dot d-phone"></i>{{t .Lang "p.k.phone"}}</span>
+<span><i class="dot d-email"></i>{{t .Lang "p.k.email"}}</span><span><i class="dot d-nick"></i>{{t .Lang "p.k.nick"}}</span>
+<span><i class="dot d-ip"></i>{{t .Lang "p.k.ip"}}</span><span><i class="dot d-wallet"></i>{{t .Lang "p.k.wallet"}}</span>
+<span><i class="dot d-open"></i>{{t .Lang "p.k.open"}}</span><span class="x">╌ {{t .Lang "p.k.cross"}}</span>
+</div>
+</section>
+<section class="pane" aria-labelledby="insp-h">
+<div class="ph" id="inspHead"><span class="t" id="insp-h">{{t .Lang "p.inspect"}}</span></div>
+<div class="body" id="insp"><p class="dim">{{t .Lang "p.pick"}}</p></div>
+</section>
+</main>
 </body></html>{{end}}
 
 {{define "services"}}{{template "top" .}}
