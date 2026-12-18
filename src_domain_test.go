@@ -179,3 +179,21 @@ func TestWayback(t *testing.T) {
 	}
 	wantList(t, got, "subdomain=old.example.com", "archived_url=http://Old.example.com:80/a", "archived_url=https://example.com/b")
 }
+
+// .com and .org registries keep only a thin record; the registrar's own RDAP names the owner.
+func TestRDAPAsksTheRegistrar(t *testing.T) {
+	thin := `{"links":[{"rel":"self","href":"https://rdap.verisign.com/com/v1/domain/example.org"},
+		{"rel":"related","href":"https://rdap.registrar.test/domain/EXAMPLE.ORG","type":"application/rdap+json"}],
+		"entities":[{"roles":["registrar"],"vcardArray":["vcard",[["fn",{},"text","Best Registrar"]]]}]}`
+	full := `{"entities":[{"roles":["registrant"],"vcardArray":["vcard",[["fn",{},"text","Redacted for Privacy"],
+		["org",{},"text","Example Foundation"],["adr",{},"text",["","","REDACTED FOR PRIVACY","","Oregon","","US"]]]]}]}`
+	env := &Env{Client: stubClient(t, map[string]Response{
+		"https://rdap.org/domain/example.org":            {200, []byte(thin)},
+		"https://rdap.registrar.test/domain/EXAMPLE.ORG": {200, []byte(full)},
+	})}
+	got, err := domainRun(t, "RDAP", "example.org", env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "registrar=Best Registrar", "site_owner=Example Foundation", "address=Oregon, US")
+}

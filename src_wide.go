@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/x509"
 	"encoding/base64"
@@ -22,6 +23,9 @@ var wikidataProps = map[string][2]string{
 	"P856": {"link", ""}, "P2002": {"link", "https://x.com/"}, "P2003": {"link", "https://www.instagram.com/"},
 	"P2013": {"link", "https://www.facebook.com/"}, "P3789": {"link", "https://t.me/"}, "P4264": {"link", "https://www.linkedin.com/company/"},
 	"P2397": {"link", "https://www.youtube.com/channel/"}, "P2037": {"link", "https://github.com/"}, "P1329": {"phone", ""}, "P968": {"email", ""},
+	"P127": {"company_info", "власник: "}, "P749": {"company_info", "материнська компанія: "}, "P112": {"company_info", "засновник: "},
+	"P169": {"company_info", "керівник у різні роки: "}, "P159": {"company_info", "штаб-квартира: "}, "P17": {"company_info", "країна: "},
+	"P571": {"company_info", "заснована: "}, "P3125": {"company_code", ""}, "P1278": {"lei", ""},
 }
 
 // siteAddresses are the spellings of a home page address.
@@ -53,7 +57,7 @@ func wikidata(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 	for p := range wikidataProps {
 		props = append(props, "wdt:"+p)
 	}
-	q := `SELECT ?i ?iLabel ?p ?x WHERE { ` + match + ` OPTIONAL { VALUES ?p {` + strings.Join(sortedUnique(props), " ") + `} ?i ?p ?x }
+	q := `SELECT ?i ?iLabel ?p ?x ?xLabel WHERE { ` + match + ` OPTIONAL { VALUES ?p {` + strings.Join(sortedUnique(props), " ") + `} ?i ?p ?x }
 		SERVICE wikibase:label { bd:serviceParam wikibase:language "uk,en" } } LIMIT 100`
 	r, err := env.Client.Get(ctx, "https://query.wikidata.org/sparql?format=json&query="+url.QueryEscape(q), nil)
 	if err != nil {
@@ -63,9 +67,10 @@ func wikidata(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 	var body struct {
 		Results *struct {
 			Bindings []struct {
-				I     value
-				Label value `json:"iLabel"`
-				P, X  value
+				I      value
+				Label  value `json:"iLabel"`
+				P, X   value
+				XLabel value `json:"xLabel"`
 			}
 		}
 	}
@@ -81,6 +86,16 @@ func wikidata(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		prop := wikidataProps[b.P.Value[strings.LastIndex(b.P.Value, "/")+1:]]
 		v := prop[1] + b.X.Value
 		switch prop[0] {
+		case "company_info":
+			shown := cmp.Or(b.XLabel.Value, b.X.Value)
+			if d, _, ok := strings.Cut(shown, "T00:00:00Z"); ok {
+				shown = d
+			}
+			if !strings.HasPrefix(shown, "http") { // an item without a label in uk or en
+				out = append(out, guess("company_info", prop[1]+shown, b.I.Value))
+			}
+		case "company_code", "lei":
+			out = append(out, guess(prop[0], b.X.Value, b.I.Value))
 		case "link":
 			if v = asLink(v); v != "" && !(seed.Kind == KindDomain && slices.Contains(siteAddresses(seed.Value), v)) {
 				out = append(out, guess("link", v, b.I.Value))
@@ -287,6 +302,9 @@ func soaAndCAA(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		}
 		if body.Status == nil || *body.Status != 0 && *body.Status != 3 { // 3 is "no such name"
 			return out, errors.New("DNS-сервер повернув помилку")
+		}
+		if typ == "SOA" && *body.Status == 3 {
+			return []Finding{fact("domain_status", "такого імені немає в DNS (NXDOMAIN): домен не продовжено, видалено або ще не зареєстровано", link)}, nil
 		}
 		for _, a := range body.Answer {
 			if f := strings.Fields(a.Data); a.Type == 6 && len(f) > 1 {

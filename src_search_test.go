@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -133,5 +134,29 @@ func TestSearchSaysWhatWasAsked(t *testing.T) {
 	want := fmt.Sprintf("Google: запитів %d", len(searchQueries(phoneSeed)))
 	if s := r.Sources[0]; s.Status != Empty || !strings.Contains(s.Reason, want) {
 		t.Fatalf("%+v", s)
+	}
+}
+
+// Serper's free plan refuses some quoted queries, such as a quoted domain; the same words
+// without quotes are allowed, and the page filter still asks for the exact value.
+func TestSearchRetriesWithoutQuotes(t *testing.T) {
+	var asked []string
+	env := &Env{Getenv: withKey("NYSHKA_SERPER_KEY"), Client: fakeClient(func(r *http.Request) (*http.Response, error) {
+		b, _ := io.ReadAll(r.Body)
+		var in struct{ Q string }
+		json.Unmarshal(b, &in)
+		asked = append(asked, in.Q)
+		if strings.Contains(in.Q, `"`) {
+			return reply(400, `{"message":"Query pattern not allowed for free accounts.","statusCode":400}`), nil
+		}
+		return reply(200, `{"organic":[{"title":"Shop","link":"https://www.instagram.com/example.com/","snippet":"Тел. 093"}]}`), nil
+	})}
+	env.Client.Backoff = 0
+	got, _, err := runSource(t, []Source{SearchSource()}, searchName, env, Seed{KindDomain, "example.com"})
+	if err != nil || len(got) == 0 {
+		t.Fatal(got, err)
+	}
+	if !slices.Contains(asked, `@example.com`) || !slices.Contains(asked, `example.com -site:example.com`) {
+		t.Errorf("%q", asked)
 	}
 }

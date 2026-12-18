@@ -147,6 +147,9 @@ func SearchSource() Source {
 				}
 			}
 			pages, err := search(ctx, env, key, q)
+			if loose := strings.ReplaceAll(q, `"`, ""); err == errPlan && loose != q { // the free plan refuses some quoted queries
+				pages, err = search(ctx, env, key, loose)
+			}
 			if err == errPlan {
 				refused = err
 				continue

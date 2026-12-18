@@ -262,3 +262,29 @@ func TestSiteOwnLinksAreNotTheOwners(t *testing.T) {
 		t.Error(f)
 	}
 }
+
+// A domain that is gone says so first, so empty DNS and WHOIS read as a cause, not a failure.
+func TestSOASaysDomainIsGone(t *testing.T) {
+	env := &Env{Client: fakeClient(func(r *http.Request) (*http.Response, error) { return reply(200, `{"Status":3}`), nil })}
+	got, err := domainRun(t, "DNS SOA і CAA", "example.com", env)
+	if err != nil || len(got) != 1 || !strings.HasPrefix(got[0], "domain_status=такого імені немає в DNS") {
+		t.Error(got, err)
+	}
+}
+
+// Wikidata knows who owns a company, who leads it, where and since when, and its official codes.
+func TestWikidataCompany(t *testing.T) {
+	row := func(p, x, label string) string {
+		return `{"i":{"value":"http://www.wikidata.org/entity/Q1"},"iLabel":{"value":"Приклад"},"p":{"value":"http://www.wikidata.org/prop/direct/` + p +
+			`"},"x":{"value":"` + x + `"},"xLabel":{"value":"` + label + `"}}`
+	}
+	body := `{"results":{"bindings":[` + strings.Join([]string{row("P127", "http://www.wikidata.org/entity/Q2", "VEON"),
+		row("P169", "http://www.wikidata.org/entity/Q3", "Олександр Комаров"), row("P159", "http://www.wikidata.org/entity/Q4", "Київ"),
+		row("P571", "1994-12-01T00:00:00Z", "1994-12-01T00:00:00Z"), row("P3125", "21673832", "21673832"), row("P1278", "2549001ABCDEF", "2549001ABCDEF")}, ",") + `]}}`
+	got, _, err := domainOne(t, "Wikidata", 200, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantList(t, got, "org=Приклад", "company_info=власник: VEON", "company_info=керівник у різні роки: Олександр Комаров", "company_info=штаб-квартира: Київ",
+		"company_info=заснована: 1994-12-01", "company_code=21673832", "lei=2549001ABCDEF")
+}

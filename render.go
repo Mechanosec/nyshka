@@ -31,7 +31,7 @@ var labels = map[string]string{
 	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
 	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
 	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
-	"cross_link": "Зв'язок акаунтів", "refers_to": "Посилається на", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "linked": "Прив'язані входи", "owns_email": "Акаунт цієї пошти", "avatar_hash": "Хеш аватара", "region": "Регіон", "address": "Адреса", "activity": "Діяльність", "phone_name": "Підпис номера", "rating": "Оцінка номера", "review": "Відгук", "last_seen": "Остання активність", "age": "Вік",
+	"cross_link": "Зв'язок акаунтів", "refers_to": "Посилається на", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "linked": "Прив'язані входи", "owns_email": "Акаунт цієї пошти", "avatar_hash": "Хеш аватара", "region": "Регіон", "address": "Адреса", "activity": "Діяльність", "phone_name": "Підпис номера", "rating": "Оцінка номера", "review": "Відгук", "last_seen": "Остання активність", "age": "Вік", "company_info": "Про компанію",
 	"analytics_id": "ID аналітики", "dns_history": "Історія DNS", "blocklist": "У чорному списку", "cloud": "Хмара", "ssh_key": "Ключ SSH", "audience": "Аудиторія", "lei": "LEI (міжнародний код юрособи)", "wallet": "Гаманець", "ens": "Ім'я ENS", "chain": "Мережа", "balance": "Баланс", "tx_count": "Транзакцій", "received": "Отримано всього", "breach_summary": "Підсумок витоків",
 }
 
@@ -299,7 +299,7 @@ var sectionOfType = map[string]string{}
 
 func init() {
 	for section, types := range map[string]string{
-		"person":   "name nick age job_title org site_owner company_code lei address activity",
+		"person":   "name nick age job_title org site_owner company_info company_code lei address activity",
 		"accounts": "account profile repo signed_up cross_link refers_to link bio joined last_seen audience linked owns_email",
 		"contacts": "email phone pgp_key ssh_key mail_domain carrier line_type format phone_name rating review",
 		"leaks":    "breach_summary breach leaked infected spam blocklist",

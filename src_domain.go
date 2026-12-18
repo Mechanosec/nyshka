@@ -74,7 +74,7 @@ func DomainSources(domain string) []Source {
 		{Name: "crt.sh", Timeout: slowTimeout, Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
 			return crtsh(ctx, env, domain)
 		}},
-		{Name: "Wayback", Timeout: slowTimeout, Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
+		{Name: "Wayback", Timeout: archiveTimeout, Run: func(ctx context.Context, env *Env, _ Seed) ([]Finding, error) {
 			return wayback(ctx, env, domain)
 		}},
 		txtSource("DMARC", "dmarc", "_dmarc."+domain, "v=DMARC1"),
@@ -103,6 +103,7 @@ func DomainSources(domain string) []Source {
 		rapidDNS(domain),
 		arquivo(domain),
 		{Name: "Intelligence X", Run: intelx},
+		{Name: "Архів сайту", Timeout: archiveTimeout, Run: siteArchive},
 	}
 	if strings.HasSuffix(domain, ".ua") {
 		out = append(out, Source{Name: "WHOIS .ua", Run: whoisUA})
@@ -208,6 +209,7 @@ type rdapObject struct {
 	Status                                  []string
 	Events                                  []struct{ EventAction, EventDate string }
 	Nameservers                             []struct{ LdhName string }
+	Links                                   []struct{ Rel, Href string }
 	Entities                                []struct {
 		Roles      []string
 		VcardArray []json.RawMessage
@@ -265,7 +267,7 @@ func (o rdapObject) card(role string) map[string]string {
 			case []any:
 				var parts []string
 				for _, x := range v {
-					if s, _ := x.(string); strings.TrimSpace(s) != "" {
+					if s, _ := x.(string); strings.TrimSpace(s) != "" && !hiddenRe.MatchString(s) {
 						parts = append(parts, strings.TrimSpace(s))
 					}
 				}
@@ -325,35 +327,46 @@ func rdapDomain(ctx context.Context, env *Env, domain string) ([]Finding, error)
 			continue
 		}
 		var out []Finding
-		add := func(typ, value string) {
+		add := func(typ, value, link string) {
 			if value != "" {
 				out = append(out, fact(typ, value, link))
 			}
 		}
 		if d != domain {
-			add("registered_domain", d)
+			add("registered_domain", d, link)
 		}
-		add("registrar", o.entityName("registrar", ""))
-		if c := o.card("registrant"); !hiddenRe.MatchString(cmp.Or(c["org"], c["fn"])) {
-			add("site_owner", cmp.Or(c["org"], c["fn"]))
-			add("address", c["adr"])
+		add("registrar", o.entityName("registrar", ""), link)
+		c, owner := o.card("registrant"), link
+		if hiddenRe.MatchString(cmp.Or(c["org"], c["fn"])) { // .com and .org registries keep a thin record
+			for _, l := range o.Links {
+				if l.Rel == "related" && strings.HasPrefix(l.Href, "https://") {
+					if r, ok, _ := rdapGet(ctx, env, l.Href); ok {
+						c, owner = r.card("registrant"), l.Href
+					}
+					break
+				}
+			}
+		}
+		if !hiddenRe.MatchString(cmp.Or(c["org"], c["fn"])) {
+			add("site_owner", cmp.Or(c["org"], c["fn"]), owner)
+			add("address", c["adr"], owner)
 			if e := strings.ToLower(c["email"]); realEmail(e) && !hiddenRe.MatchString(e) {
-				add("email", e)
+				add("email", e, owner)
 			}
 		}
 		for _, action := range [][2]string{{"registration", "registered"}, {"expiration", "expires"}} {
 			for _, e := range o.Events {
 				if e.EventAction == action[0] {
 					day, _, _ := strings.Cut(e.EventDate, "T")
-					add(action[1], day)
+					add(action[1], day, link)
 				}
 			}
 		}
 		for _, s := range o.Status {
-			add("domain_status", s)
+			add("domain_status", s, link)
 		}
 		for _, ns := range o.Nameservers {
-			add("ns", trimDot(ns.LdhName))
+			add("ns", trimDot(ns.LdhName), link)
 		}
 		return out, nil
 	}
