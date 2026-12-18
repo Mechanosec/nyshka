@@ -298,9 +298,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 		send(map[string]any{"seed": p.Seed.Value, "result": p.Result, "rows": rows})
 	}
 	report := investigate(r.Context(), &env, seed)
-	if r.PostFormValue("deep") != "" && r.Context().Err() == nil {
-		report.Deeper = goDeeper(r.Context(), &env, pickDeep(NextSeeds(seed, report.Findings)))
-	}
+	report.Options = &ScanOptions{Extended: env.Extended, Exact: env.Exact}
 	LinkAvatars(&report)
 	if r.Context().Err() != nil {
 		return // stopped by the user: a partial report would look complete later

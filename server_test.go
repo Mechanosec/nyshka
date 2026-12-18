@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -175,8 +176,8 @@ func TestUIRunAndHistory(t *testing.T) {
 	if !strings.Contains(out, `"section":"infra"`) {
 		t.Error(out)
 	}
-	// Both options are on by default: they are what people turn on every time.
-	if page := u.send("GET", "/", nil, nil).Body.String(); !strings.Contains(page, `name="deep" value="1" checked`) || !strings.Contains(page, `name="extended" value="1" checked`) {
+	// The extended option is on by default: people turn it on every time.
+	if page := u.send("GET", "/", nil, nil).Body.String(); !strings.Contains(page, `name="extended" value="1" checked`) {
 		t.Error("options are off by default")
 	}
 	if page := u.send("GET", "/", nil, nil).Body.String(); !strings.Contains(page, `data-sec="accounts"`) {
@@ -252,5 +253,27 @@ func TestUICustomService(t *testing.T) {
 	u.send("POST", "/services/delete", url.Values{"name": {"Мій"}}, nil)
 	if l, _ := u.s.store.Services(); len(l) != 0 {
 		t.Error(l)
+	}
+}
+
+func TestRunSavesOptionsAndNeverDigs(t *testing.T) {
+	u := newUI(t, nil)
+	w := u.send("POST", "/run", url.Values{"q": {"example-shop.ua"}, "type": {"domain"}, "exact": {"1"}, "deep": {"1"}}, nil)
+	var id string
+	for _, line := range strings.Split(w.Body.String(), "\n") {
+		var e struct{ Done string }
+		if json.Unmarshal([]byte(line), &e) == nil && e.Done != "" {
+			id = e.Done
+		}
+	}
+	rep, err := u.s.store.LoadReport(id)
+	if err != nil {
+		t.Fatal(err, w.Body.String())
+	}
+	if rep.Options == nil || *rep.Options != (ScanOptions{Exact: true}) || len(rep.Deeper) != 0 {
+		t.Fatalf("%+v %d", rep.Options, len(rep.Deeper))
+	}
+	if strings.Contains(u.send("GET", "/", nil, nil).Body.String(), `name="deep"`) {
+		t.Fatal("the form still offers the deeper check")
 	}
 }

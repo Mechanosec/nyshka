@@ -49,8 +49,15 @@ type Report struct {
 	Findings  []Finding      `json:"findings"`
 	Sources   []SourceResult `json:"sources"`
 	Next      []string       `json:"next"`
-	Deeper    []Report       `json:"deeper,omitempty"` // filled by --deep
-	From      *Finding       `json:"from,omitempty"`   // the finding that led to a nested report
+	Deeper    []Report       `json:"deeper,omitempty"`  // filled by --deep
+	From      *Finding       `json:"from,omitempty"`    // the finding that led to a nested report
+	Options   *ScanOptions   `json:"options,omitempty"` // how the scan was run; nil in old reports
+}
+
+// ScanOptions are the switches a scan was started with.
+type ScanOptions struct {
+	Extended bool `json:"extended"`
+	Exact    bool `json:"exact"`
 }
 
 // Merge joins findings with the same type and value. A fact outranks a hypothesis.
