@@ -183,7 +183,7 @@ func TestUIRunAndHistory(t *testing.T) {
 	if page := u.send("GET", "/", nil, nil).Body.String(); !strings.Contains(page, `data-sec="accounts"`) {
 		t.Error("no live sections on the search page")
 	}
-	list, _, _ := u.s.store.History()
+	list, _, _ := u.s.store.History(nil)
 	if len(list) != 1 {
 		t.Fatal(list)
 	}
@@ -210,7 +210,7 @@ func TestStoppedRunIsNotSaved(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	u.send("POST", "/run", url.Values{"q": {"example.com"}}, func(r *http.Request) { *r = *r.WithContext(ctx) })
-	if list, _, _ := u.s.store.History(); len(list) != 0 {
+	if list, _, _ := u.s.store.History(nil); len(list) != 0 {
 		t.Error(list)
 	}
 }

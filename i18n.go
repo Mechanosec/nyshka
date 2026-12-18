@@ -35,6 +35,16 @@ var words = map[string][2]string{
 	"pl.inNew":   {"у новий проєкт", "into a new project"},
 	"pl.taken":   {"цей звіт уже в проєкті", "this report is already in a project"},
 
+	// errors of the project routes
+	"e.noProject":     {"Проєкт не знайдено", "Project not found"},
+	"e.noReport":      {"Звіт не знайдено", "Report not found"},
+	"e.noParent":      {"Батьківський звіт не знайдено", "Parent report not found"},
+	"e.foreignParent": {"Батьківський скан не з цього проєкту", "The parent scan is not in this project"},
+	"e.notInProject":  {"Звіт збережено, але не в проєкт: ", "The report is saved, but not in the project: "},
+	"e.projects":      {"Не вдалося прочитати проєкти: ", "Could not read the projects: "},
+	"e.badLead":       {"Неправильна зачіпка", "Invalid lead"},
+	"e.badNode":       {"Неправильний вузол", "Invalid node"},
+
 	// the project page; its script gets them through /project/{id}/graph
 	"p.tree":     {"Дерево", "Tree"},
 	"p.graph":    {"Граф", "Graph"},

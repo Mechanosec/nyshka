@@ -275,7 +275,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	project, parentID := r.PostFormValue("project"), r.PostFormValue("parent")
-	parent, err := s.place(&project, parentID)
+	parent, err := s.place(langOf(r), &project, parentID)
 	if err != nil {
 		fail(w, err)
 		return
@@ -347,7 +347,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if _, err := s.store.UpdateProject(project, func(p *Project) error { p.Scans = append(p.Scans, x); return nil }); err != nil {
-			send(map[string]string{"error": "Звіт збережено, але не в проєкт: " + err.Error()})
+			send(map[string]string{"error": tr(langOf(r), "e.notInProject") + err.Error()})
 			return
 		}
 		done["project"] = project
@@ -357,10 +357,10 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 
 // place checks, before a scan starts, where it goes: the parent must be in the project,
 // and a parent outside any project gets one made around it.
-func (s *server) place(project *string, parentID string) (parent Report, err error) {
+func (s *server) place(lang string, project *string, parentID string) (parent Report, err error) {
 	if parentID != "" {
 		if parent, err = s.store.LoadReport(parentID); err != nil {
-			return parent, errors.New("батьківський звіт не знайдено")
+			return parent, errors.New(tr(lang, "e.noParent"))
 		}
 		if *project == "" {
 			p, err := s.projectFor(parentID, parent)
@@ -375,10 +375,10 @@ func (s *server) place(project *string, parentID string) (parent Report, err err
 	}
 	p, err := s.store.LoadProject(*project)
 	if err != nil {
-		return parent, errors.New("проєкт не знайдено")
+		return parent, errors.New(tr(lang, "e.noProject"))
 	}
 	if parentID != "" && !slices.ContainsFunc(p.Scans, func(x ProjectScan) bool { return x.Report == parentID }) {
-		return parent, errors.New("батьківський скан не з цього проєкту")
+		return parent, errors.New(tr(lang, "e.foreignParent"))
 	}
 	return parent, nil
 }
@@ -401,7 +401,7 @@ func (s *server) dig(w http.ResponseWriter, r *http.Request) {
 	from, lead := r.PostFormValue("from"), r.PostFormValue("lead")
 	report, err := s.store.LoadReport(from)
 	if err != nil {
-		http.Error(w, "Звіт не знайдено", http.StatusNotFound)
+		http.Error(w, tr(langOf(r), "e.noReport"), http.StatusNotFound)
 		return
 	}
 	p, err := s.projectFor(from, report)
@@ -417,7 +417,7 @@ func (s *server) move(w http.ResponseWriter, r *http.Request) {
 	id, to := r.PostFormValue("id"), r.PostFormValue("project")
 	report, err := s.store.LoadReport(id)
 	if err != nil {
-		s.back(w, r, "/history", "", errors.New("звіт не знайдено"))
+		s.back(w, r, "/history", "", errors.New(tr(langOf(r), "e.noReport")))
 		return
 	}
 	s.placing.Lock()
@@ -444,7 +444,7 @@ func (s *server) move(w http.ResponseWriter, r *http.Request) {
 func (s *server) projects(w http.ResponseWriter, r *http.Request) {
 	list, err := s.store.Projects()
 	if err != nil {
-		http.Error(w, "Не вдалося прочитати проєкти: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, tr(langOf(r), "e.projects")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	s.page(w, r, "projects", tr(langOf(r), "pl.title"), list)
@@ -461,7 +461,11 @@ func (s *server) newProject(w http.ResponseWriter, r *http.Request) {
 	}
 	to := "/project/" + p.ID
 	if q != "" {
-		to += "?" + url.Values{"q": {q}, "type": {r.PostFormValue("type")}, "run": {"1"}}.Encode()
+		v := url.Values{"q": {q}, "run": {"1"}}
+		if t := r.PostFormValue("type"); t != "" {
+			v.Set("type", t)
+		}
+		to += "?" + v.Encode()
 	}
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
@@ -469,7 +473,7 @@ func (s *server) newProject(w http.ResponseWriter, r *http.Request) {
 func (s *server) project(w http.ResponseWriter, r *http.Request) {
 	p, err := s.store.LoadProject(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Проєкт не знайдено", http.StatusNotFound)
+		http.Error(w, tr(langOf(r), "e.noProject"), http.StatusNotFound)
 		return
 	}
 	s.page(w, r, "project", p.Name, p.ID)
@@ -483,7 +487,7 @@ func (s *server) changeProject(w http.ResponseWriter, r *http.Request, change fu
 		p, err = s.store.UpdateProject(id, change)
 	}
 	if errors.Is(err, fs.ErrNotExist) {
-		answer(w, 404, map[string]string{"error": "проєкт не знайдено"})
+		answer(w, 404, map[string]string{"error": tr(langOf(r), "e.noProject")})
 		return
 	}
 	if err != nil {
@@ -498,7 +502,7 @@ func (s *server) changeProject(w http.ResponseWriter, r *http.Request, change fu
 func (s *server) notMine(w http.ResponseWriter, r *http.Request) {
 	key, on := r.PostFormValue("key"), r.PostFormValue("on") != ""
 	if key == "" || len(key) > 500 {
-		fail(w, errors.New("неправильна зачіпка"))
+		fail(w, errors.New(tr(langOf(r), "e.badLead")))
 		return
 	}
 	s.changeProject(w, r, func(p *Project) error {
@@ -513,7 +517,7 @@ func (s *server) notMine(w http.ResponseWriter, r *http.Request) {
 func (s *server) note(w http.ResponseWriter, r *http.Request) {
 	node, text := r.PostFormValue("node"), []rune(strings.TrimSpace(r.PostFormValue("text")))
 	if node == "" || len(node) > 500 {
-		fail(w, errors.New("неправильний вузол"))
+		fail(w, errors.New(tr(langOf(r), "e.badNode")))
 		return
 	}
 	s.changeProject(w, r, func(p *Project) error {
@@ -530,12 +534,12 @@ func (s *server) note(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) history(w http.ResponseWriter, r *http.Request) {
-	list, broken, err := s.store.History()
+	projects, _ := s.store.Projects() // a missing project column must not hide the history
+	list, broken, err := s.store.History(projects)
 	if err != nil {
 		http.Error(w, "Не вдалося прочитати історію: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	projects, _ := s.store.Projects()
 	s.page(w, r, "history", "Історія", map[string]any{"List": list, "Broken": broken, "Dir": s.store.Data, "Projects": projects})
 }
 

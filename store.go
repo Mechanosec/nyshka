@@ -246,8 +246,9 @@ func (s *Store) DeleteReport(id string) error {
 }
 
 // History lists saved reports, newest first, and counts the damaged ones.
+// projects name the project of each report; nil leaves the column empty.
 // ponytail: reads every report; keep an index if thousands make the page slow.
-func (s *Store) History() (out []Saved, broken int, err error) {
+func (s *Store) History(projects []Project) (out []Saved, broken int, err error) {
 	if s.Data == "" {
 		return nil, 0, nil
 	}
@@ -255,7 +256,6 @@ func (s *Store) History() (out []Saved, broken int, err error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, 0, nil
 	}
-	projects, _ := s.Projects() // a missing project column must not hide the history
 	in := map[string]Project{}
 	for _, p := range projects {
 		for _, x := range p.Scans {

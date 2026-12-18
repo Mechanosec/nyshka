@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -59,12 +60,15 @@ func TestProjectsPages(t *testing.T) {
 	if loc := w.Header().Get("Location"); !strings.Contains(loc, "?q=example-shop.ua&run=1&type=domain") {
 		t.Error(loc)
 	}
+	if loc := u.send("POST", "/projects", url.Values{"q": {"example-shop.ua"}}, nil).Header().Get("Location"); strings.Contains(loc, "type=") {
+		t.Error("empty type in", loc)
+	}
 	u.send("POST", "/projects/delete", url.Values{"id": {id}}, nil)
 	if _, err := u.s.store.LoadProject(id); err == nil {
 		t.Error("not deleted")
 	}
 	list, _ := u.s.store.Projects()
-	if len(list) != 1 || list[0].Name != "example-shop.ua" {
+	if len(list) != 2 || list[0].Name != "example-shop.ua" {
 		t.Error("an empty name must become the value", list)
 	}
 }
@@ -130,11 +134,14 @@ func TestRunParentOptions(t *testing.T) {
 func TestDigReusesProject(t *testing.T) {
 	u := newUI(t, nil)
 	from := leadReport(t, u.s.store, nil)
-	var locs []string
-	for range 2 {
-		w := u.send("POST", "/dig", url.Values{"from": {from}, "lead": {"email:owner@example.com"}}, nil)
-		locs = append(locs, w.Header().Get("Location"))
+	locs := make([]string, 2)
+	var wg sync.WaitGroup
+	for i := range locs { // two quick clicks at once
+		wg.Go(func() {
+			locs[i] = u.send("POST", "/dig", url.Values{"from": {from}, "lead": {"email:owner@example.com"}}, nil).Header().Get("Location")
+		})
 	}
+	wg.Wait()
 	list, _ := u.s.store.Projects()
 	if len(list) != 1 || locs[0] != locs[1] || locs[0] != "/project/"+list[0].ID+"?dig=email%3Aowner%40example.com&from="+from {
 		t.Fatal(locs, list)
@@ -221,5 +228,27 @@ func TestProjectRoutesRejectOutsiders(t *testing.T) {
 				t.Errorf("%s GET %s: %d", name, path, w.Code)
 			}
 		}
+	}
+}
+
+func TestRunRefusesUnknownPlace(t *testing.T) {
+	u := newUI(t, nil)
+	en := func(r *http.Request) { r.AddCookie(&http.Cookie{Name: "nyshka_lang", Value: "en"}) }
+	for _, form := range []url.Values{
+		{"q": {"example.com"}, "parent": {"20260101-000000-00000000"}},
+		{"q": {"example.com"}, "project": {"20260101-000000-00000000"}},
+		{"q": {"example.com"}, "project": {"../../etc"}},
+	} {
+		w := u.send("POST", "/run", form, en)
+		if w.Code != 400 || !strings.Contains(w.Body.String(), "not found") {
+			t.Error(form, w.Code, w.Body)
+		}
+	}
+	if list, _, _ := u.s.store.History(nil); len(list) != 0 {
+		t.Error("a refused run was saved")
+	}
+	w := u.send("GET", "/project/20260101-000000-00000000/graph", nil, nil)
+	if w.Code != 404 || !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") || !strings.Contains(w.Body.String(), `"error"`) {
+		t.Error(w.Code, w.Header(), w.Body)
 	}
 }

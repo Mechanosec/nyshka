@@ -71,7 +71,7 @@ func TestHistory(t *testing.T) {
 	}
 	id2, _ := s.SaveReport(recent)
 	os.WriteFile(filepath.Join(s.Data, "history", "20260101-000000-00000000.json"), []byte("{"), 0o600) // one bad file hides nothing else
-	list, broken, err := s.History()
+	list, broken, err := s.History(nil)
 	if err != nil || broken != 1 || len(list) != 2 || list[0].ID != id2 || list[1].ID != id1 {
 		t.Fatalf("%+v %v", list, err)
 	}
@@ -95,7 +95,7 @@ func TestHistory(t *testing.T) {
 	if err := s.ClearHistory(); err != nil {
 		t.Error(err)
 	}
-	if list, _, _ := s.History(); len(list) != 0 {
+	if list, _, _ := s.History(nil); len(list) != 0 {
 		t.Error(list)
 	}
 }
