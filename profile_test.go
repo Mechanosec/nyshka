@@ -118,7 +118,7 @@ func TestDetailsAreValid(t *testing.T) {
 	for _, s := range sites {
 		for _, d := range s.Details {
 			n++
-			if labels[d.Type] == "" || (d.Path == "") == (d.Re == "") || d.Re != "" && strings.Count(d.Re, "(") != 1 {
+			if labels[d.Type][0] == "" || (d.Path == "") == (d.Re == "") || d.Re != "" && strings.Count(d.Re, "(") != 1 {
 				t.Errorf("%s: bad detail %+v", s.Name, d)
 			}
 		}

@@ -6,6 +6,7 @@
 <title>{{.Title}} · nyshka</title>
 <link rel="stylesheet" href="/ui.css">
 <script src="/ui.js" defer></script>
+<script type="application/json" id="words">{{.Words}}</script>
 </head>
 <body>
 {{template "nav" .}}
@@ -16,51 +17,51 @@
 {{define "search"}}{{template "top" .}}
 <form id="run">
 <div class="bar">
-<label class="sr" for="q">Що перевірити</label>
-<input class="field grow" id="q" name="q" required autocomplete="off" autofocus placeholder="Домен, IP, нік, email або телефон" aria-describedby="kind">
-<label class="sr" for="type">Тип зачіпки</label>
-<select class="field" id="type" name="type"><option value="">Тип: визначити самому</option>{{range .Kinds}}<option value="{{.}}">{{kind .}}</option>{{end}}</select>
-<button class="act main" id="start">Перевірити</button>
-<button class="act" id="stop" type="button" hidden>Зупинити</button>
+<label class="sr" for="q">{{w "s.what"}}</label>
+<input class="field grow" id="q" name="q" required autocomplete="off" autofocus placeholder="{{w "s.placeholder"}}" aria-describedby="kind">
+<label class="sr" for="type">{{w "p.typeLabel"}}</label>
+<select class="field" id="type" name="type"><option value="">{{w "s.auto"}}</option>{{range .Kinds}}<option value="{{.}}">{{kind .}}</option>{{end}}</select>
+<button class="act main" id="start">{{w "s.start"}}</button>
+<button class="act" id="stop" type="button" hidden>{{w "s.stop"}}</button>
 <button class="act" id="newProject" formaction="/projects" formmethod="post" formnovalidate>{{t .Lang "pl.new"}}</button>
 </div>
 <p id="kind" class="muted" aria-live="polite"></p>
-<p class="muted">Приклади: <button type="button" class="example" data-q="kyivstar.ua">kyivstar.ua</button> <button type="button" class="example" data-q="nasa" data-type="nick">nasa</button> <button type="button" class="example" data-q="torvalds@linux-foundation.org">torvalds@linux-foundation.org</button> <button type="button" class="example" data-q="+380800300466">+380800300466</button> <button type="button" class="example" data-q="1.1.1.1">1.1.1.1</button> <button type="button" class="example" data-q="0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe" title="Гаманець Ethereum Foundation">0xde0B…7BAe</button></p>
-<fieldset><legend class="sr">Додатково</legend>
-<div class="option"><label><input type="checkbox" name="exact" value="1" aria-describedby="exactHint"> Лише точний нік</label>
-<p id="exactHint" class="muted">Шукати нік рівно так, як введено. Без цього nyshka ще шукає схожі ніки (bob, bob_29, bob.dev) і нік без цифр із пошти: знайдеш більше, але частина може належати іншим людям.</p></div>
-<div class="option"><label><input type="checkbox" name="extended" value="1" checked aria-describedby="extHint extWarn"> Розширено</label>
-<p id="extHint" class="muted">Email: на яких сайтах зайнята адреса, без листів людині. Нік: Roblox, Minecraft, інші сервери Fediverse, а також сайти для дорослих, знайомств, про здоров'я, релігію та політику.</p>
-<p id="extWarn" class="warn">Чутливо: сам акаунт на таких сайтах може розкрити здоров'я, орієнтацію чи переконання людини. Вмикай лише із законною метою й не поширюй такі результати.</p></div>
+<p class="muted">{{w "s.examples"}} <button type="button" class="example" data-q="kyivstar.ua">kyivstar.ua</button> <button type="button" class="example" data-q="nasa" data-type="nick">nasa</button> <button type="button" class="example" data-q="torvalds@linux-foundation.org">torvalds@linux-foundation.org</button> <button type="button" class="example" data-q="+380800300466">+380800300466</button> <button type="button" class="example" data-q="1.1.1.1">1.1.1.1</button> <button type="button" class="example" data-q="0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe" title="{{w "s.eth"}}">0xde0B…7BAe</button></p>
+<fieldset><legend class="sr">{{w "s.more"}}</legend>
+<div class="option"><label><input type="checkbox" name="exact" value="1" aria-describedby="exactHint"> {{w "s.exact"}}</label>
+<p id="exactHint" class="muted">{{w "s.exactHint"}}</p></div>
+<div class="option"><label><input type="checkbox" name="extended" value="1" checked aria-describedby="extHint extWarn"> {{w "s.ext"}}</label>
+<p id="extHint" class="muted">{{w "s.extHint"}}</p>
+<p id="extWarn" class="warn">{{w "s.extWarn"}}</p></div>
 </fieldset>
 </form>
 <section id="live" hidden>
 <h2 id="status" role="status"></h2>
-<progress id="progress" value="0" max="1" aria-label="Перевірено джерел"></progress>
+<progress id="progress" value="0" max="1" aria-label="{{w "s.progress"}}"></progress>
 <p id="done"></p>
 <p id="slow" class="muted"></p>
 <p id="failed" class="muted"></p>
-<p class="legend muted">Без позначки - прямо про введене значення. <span class="m m-variant">≈ варіант</span> схоже написання ніка, <span class="m m-lead">→ через зачіпку</span> знайдено під час перевірки іншої знахідки, <span class="m m-mention">~ згадка</span> трапилось у чужому тексті.</p>
+<p class="legend muted">{{w "s.leg0"}} <span class="m m-variant">{{badge "variant"}}</span> {{w "s.legVariant"}} <span class="m m-lead">{{badge "lead"}}</span> {{w "s.legLead"}} <span class="m m-mention">{{badge "mention"}}</span> {{w "s.legMention"}}</p>
 </section>
-{{range .Sections}}<details class="sec live" data-sec="{{index . 0}}" open hidden><summary><h2>{{index . 1}}</h2> <span class="count"></span></summary>
+{{range .Sections}}<details class="sec live" data-sec="{{.}}" open hidden><summary><h2>{{w (print "sec." .)}}</h2> <span class="count"></span></summary>
 <ul class="chips" hidden></ul>
-<div class="wrap" hidden><table><thead><tr><th>Тип</th><th>Значення</th><th>Певність</th><th>Джерело</th></tr></thead><tbody></tbody></table></div></details>
+<div class="wrap" hidden><table><thead><tr><th>{{w "t.type"}}</th><th>{{w "t.value"}}</th><th>{{w "t.level"}}</th><th>{{w "t.source"}}</th></tr></thead><tbody></tbody></table></div></details>
 {{end}}</body></html>{{end}}
 
 {{define "history"}}{{template "top" .}}
-<p class="muted">Звіти зберігаються лише на цьому комп'ютері: {{.Data.Dir}}/history</p>
-{{if .Data.Broken}}<p class="fail">Пошкоджених звітів, які не вдалося прочитати: {{.Data.Broken}}</p>{{end}}
+<p class="muted">{{w "h.where"}} {{.Data.Dir}}/history</p>
+{{if .Data.Broken}}<p class="fail">{{w "h.broken"}} {{.Data.Broken}}</p>{{end}}
 {{if .Data.List}}<section><div class="wrap"><table>
-<thead><tr><th>Зачіпка</th><th>Тип</th><th>Коли</th><th>Знайдено</th><th>{{t .Lang "pl.project"}}</th><th></th></tr></thead>
+<thead><tr><th>{{w "h.lead"}}</th><th>{{w "t.type"}}</th><th>{{w "h.when"}}</th><th>{{w "h.found"}}</th><th>{{t .Lang "pl.project"}}</th><th></th></tr></thead>
 <tbody>{{range .Data.List}}<tr><td class="value"><a href="/report/{{.ID}}">{{clean .Seed.Value}}</a></td><td>{{kind .Seed.Kind}}</td><td>{{.StartedAt.Local.Format "2006-01-02 15:04"}}</td>
-<td>фактів {{.Facts}}, гіпотез {{.Guesses}}</td>
+<td>{{w "c.facts"}} {{.Facts}}, {{w "c.guesses"}} {{.Guesses}}</td>
 <td>{{if .Project}}<a href="/project/{{.Project}}">{{clean .ProjectName}}</a>{{else}}<form class="bar" method="post" action="/history/move"><input type="hidden" name="id" value="{{.ID}}">
 <select class="field" name="project" aria-label="{{t $.Lang "pl.moveTo"}}"><option value="new">{{t $.Lang "pl.inNew"}}</option>{{range $.Data.Projects}}<option value="{{.ID}}">{{clean .Name}}</option>{{end}}</select>
 <button class="act">{{t $.Lang "pl.move"}}</button></form>{{end}}</td>
-<td><form method="post" action="/history/delete" data-confirm="Видалити цей звіт? Повернути його не можна."><input type="hidden" name="id" value="{{.ID}}"><button class="act" aria-label="Видалити звіт {{clean .Seed.Value}}">Видалити</button></form></td></tr>{{end}}</tbody>
+<td><form method="post" action="/history/delete" data-confirm="{{w "h.confirm"}}"><input type="hidden" name="id" value="{{.ID}}"><button class="act" aria-label="{{w "h.deleteOne"}} {{clean .Seed.Value}}">{{w "pl.delete"}}</button></form></td></tr>{{end}}</tbody>
 </table></div></section>
-<div class="bar"><form method="post" action="/history/clear" data-confirm="Видалити всі звіти? Повернути їх не можна."><button class="act risk">Видалити всі</button></form></div>
-{{else}}<section>Ще немає жодного звіту. <a href="/">Перевірити щось</a></section>{{end}}
+<div class="bar"><form method="post" action="/history/clear" data-confirm="{{w "h.confirmAll"}}"><button class="act risk">{{w "h.deleteAll"}}</button></form></div>
+{{else}}<section>{{w "h.empty"}} <a href="/">{{w "h.try"}}</a></section>{{end}}
 </body></html>{{end}}
 
 {{define "projects"}}{{template "top" .}}
@@ -139,45 +140,45 @@
 </body></html>{{end}}
 
 {{define "services"}}{{template "top" .}}
-<p class="muted">Без ключів nyshka теж працює, але з ними знаходить більше. Ключі лежать у {{.Data.Path}}/keys.json, прочитати файл може лише твій користувач. Він не зашифрований.</p>
+<p class="muted">{{w "sv.intro1"}} {{.Data.Path}}/keys.json{{w "sv.intro2"}}</p>
 {{range .Data.Built}}<section><h2>{{.Name}}</h2>
-<p>{{.What}}. <a href="{{.URL}}" target="_blank" rel="noreferrer noopener">Отримати ключ</a></p>
-<p class="cost {{if .Free}}free{{else}}paid{{end}}"><b>{{if .Free}}Є безкоштовний ліміт.{{else}}Платно.{{end}}</b> {{.Cost}}.</p>
-{{if or .Tail .Spent}}<p class="usage">Цього місяця nyshka зробила запитів: <b>{{.Spent}}</b>.{{with .Balance}} За даними сервісу: {{.}}.{{end}}{{with .Unknown}} <span class="muted">Залишок у сервісу не вдалося дізнатися: {{.}}.</span>{{end}}{{if and .Tail (not .Balance) (not .Unknown)}} <span class="muted">Залишку сервіс не повідомляє, дивись у його кабінеті.</span>{{end}}</p>{{end}}
-{{if .FromEnv}}<p class="fact">Ключ {{.Tail}} задано змінною {{.Key}}. Вона важливіша за ключ, збережений тут.</p>
-{{else}}{{if .Tail}}<p class="fact">Ключ є: {{.Tail}}</p>{{end}}
+<p>{{pick .What}}. <a href="{{.URL}}" target="_blank" rel="noreferrer noopener">{{w "sv.get"}}</a></p>
+<p class="cost {{if .Free}}free{{else}}paid{{end}}"><b>{{if .Free}}{{w "sv.free"}}{{else}}{{w "sv.paid"}}{{end}}</b> {{pick .Cost}}.</p>
+{{if or .Tail .Spent}}<p class="usage">{{w "sv.spent"}} <b>{{.Spent}}</b>.{{with .Balance}} {{w "sv.balance"}} {{.}}.{{end}}{{with .Unknown}} <span class="muted">{{w "sv.unknown"}} {{.}}.</span>{{end}}{{if and .Tail (not .Balance) (not .Unknown)}} <span class="muted">{{w "sv.noBalance"}}</span>{{end}}</p>{{end}}
+{{if .FromEnv}}<p class="fact">{{w "sv.env1"}} {{.Tail}} {{w "sv.env2"}} {{.Key}}. {{w "sv.env3"}}</p>
+{{else}}{{if .Tail}}<p class="fact">{{w "sv.has"}} {{.Tail}}</p>{{end}}
 <div class="bar"><form class="bar" method="post" action="/keys"><input type="hidden" name="name" value="{{.Key}}">
-<input class="field" type="password" name="value" required autocomplete="off" aria-label="Ключ {{.Name}}" placeholder="{{if .Tail}}Новий ключ{{else}}Встав ключ{{end}}">
-<button class="act">{{if .Tail}}Замінити{{else}}Додати{{end}}</button></form>
-{{if .Tail}}<form method="post" action="/keys/delete"><input type="hidden" name="name" value="{{.Key}}"><button class="act risk">Видалити</button></form>{{end}}</div>{{end}}
+<input class="field" type="password" name="value" required autocomplete="off" aria-label="{{w "sv.key"}} {{.Name}}" placeholder="{{if .Tail}}{{w "sv.new"}}{{else}}{{w "sv.paste"}}{{end}}">
+<button class="act">{{if .Tail}}{{w "sv.replace"}}{{else}}{{w "sv.add"}}{{end}}</button></form>
+{{if .Tail}}<form method="post" action="/keys/delete"><input type="hidden" name="name" value="{{.Key}}"><button class="act risk">{{w "pl.delete"}}</button></form>{{end}}</div>{{end}}
 </section>{{end}}
 
-<h2 class="seed deeper">Свої сервіси</h2>
+<h2 class="seed deeper">{{w "sv.own"}}</h2>
 {{range .Data.Custom}}<section><h2>{{clean .Name}}</h2>
-<p>Перевіряє: {{range $i, $k := .Kinds}}{{if $i}}, {{end}}{{kind $k}}{{end}}. {{if .Tail}}Ключ: {{.Tail}}{{else if .NeedsKey}}<span class="fail">Немає ключа</span>{{end}}</p>
+<p>{{w "sv.checks"}} {{range $i, $k := .Kinds}}{{if $i}}, {{end}}{{kind $k}}{{end}}. {{if .Tail}}{{w "sv.key"}}: {{.Tail}}{{else if .NeedsKey}}<span class="fail">{{w "sv.noKey"}}</span>{{end}}</p>
 <p class="muted"><code>{{clean .Shown}}</code></p>
-<p>Показує: {{range $i, $f := .Fields}}{{if $i}}, {{end}}{{label $f.Type}}{{end}}</p>
+<p>{{w "sv.shows"}} {{range $i, $f := .Fields}}{{if $i}}, {{end}}{{label $f.Type}}{{end}}</p>
 {{if .NeedsKey}}<form class="bar" method="post" action="/keys"><input type="hidden" name="name" value="custom:{{.Name}}">
-<input class="field" type="password" name="value" required autocomplete="off" aria-label="Ключ {{clean .Name}}" placeholder="{{if .Tail}}Новий ключ{{else}}Встав ключ{{end}}">
-<button class="act">{{if .Tail}}Замінити{{else}}Додати{{end}}</button></form>{{end}}
-<div class="bar"><form method="post" action="/services/delete" data-confirm="Видалити сервіс разом із ключем?"><input type="hidden" name="name" value="{{.Name}}"><button class="act risk">Видалити</button></form></div>
+<input class="field" type="password" name="value" required autocomplete="off" aria-label="{{w "sv.key"}} {{clean .Name}}" placeholder="{{if .Tail}}{{w "sv.new"}}{{else}}{{w "sv.paste"}}{{end}}">
+<button class="act">{{if .Tail}}{{w "sv.replace"}}{{else}}{{w "sv.add"}}{{end}}</button></form>{{end}}
+<div class="bar"><form method="post" action="/services/delete" data-confirm="{{w "sv.confirm"}}"><input type="hidden" name="name" value="{{.Name}}"><button class="act risk">{{w "pl.delete"}}</button></form></div>
 </section>{{end}}
-<section><h2>Додати свій сервіс</h2>
-<p class="muted">Підходять сервіси, які на звичайний запит (GET) відповідають у форматі JSON. Адресу й спосіб передати ключ шукай у документації сервісу.</p>
+<section><h2>{{w "sv.addOwn"}}</h2>
+<p class="muted">{{w "sv.addHint"}}</p>
 <form id="custom">
-<label class="stack">Назва<input class="field" name="name" required maxlength="40" autocomplete="off"></label>
-<fieldset><legend>Що перевіряє</legend>{{range .Kinds}}<label><input type="checkbox" name="kind" value="{{.}}"> {{kind .}}</label> {{end}}</fieldset>
-<label class="stack">Адреса: <code>{}</code> - значення, <code>{digits}</code> - лише його цифри (для номерів), <code>{key}</code> - ключ<input class="field" name="url" required autocomplete="off" placeholder="https://api.example.com/lookup?number={}"></label>
-<label class="stack">Заголовок, якщо потрібен<input class="field" name="header" autocomplete="off" placeholder="X-Api-Key: {key}"></label>
-<label class="stack">Ключ, якщо потрібен<input class="field" type="password" name="key" autocomplete="off"></label>
-<label class="stack">Значення для проби<input class="field" name="test" required autocomplete="off" placeholder="Те, про що сервіс точно щось знає"></label>
-<div class="bar"><button class="act main" id="try">Спробувати</button></div>
+<label class="stack">{{w "sv.name"}}<input class="field" name="name" required maxlength="40" autocomplete="off"></label>
+<fieldset><legend>{{w "sv.what"}}</legend>{{range .Kinds}}<label><input type="checkbox" name="kind" value="{{.}}"> {{kind .}}</label> {{end}}</fieldset>
+<label class="stack">{{w "sv.url"}} <code>{}</code> {{w "sv.urlValue"}} <code>{digits}</code> {{w "sv.urlDigits"}} <code>{key}</code> {{w "sv.urlKey"}}<input class="field" name="url" required autocomplete="off" placeholder="https://api.example.com/lookup?number={}"></label>
+<label class="stack">{{w "sv.header"}}<input class="field" name="header" autocomplete="off" placeholder="X-Api-Key: {key}"></label>
+<label class="stack">{{w "sv.keyIf"}}<input class="field" type="password" name="key" autocomplete="off"></label>
+<label class="stack">{{w "sv.test"}}<input class="field" name="test" required autocomplete="off" placeholder="{{w "sv.testHint"}}"></label>
+<div class="bar"><button class="act main" id="try">{{w "sv.try"}}</button></div>
 <p id="customError" class="fail" role="alert"></p>
 <div id="pick" hidden>
-<h2>Що показувати</h2>
-<p class="muted">Це відповідь сервісу. Підпиши потрібні рядки, решту лиши порожніми. Показано до 100 полів; поля з крапкою в назві пропущено. «Нік», «Email», «IP», «Хост» і «Посилання» nyshka зможе перевіряти далі.</p>
-<div class="wrap"><table><thead><tr><th>Поле</th><th>Приклад</th><th>Підпис</th></tr></thead><tbody id="samples"></tbody></table></div>
-<div class="bar"><button class="act main" id="save" type="button">Зберегти сервіс</button></div>
+<h2>{{w "sv.pick"}}</h2>
+<p class="muted">{{w "sv.pickHint"}}</p>
+<div class="wrap"><table><thead><tr><th>{{w "sv.field"}}</th><th>{{w "sv.sample"}}</th><th>{{w "sv.label"}}</th></tr></thead><tbody id="samples"></tbody></table></div>
+<div class="bar"><button class="act main" id="save" type="button">{{w "sv.save"}}</button></div>
 </div>
 <datalist id="types">{{range .Data.Types}}<option value="{{label .}}"></option>{{end}}</datalist>
 </form></section>

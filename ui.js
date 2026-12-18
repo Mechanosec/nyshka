@@ -1,5 +1,8 @@
 "use strict";
 const $ = (selector) => document.querySelector(selector);
+const words = JSON.parse($("#words")?.textContent || "{}");
+// say gives a word of the page's language with its values in place of {}.
+const say = (key, ...values) => values.reduce((text, v) => text.replace("{}", () => v), words[key] ?? key);
 
 function cell(text, className) {
   const td = document.createElement("td");
@@ -40,9 +43,9 @@ if (run) {
   const showKind = () => {
     const chosen = run.elements.type.value;
     const guess = guessKind(run.elements.q.value);
-    $("#kind").textContent = chosen ? `Тип: ${kindText(chosen)} (вибрано вручну)`
-      : guess ? `Тип: ${kindText(guess)} (визначено автоматично, можна змінити)`
-      : run.elements.q.value.trim() ? "Тип не визначено: номер почни з +, для ніка вибери тип «нік»" : "";
+    $("#kind").textContent = chosen ? say("u.chosen", kindText(chosen))
+      : guess ? say("u.guessed", kindText(guess))
+      : run.elements.q.value.trim() ? say("u.unknown") : "";
   };
   run.elements.q.addEventListener("input", showKind);
   run.elements.type.addEventListener("change", showKind);
@@ -73,25 +76,25 @@ if (run) {
     $("#progress").max = total;
     $("#progress").value = done;
     const elapsed = Date.now() - began;
-    let text = `готово ${done} із ${total} · минуло ${seconds(elapsed)} с`;
+    let text = say("u.done", done, total, seconds(elapsed));
     if (now.length) {
       // Each source stops at its own time limit, so the slowest one bounds the wait.
       // While sources still queue (8 run at once) the pace of the finished ones is a better guess.
       const bound = Math.max(...now.map((w) => w.at + w.limit - Date.now()));
       const pace = done >= 3 ? (Date.now() - began) / done * now.length : 0;
       const left = seconds(Math.max(1000, now.length > 8 ? Math.max(pace, bound) : bound));
-      text += ` · ${now.length > 8 ? "орієнтовно ще" : "ще не довше ніж"} ${left >= 90 ? `${Math.ceil(left / 60)} хв` : `${left} с`}`;
+      text += ` · ${say(now.length > 8 ? "u.about" : "u.atMost")} ${left >= 90 ? say("u.min", Math.ceil(left / 60)) : say("u.sec", left)}`;
     }
     text = text[0].toUpperCase() + text.slice(1);
     $("#done").textContent = text;
     const slow = [...waiting].filter(([, w]) => Date.now() - w.at > 8000).sort((a, b) => a[1].at - b[1].at);
-    $("#slow").textContent = slow.length ? `Довго відповідають: ${slow.slice(0, 5).map(([key, w]) => `${key.split("\n")[1]} (${seconds(Date.now() - w.at)} с)`).join(", ")}${slow.length > 5 ? ` і ще ${slow.length - 5}` : ""}` : "";
+    $("#slow").textContent = slow.length ? `${say("u.slow")}${slow.slice(0, 5).map(([key, w]) => `${key.split("\n")[1]} (${say("u.sec", seconds(Date.now() - w.at))})`).join(", ")}${slow.length > 5 ? say("u.andMore", slow.length - 5) : ""}` : "";
   };
 
   const level = (fact) => {
     const span = document.createElement("span");
     span.className = `lvl ${fact ? "fact" : "guess"}`;
-    span.textContent = fact ? "факт" : "гіпотеза";
+    span.textContent = say(fact ? "lvl.fact" : "lvl.guess");
     return span;
   };
   const link = (href, text, className) => {
@@ -103,7 +106,7 @@ if (run) {
     if (className) a.className = className;
     return a;
   };
-  const marks = { variant: ["≈ варіант", "≈"], lead: ["→ через зачіпку", "→"], mention: ["~ згадка", "~"] };
+  const marks = { variant: [say("m.variant"), "≈"], lead: [say("m.lead"), "→"], mention: [say("m.mention"), "~"] };
   const mark = (match, short) => {
     const span = document.createElement("span");
     span.className = `m m-${match}`;
@@ -120,8 +123,8 @@ if (run) {
     const n = sec.dataset;
     n.facts = +(n.facts ?? 0) + (row.fact ? 1 : 0);
     n.guesses = +(n.guesses ?? 0) + (row.fact ? 0 : 1);
-    sec.querySelector(".count").textContent = [+n.facts && `фактів ${n.facts}`, +n.guesses && `гіпотез ${n.guesses}`].filter(Boolean).join(" · ");
-    const from = seed === firstSeed ? row.source : `${row.source} · для ${seed}`;
+    sec.querySelector(".count").textContent = [+n.facts && `${say("c.facts")} ${n.facts}`, +n.guesses && `${say("c.guesses")} ${n.guesses}`].filter(Boolean).join(" · ");
+    const from = seed === firstSeed ? row.source : `${row.source} · ${say("u.for")} ${seed}`;
     if (row.chip) {
       const chips = sec.querySelector(".chips");
       chips.hidden = false;
@@ -157,14 +160,14 @@ if (run) {
       firstSeed ??= event.seed;
       event.start.forEach((name, i) => waiting.set(`${event.seed}\n${name}`, { at: Date.now(), limit: (event.limits?.[i] ?? 15) * 1000 }));
       total += event.start.length;
-      show(`Перевіряю: ${event.seed} (${event.kind})`);
+      show(say("u.checking", event.seed, event.kind));
     } else if (event.partial) {
       for (const row of event.rows) addRow(event.seed, row);
     } else {
       waiting.delete(`${event.seed}\n${event.result.name}`);
       if (event.result.status === "failed") {
         failed.push(event.result.name);
-        $("#failed").textContent = `Не відповіли: ${failed.join(", ")}. Причини будуть у звіті, у «Стан джерел».`;
+        $("#failed").textContent = say("u.failed", failed.join(", "));
       }
       for (const row of event.rows) addRow(event.seed, row);
     }
@@ -190,7 +193,7 @@ if (run) {
       sec.querySelector(".wrap").hidden = true;
     }
     $("#live").hidden = false;
-    show("Починаю…");
+    show(say("u.starting"));
     update();
     busy(true);
     try {
@@ -216,9 +219,9 @@ if (run) {
           handle(event);
         }
       }
-      if (!finished) throw new Error("nyshka зупинилася, перевірку не завершено");
+      if (!finished) throw new Error(say("u.died"));
     } catch (error) {
-      show(error.name === "AbortError" ? "Зупинено, звіт не збережено." : `Помилка: ${error.message}`);
+      show(error.name === "AbortError" ? say("u.stopped") : say("u.error", error.message));
       waiting.clear();
       $("#slow").textContent = "";
     } finally {
@@ -250,7 +253,7 @@ if (custom) {
     const response = await fetch(path, { method: "POST", body: new URLSearchParams(new FormData(custom)) });
     const text = await response.text();
     let data;
-    try { data = JSON.parse(text); } catch { throw new Error(text || "nyshka не відповіла"); }
+    try { data = JSON.parse(text); } catch { throw new Error(text || say("u.noAnswer")); }
     if (!response.ok) throw new Error(data.error);
     return data;
   };
@@ -276,7 +279,7 @@ if (custom) {
       label.className = "field";
       label.name = "label";
       label.setAttribute("list", "types");
-      label.setAttribute("aria-label", `Підпис для ${path}`);
+      label.setAttribute("aria-label", say("u.labelFor", path));
       label.addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); }); // Enter would repeat the trial and clear the labels
       const last = cell("");
       last.append(label);

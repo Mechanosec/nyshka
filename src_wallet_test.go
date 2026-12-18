@@ -110,7 +110,7 @@ func TestSanctions(t *testing.T) {
 }
 
 func TestWalletKindEverywhere(t *testing.T) {
-	if kindNames[KindWallet] == "" || !slices.Contains(allKinds, KindWallet) || sectionOf(KindWallet, "balance") != "wallet" || sectionOf(KindWallet, "tag") != "wallet" {
+	if kindName("uk", KindWallet) != "гаманець" || !slices.Contains(allKinds, KindWallet) || sectionOf(KindWallet, "balance") != "wallet" || sectionOf(KindWallet, "tag") != "wallet" {
 		t.Error("wallet is not wired in")
 	}
 	names := []string{}

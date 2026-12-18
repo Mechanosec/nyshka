@@ -168,9 +168,9 @@ type projectGraph struct {
 }
 
 // summaryLines flattens summarize into "title: value" lines, facts first, at most 8.
-func summaryLines(findings []Finding) []string {
+func summaryLines(lang string, findings []Finding) []string {
 	var facts, guesses []string
-	for _, line := range summarize(findings) {
+	for _, line := range summarize(lang, findings) {
 		for _, it := range line.Items {
 			s := line.Title + ": " + it.Value
 			if it.Fact {
@@ -195,14 +195,14 @@ func scanSeed(x ProjectScan, reports map[string]Report) Seed {
 	return Seed{}
 }
 
-func why(f *Finding) string {
+func why(lang string, f *Finding) string {
 	if f == nil {
 		return ""
 	}
-	return origin(f)
+	return origin(lang, f)
 }
 
-func buildGraph(p Project, reports map[string]Report) projectGraph {
+func buildGraph(lang string, p Project, reports map[string]Report) projectGraph {
 	g := projectGraph{ID: p.ID, Name: p.Name, Nodes: []graphNode{}, Edges: []graphEdge{}}
 	index := map[string]int{}    // node id -> position in g.Nodes
 	owner := map[string]string{} // lead key -> node id of the scan that checked it
@@ -217,13 +217,13 @@ func buildGraph(p Project, reports map[string]Report) projectGraph {
 	}
 	report := func(id string, r Report) graphNode {
 		at := r.StartedAt
-		return graphNode{ID: id, Label: r.Seed.Value, Kind: r.Seed.Kind, Findings: len(r.Findings), Summary: summaryLines(r.Findings), At: &at}
+		return graphNode{ID: id, Label: r.Seed.Value, Kind: r.Seed.Kind, Findings: len(r.Findings), Summary: summaryLines(lang, r.Findings), At: &at}
 	}
 	for _, x := range p.Scans {
 		seed := scanSeed(x, reports)
 		n := graphNode{ID: x.Report, Label: x.Report, Kind: seed.Kind, Parent: x.Parent, Missing: true}
 		if x.Lead != nil {
-			n.Label, n.Why = seed.Value, origin(&x.Lead.From)
+			n.Label, n.Why = seed.Value, origin(lang, &x.Lead.From)
 		}
 		r, ok := reports[x.Report]
 		if ok {
@@ -239,7 +239,7 @@ func buildGraph(p Project, reports map[string]Report) projectGraph {
 		for i, d := range r.Deeper {
 			key := leadKey(d.Seed)
 			n := report(fmt.Sprintf("%s/d%d", x.Report, i+1), d)
-			n.Parent, n.Legacy, n.Why = x.Report, true, why(d.From)
+			n.Parent, n.Legacy, n.Why = x.Report, true, why(lang, d.From)
 			if _, seen := owner[key]; !seen {
 				owner[key] = n.ID
 			}
@@ -257,7 +257,7 @@ func buildGraph(p Project, reports map[string]Report) projectGraph {
 			to, ok := owner[key]
 			if !ok {
 				owner[key] = key
-				add(graphNode{ID: key, Label: l.Seed.Value, Kind: l.Seed.Kind, Parent: x.Report, Open: true, Why: origin(&l.From)}, key)
+				add(graphNode{ID: key, Label: l.Seed.Value, Kind: l.Seed.Kind, Parent: x.Report, Open: true, Why: origin(lang, &l.From)}, key)
 				continue
 			}
 			e := graphEdge{From: x.Report, To: to, Cross: true, Value: l.Seed.Value}
@@ -282,13 +282,13 @@ type leadState struct {
 
 // leadStates lists the leads of report r (id) and how far the project got with each.
 // Without a project only the report's own legacy Deeper checks count.
-func leadStates(r Report, id string, p *Project, reports map[string]Report) []leadState {
+func leadStates(lang string, r Report, id string, p *Project, reports map[string]Report) []leadState {
 	if p == nil {
 		p, reports = &Project{Scans: []ProjectScan{{Report: id}}}, map[string]Report{id: r}
 	}
 	var out []leadState
 	for _, l := range NextSeeds(r.Seed, r.Findings) {
-		s := leadState{Seed: l.Seed, Key: leadKey(l.Seed), Why: origin(&l.From), State: "open"}
+		s := leadState{Seed: l.Seed, Key: leadKey(l.Seed), Why: origin(lang, &l.From), State: "open"}
 		s.check(*p, id, reports)
 		out = append(out, s)
 	}

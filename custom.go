@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"maps"
 	"net/http"
 	"net/url"
@@ -43,11 +42,11 @@ func (c Custom) validate() error {
 		return err
 	}
 	if len(c.Fields) == 0 {
-		return errors.New("вибери хоча б одне поле з відповіді")
+		return says("cu.noField")
 	}
 	for _, f := range c.Fields {
 		if strings.TrimSpace(f.Type) == "" || f.Path == "" || len(f.Type) > 100 || isControl(f.Type) {
-			return errors.New("у кожного поля має бути назва")
+			return says("cu.fieldName")
 		}
 	}
 	return nil
@@ -57,15 +56,15 @@ func (c Custom) validate() error {
 func (c Custom) validateRequest() error {
 	switch {
 	case strings.TrimSpace(c.Name) == "" || len(c.Name) > 80 || isControl(c.Name):
-		return errors.New("вкажи назву, до 40 літер")
+		return says("cu.name")
 	case slices.ContainsFunc(builtInNames(), func(n string) bool { return strings.EqualFold(n, c.Name) }):
-		return errors.New("ця назва зайнята вбудованим джерелом")
+		return says("cu.builtin")
 	case len(c.Kinds) == 0 || slices.ContainsFunc(c.Kinds, func(k Kind) bool { return !slices.Contains(allKinds, k) }):
-		return errors.New("вибери, що перевіряє сервіс")
+		return says("cu.kinds")
 	case !strings.Contains(c.URL, "{}") && !strings.Contains(c.URL, "{digits}"):
-		return errors.New("в адресі має бути {} або {digits} на місці значення")
+		return says("cu.value")
 	case c.Header != "" && (isControl(c.Header) || !headerRe.MatchString(c.Header)):
-		return errors.New("заголовок має вигляд «Назва: значення»")
+		return says("cu.header")
 	}
 	address, secure := strings.CutPrefix(c.URL, "https://")
 	host := address
@@ -74,7 +73,7 @@ func (c Custom) validateRequest() error {
 	}
 	u, err := url.Parse(c.fill("x", "x"))
 	if err != nil || !secure || u.Host == "" || u.User != nil || strings.Contains(host, "{") || isControl(c.URL) {
-		return errors.New("адреса має починатися з https:// і справжнього домену")
+		return says("cu.https")
 	}
 	return nil
 }
@@ -127,7 +126,7 @@ func (c Custom) request(ctx context.Context, env *Env, value, key string) (Respo
 		return r, err
 	}
 	if !json.Valid(r.Body) {
-		return r, errors.New("відповідь не у форматі JSON")
+		return r, says("cu.json")
 	}
 	if key != "" { // some services repeat the request in the answer
 		quoted, _ := json.Marshal(key)
@@ -142,7 +141,7 @@ func (c Custom) source() Source {
 	return Source{Name: c.Name, Run: func(ctx context.Context, env *Env, seed Seed) ([]Finding, error) {
 		r, err := c.request(ctx, env, seed.Value, env.Getenv(c.keyName()))
 		if err == nil && r.Status == http.StatusNotFound {
-			err = errors.New("HTTP 404: про це немає даних або адреса вже не працює")
+			err = says("cu.404")
 		}
 		if err != nil {
 			return nil, err
@@ -175,7 +174,7 @@ func (c Custom) source() Source {
 			out = append(out, found...)
 		}
 		if !known { // many services report errors with HTTP 200
-			return nil, errors.New("у відповіді немає вибраних полів")
+			return nil, says("cu.noPicked")
 		}
 		return out, nil
 	}}

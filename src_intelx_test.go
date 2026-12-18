@@ -63,7 +63,7 @@ func TestIntelXWired(t *testing.T) {
 		}
 	}
 	s := find(t, "NYSHKA_INTELX_KEY")
-	if s.balance == nil || s.Cost == "" {
+	if s.balance == nil || s.Cost[0] == "" {
 		t.Error(s)
 	}
 }

@@ -78,7 +78,7 @@ func getJSON(ctx context.Context, env *Env, link string, headers map[string]stri
 	return nil
 }
 
-func ipqsBalance(ctx context.Context, env *Env, key string) (string, error) {
+func ipqsBalance(ctx context.Context, env *Env, key string) (*msg, error) {
 	var v struct {
 		Success        bool
 		Message        string
@@ -86,15 +86,15 @@ func ipqsBalance(ctx context.Context, env *Env, key string) (string, error) {
 		PhoneUsage     int `json:"phone_usage"`
 	}
 	if err := getJSON(ctx, env, "https://www.ipqualityscore.com/api/json/account/"+url.PathEscape(key), nil, &v); err != nil {
-		return "", err
+		return nil, err
 	}
 	if !v.Success {
-		return "", fmt.Errorf("%s", hideKey(Clean(v.Message), key))
+		return nil, fmt.Errorf("%s", hideKey(Clean(v.Message), key))
 	}
-	return fmt.Sprintf("лишилось кредитів: %d · витрачено за цикл: %d, з них на номери: %d", v.Credits, v.Usage, v.PhoneUsage), nil
+	return says("bal.ipqs", v.Credits, v.Usage, v.PhoneUsage), nil
 }
 
-func shodanBalance(ctx context.Context, env *Env, key string) (string, error) {
+func shodanBalance(ctx context.Context, env *Env, key string) (*msg, error) {
 	var v struct {
 		Plan   string
 		Query  int `json:"query_credits"`
@@ -105,63 +105,63 @@ func shodanBalance(ctx context.Context, env *Env, key string) (string, error) {
 		} `json:"usage_limits"`
 	}
 	if err := getJSON(ctx, env, "https://api.shodan.io/api-info?key="+url.QueryEscape(key), nil, &v); err != nil {
-		return "", err
+		return nil, err
 	}
-	of := func(left, limit int) string {
+	of := func(left, limit int) any {
 		if limit > 0 {
-			return fmt.Sprintf("%d із %d", left, limit)
+			return says("bal.of", left, limit)
 		}
-		return fmt.Sprint(left)
+		return left
 	}
-	return fmt.Sprintf("план %s · запитів лишилось: %s · сканувань лишилось: %s", Clean(v.Plan), of(v.Query, v.Limits.Query), of(v.Scan, v.Limits.Scan)), nil
+	return says("bal.shodan", Clean(v.Plan), of(v.Query, v.Limits.Query), of(v.Scan, v.Limits.Scan)), nil
 }
 
-func hibpBalance(ctx context.Context, env *Env, key string) (string, error) {
+func hibpBalance(ctx context.Context, env *Env, key string) (*msg, error) {
 	var v struct {
 		SubscriptionName, SubscribedUntil string
 		Rpm                               int
 	}
 	if err := getJSON(ctx, env, "https://haveibeenpwned.com/api/v3/subscription/status", map[string]string{"hibp-api-key": key}, &v); err != nil {
-		return "", err
+		return nil, err
 	}
 	until, _, _ := strings.Cut(v.SubscribedUntil, "T")
-	return fmt.Sprintf("план %s до %s · до %d запитів на хвилину", Clean(v.SubscriptionName), Clean(until), v.Rpm), nil
+	return says("bal.hibp", Clean(v.SubscriptionName), Clean(until), v.Rpm), nil
 }
 
 // serperBalance reads the account call nyshka already uses to check the key; Serper does not document it.
-func serperBalance(ctx context.Context, env *Env, key string) (string, error) {
+func serperBalance(ctx context.Context, env *Env, key string) (*msg, error) {
 	var v struct{ Balance *int }
 	if err := getJSON(ctx, env, "https://google.serper.dev/account", map[string]string{"X-API-KEY": key}, &v); err != nil {
-		return "", err
+		return nil, err
 	}
 	if v.Balance == nil {
-		return "", fmt.Errorf("сервіс не сказав залишку")
+		return nil, says("bal.none")
 	}
-	return fmt.Sprintf("лишилось запитів: %d", *v.Balance), nil
+	return says("bal.serper", *v.Balance), nil
 }
 
-func githubBalance(ctx context.Context, env *Env, key string) (string, error) {
+func githubBalance(ctx context.Context, env *Env, key string) (*msg, error) {
 	var v struct {
 		Resources struct {
 			Core struct{ Limit, Remaining int }
 		}
 	}
 	if err := getJSON(ctx, env, "https://api.github.com/rate_limit", map[string]string{"Authorization": "Bearer " + key}, &v); err != nil {
-		return "", err
+		return nil, err
 	}
-	return fmt.Sprintf("лишилось запитів цієї години: %d із %d", v.Resources.Core.Remaining, v.Resources.Core.Limit), nil
+	return says("bal.github", v.Resources.Core.Remaining, v.Resources.Core.Limit), nil
 }
 
-func intelxBalance(ctx context.Context, env *Env, key string) (string, error) {
+func intelxBalance(ctx context.Context, env *Env, key string) (*msg, error) {
 	var v struct {
 		Paths map[string]struct{ Credit, CreditMax int }
 	}
 	if err := getJSON(ctx, env, intelxAPI+"/authenticate/info", map[string]string{"X-Key": key}, &v); err != nil {
-		return "", err
+		return nil, err
 	}
 	p, ok := v.Paths["/intelligent/search"]
 	if !ok {
-		return "", fmt.Errorf("ключ не дає пошуку")
+		return nil, says("bal.noSearch")
 	}
-	return fmt.Sprintf("лишилось пошуків: %d із %d", p.Credit, p.CreditMax), nil
+	return says("bal.intelx", p.Credit, p.CreditMax), nil
 }

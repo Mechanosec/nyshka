@@ -53,7 +53,7 @@ func TestBalances(t *testing.T) {
 	} {
 		s := find(t, name)
 		env := &Env{Client: fakeClient(func(*http.Request) (*http.Response, error) { return reply(200, c.body), nil })}
-		if got, err := s.balance(context.Background(), env, "k"); got != c.want || err != nil {
+		if got, err := s.balance(context.Background(), env, "k"); err != nil || got.Error() != c.want {
 			t.Errorf("%s: %q %v", name, got, err)
 		}
 	}
@@ -75,7 +75,7 @@ func find(t *testing.T, name string) Service {
 func TestServicesPageShowsUsage(t *testing.T) {
 	var b strings.Builder
 	k := keyState{Service: find(t, "NYSHKA_IPQS_KEY"), Tail: "…abcd", Spent: 3, Balance: "лишилось кредитів: 997"}
-	if err := uiTmpl.ExecuteTemplate(&b, "services", map[string]any{"Title": "Сервіси", "Data": map[string]any{"Built": []keyState{k}}}); err != nil {
+	if err := uiTmpls["uk"].ExecuteTemplate(&b, "services", map[string]any{"Title": "Сервіси", "Data": map[string]any{"Built": []keyState{k}}}); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"Цього місяця nyshka зробила запитів: <b>3</b>", "За даними сервісу: лишилось кредитів: 997"} {
@@ -102,7 +102,7 @@ func TestGitHubToken(t *testing.T) {
 	c.Get(context.Background(), "https://github.com/bob.keys", nil)
 	c.Get(context.Background(), "https://api.github.com.evil.test/", nil)
 	wantList(t, auth, "Bearer ghp_x", "", "")
-	if find(t, "NYSHKA_GITHUB_KEY").Cost == "" {
+	if find(t, "NYSHKA_GITHUB_KEY").Cost[0] == "" {
 		t.Error("no price")
 	}
 }

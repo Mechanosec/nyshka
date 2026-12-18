@@ -1,8 +1,6 @@
 package main
 
 import (
-	"errors"
-	"fmt"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -40,12 +38,12 @@ var (
 func ParseSeed(raw string, forced Kind) (Seed, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return Seed{}, errors.New("порожня зачіпка")
+		return Seed{}, says("seed.empty")
 	}
 	if strings.Contains(s, "://") {
 		u, err := url.Parse(s)
 		if err != nil || u.Hostname() == "" {
-			return Seed{}, errors.New("некоректний URL")
+			return Seed{}, says("seed.url")
 		}
 		s = u.Hostname()
 	}
@@ -67,10 +65,10 @@ func ParseSeed(raw string, forced Kind) (Seed, error) {
 		s, err = parseWallet(s)
 	case KindNick:
 		if !nickRe.MatchString(s) || forced == "" && numericRe.MatchString(s) {
-			err = fmt.Errorf("не схоже на домен, IP, email, телефон чи нік: %q. Номер почни з +, для ніка додай --type nick", s)
+			err = says("seed.guess", s)
 		}
 	default:
-		err = fmt.Errorf("невідомий тип %q: domain, ip, nick, email, phone, wallet", kind)
+		err = says("seed.kind", kind)
 	}
 	if err != nil {
 		return Seed{}, err
@@ -100,11 +98,11 @@ func detect(s string) Kind {
 func parseIP(s string) (string, error) {
 	a, err := netip.ParseAddr(s)
 	if err != nil || a.Zone() != "" {
-		return "", fmt.Errorf("некоректна IP-адреса: %q", s)
+		return "", says("seed.ip", s)
 	}
 	a = a.Unmap()
 	if a.IsPrivate() || a.IsLoopback() || a.IsLinkLocalUnicast() || a.IsMulticast() || a.IsUnspecified() {
-		return "", fmt.Errorf("%s - внутрішня адреса, у відкритих джерелах про неї нічого немає", a)
+		return "", says("seed.private", a)
 	}
 	return a.String(), nil
 }
@@ -112,10 +110,10 @@ func parseIP(s string) (string, error) {
 func parseDomain(s string) (string, error) {
 	d := strings.ToLower(strings.TrimSuffix(s, "."))
 	if !isASCII(d) {
-		return "", fmt.Errorf("домен %q треба записати латиницею у формі xn--…", s)
+		return "", says("seed.idn", s)
 	}
 	if len(d) > 253 || !domainRe.MatchString(d) {
-		return "", fmt.Errorf("некоректний домен: %q", s)
+		return "", says("seed.domain", s)
 	}
 	return d, nil
 }
@@ -123,7 +121,7 @@ func parseDomain(s string) (string, error) {
 func parseEmail(s string) (string, error) {
 	user, domain, _ := strings.Cut(strings.ToLower(s), "@")
 	if !mailUserRe.MatchString(user) {
-		return "", fmt.Errorf("некоректний email: %q", s)
+		return "", says("seed.email", s)
 	}
 	domain, err := parseDomain(domain)
 	if err != nil {
@@ -139,7 +137,7 @@ func parsePhone(s string) (string, error) {
 	}
 	n, err := phonenumbers.Parse(p, "UA")
 	if err != nil || !phonenumbers.IsValidNumber(n) {
-		return "", fmt.Errorf("некоректний номер телефону: %q", s)
+		return "", says("seed.phone", s)
 	}
 	return phonenumbers.Format(n, phonenumbers.E164), nil
 }

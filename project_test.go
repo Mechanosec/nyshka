@@ -121,7 +121,7 @@ func crossEdges(g projectGraph) (out []graphEdge) {
 func TestGraphTreeAndLeads(t *testing.T) {
 	p, reports := testProject([]Finding{fact("phone", "+380445550100", ""), fact("email", "owner@example.com", "")}, nil)
 	p.Scans = p.Scans[:2]
-	g := buildGraph(p, reports)
+	g := buildGraph("uk", p, reports)
 	if len(g.Nodes) != 3 {
 		t.Fatal(g.Nodes)
 	}
@@ -144,7 +144,7 @@ func TestGraphTreeAndLeads(t *testing.T) {
 
 func TestGraphCross(t *testing.T) {
 	p, reports := testProject([]Finding{fact("phone", "+380445550100", ""), fact("email", "owner@example.com", "")}, []Finding{fact("email", "owner@example.com", "")})
-	g := buildGraph(p, reports)
+	g := buildGraph("uk", p, reports)
 	want := []graphEdge{{From: nickID, To: "email:owner@example.com", Cross: true, Value: "owner@example.com"}}
 	if got := crossEdges(g); !slices.Equal(got, want) {
 		t.Error(got)
@@ -154,7 +154,7 @@ func TestGraphCross(t *testing.T) {
 func TestLeadKeyNormalizes(t *testing.T) {
 	p, reports := testProject([]Finding{fact("phone", "+380 44 555 01 00", ""), fact("email", "Owner@Example.com", "")}, []Finding{fact("phone", "0445550100", ""), fact("email", "owner@example.com", "")})
 	p.Scans = slices.Delete(p.Scans, 1, 2) // no phone scan: both leads stay open
-	g := buildGraph(p, reports)
+	g := buildGraph("uk", p, reports)
 	if len(g.Nodes) != 4 {
 		t.Error(g.Nodes)
 	}
@@ -167,7 +167,7 @@ func TestGraphLegacyDeeper(t *testing.T) {
 	from := fact("email", "owner@example.com", "")
 	root := Report{Seed: Seed{KindDomain, "example-shop.ua"}, Findings: []Finding{from},
 		Deeper: []Report{{Seed: Seed{KindEmail, "owner@example.com"}, From: &from, Findings: []Finding{fact("nick", "exampleshop", "")}}}}
-	g := buildGraph(Project{Scans: []ProjectScan{{Report: rootID}}}, map[string]Report{rootID: root})
+	g := buildGraph("uk", Project{Scans: []ProjectScan{{Report: rootID}}}, map[string]Report{rootID: root})
 	if n := nodeOf(g, rootID+"/d1"); n == nil || !n.Legacy || n.Parent != rootID || n.Scan != "" || n.Findings != 1 {
 		t.Error(n)
 	}
@@ -182,7 +182,7 @@ func TestGraphMissingReport(t *testing.T) {
 	p.Scans = append(p.Scans[:2], ProjectScan{Report: child, Parent: phoneID})
 	reports[child] = Report{Seed: Seed{KindNick, "exampleshop"}}
 	delete(reports, phoneID)
-	g := buildGraph(p, reports)
+	g := buildGraph("uk", p, reports)
 	if n := nodeOf(g, phoneID); n == nil || !n.Missing || n.Label != "+380445550100" || n.Kind != KindPhone {
 		t.Error(n)
 	}
@@ -198,13 +198,13 @@ func TestLeadStates(t *testing.T) {
 	p, reports := testProject([]Finding{fact("phone", "+380445550100", ""), fact("email", "owner@example.com", ""), fact("nick", "someone", "")},
 		[]Finding{fact("email", "owner@example.com", "")})
 	root := reports[rootID]
-	for _, l := range leadStates(root, rootID, nil, reports) {
+	for _, l := range leadStates("uk", root, rootID, nil, reports) {
 		if l.State != "open" || l.Also != nil || l.Why == "" {
 			t.Error(l)
 		}
 	}
 	p.NotMine = []string{"nick:someone"}
-	got := leadStates(root, rootID, &p, reports)
+	got := leadStates("uk", root, rootID, &p, reports)
 	if len(got) != 3 {
 		t.Fatal(got)
 	}
@@ -221,7 +221,7 @@ func TestLeadStates(t *testing.T) {
 	p.Scans = append(p.Scans, ProjectScan{Report: again})
 	reports[again] = reports[nickID]
 	delete(reports, phoneID) // the checking report is gone: still checked, nothing to open
-	got = leadStates(root, rootID, &p, reports)
+	got = leadStates("uk", root, rootID, &p, reports)
 	if l := got[0]; l.State != "checked" || l.Scan != "" || l.Total != 0 {
 		t.Error(l)
 	}
@@ -234,7 +234,7 @@ func TestGraphNotMineAndNotes(t *testing.T) {
 	p, reports := testProject([]Finding{fact("phone", "+380445550100", ""), fact("email", "owner@example.com", "")}, nil)
 	p.NotMine = []string{"email:owner@example.com", "phone:+380445550100"}
 	p.Notes = map[string]string{rootID: "root note", "email:owner@example.com": "lead note"}
-	g := buildGraph(p, reports)
+	g := buildGraph("uk", p, reports)
 	if n := nodeOf(g, rootID); n.Note != "root note" || n.NotMine {
 		t.Error(n)
 	}
@@ -251,7 +251,7 @@ func TestLeadStatesLegacyWithoutProject(t *testing.T) {
 	from := fact("email", "owner@example.com", "")
 	root := Report{Seed: Seed{KindDomain, "example-shop.ua"}, Findings: []Finding{from},
 		Deeper: []Report{{Seed: Seed{KindEmail, "owner@example.com"}, From: &from, Findings: []Finding{fact("nick", "exampleshop", "")}}}}
-	got := leadStates(root, rootID, nil, map[string]Report{rootID: root})
+	got := leadStates("uk", root, rootID, nil, map[string]Report{rootID: root})
 	if len(got) != 1 || got[0].State != "checked" || got[0].Total != 1 || got[0].Scan != "" {
 		t.Error(got)
 	}

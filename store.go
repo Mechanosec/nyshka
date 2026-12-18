@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -35,7 +34,7 @@ func userStore() *Store {
 	return s
 }
 
-var errNoFolder = errors.New("немає домашньої папки, зберігати нікуди")
+var errNoFolder = says("store.noFolder")
 
 func readJSON(path string, v any) error {
 	b, err := os.ReadFile(path)
@@ -46,7 +45,7 @@ func readJSON(path string, v any) error {
 		return err
 	}
 	if err := json.Unmarshal(b, v); err != nil {
-		return fmt.Errorf("файл %s пошкоджено", path)
+		return says("store.broken", path)
 	}
 	return nil
 }
@@ -160,7 +159,7 @@ func (s *Store) SaveService(c Custom, key string) error {
 		return err
 	}
 	if slices.ContainsFunc(list, func(x Custom) bool { return strings.EqualFold(x.Name, c.Name) }) {
-		return errors.New("сервіс із такою назвою вже є")
+		return says("store.taken")
 	}
 	if key != "" { // first: a key without a service harms nobody, the reverse does
 		if err := s.setKey(c.keyName(), key); err != nil {

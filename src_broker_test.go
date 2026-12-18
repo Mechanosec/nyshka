@@ -113,12 +113,12 @@ func TestBrokerKeysCheck(t *testing.T) {
 // Every built-in service says whether it costs money and what the free part gives.
 func TestServicesSayThePrice(t *testing.T) {
 	for _, s := range services {
-		if s.Cost == "" {
+		if s.Cost[0] == "" || s.Cost[1] == "" || s.What[1] == "" {
 			t.Error(s.Name, "has no price")
 		}
 	}
 	var b strings.Builder
-	if err := uiTmpl.ExecuteTemplate(&b, "services", map[string]any{"Title": "Сервіси", "Data": map[string]any{"Built": []keyState{{Service: services[0]}}}}); err != nil {
+	if err := uiTmpls["uk"].ExecuteTemplate(&b, "services", map[string]any{"Title": "Сервіси", "Data": map[string]any{"Built": []keyState{{Service: services[0]}}}}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(b.String(), `class="cost free"`) || !strings.Contains(b.String(), "2500") {

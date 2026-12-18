@@ -40,50 +40,52 @@ var (
 	//go:embed project.js
 	projectJS string
 
-	uiTmpl = template.Must(template.Must(reportTmpl.Clone()).Parse(uiHTML))
+	uiTmpls = inLangs(template.Must(template.Must(reportTmpl.Clone()).Parse(uiHTML)))
 )
 
 // Service is a built-in source that works better with a key.
 type Service struct {
-	Key, Name, What, URL string
-	Free                 bool                                                            // there is a free tier
-	Cost                 string                                                          // what is free and what it costs, from the official pricing page (checked 2026-12)
-	balance              func(ctx context.Context, env *Env, key string) (string, error) // nil: the service does not tell
-	check                func(key string) (url string, headers map[string]string)
+	Key, Name string
+	What      [2]string // {Ukrainian, English}
+	URL       string
+	Free      bool                                                          // there is a free tier
+	Cost      [2]string                                                     // what is free and what it costs, from the official pricing page (checked 2026-12)
+	balance   func(ctx context.Context, env *Env, key string) (*msg, error) // nil: the service does not tell
+	check     func(key string) (url string, headers map[string]string)
 }
 
 var services = []Service{
-	{"NYSHKA_SERPER_KEY", "Serper (Google)", "Пошук ніка, email і телефону в Google, оголошеннях, соцмережах і документах", "https://serper.dev/", true, "2500 запитів один раз після реєстрації, без картки. Далі від $50 за 50 тис. запитів, що діють 6 місяців", serperBalance,
+	{"NYSHKA_SERPER_KEY", "Serper (Google)", [2]string{"Пошук ніка, email і телефону в Google, оголошеннях, соцмережах і документах", "Nick, email and phone search in Google, classifieds, social networks and documents"}, "https://serper.dev/", true, [2]string{"2500 запитів один раз після реєстрації, без картки. Далі від $50 за 50 тис. запитів, що діють 6 місяців", "2500 requests once after sign-up, no card. Then from $50 for 50 thousand requests valid for 6 months"}, serperBalance,
 		func(k string) (string, map[string]string) {
 			return "https://google.serper.dev/account", map[string]string{"X-API-KEY": k}
 		}},
-	{"NYSHKA_SEARCH_KEY", "Brave Search", "Те саме через Brave; використовується, якщо немає ключа Serper", "https://brave.com/search/api/", true, "Щомісяця $5 безкоштовних кредитів, це близько 1000 запитів. Для підписки потрібна картка. Далі $5 за 1000 запитів", nil,
+	{"NYSHKA_SEARCH_KEY", "Brave Search", [2]string{"Те саме через Brave; використовується, якщо немає ключа Serper", "The same through Brave; used when there is no Serper key"}, "https://brave.com/search/api/", true, [2]string{"Щомісяця $5 безкоштовних кредитів, це близько 1000 запитів. Для підписки потрібна картка. Далі $5 за 1000 запитів", "$5 of free credits every month, about 1000 requests. The subscription needs a card. Then $5 for 1000 requests"}, nil,
 		func(k string) (string, map[string]string) {
 			return "https://api.search.brave.com/res/v1/web/search?count=1&q=test", map[string]string{"X-Subscription-Token": k}
 		}},
-	{"NYSHKA_GITHUB_KEY", "GitHub", "Ніки й пошти на GitHub і пошук пошти чи номера в публічному коді (GitHub шукає в коді лише з токеном). Без токена GitHub дає лише 60 запитів на годину, і великий пошук їх вичерпує. Токен створюй без жодних прав (Fine-grained, Public repositories)", "https://github.com/settings/personal-access-tokens/new",
-		true, "Безкоштовно: 5000 запитів на годину замість 60", githubBalance,
+	{"NYSHKA_GITHUB_KEY", "GitHub", [2]string{"Ніки й пошти на GitHub і пошук пошти чи номера в публічному коді (GitHub шукає в коді лише з токеном). Без токена GitHub дає лише 60 запитів на годину, і великий пошук їх вичерпує. Токен створюй без жодних прав (Fine-grained, Public repositories)", "Nicks and emails on GitHub and search for an email or a number in public code (GitHub searches code only with a token). Without a token GitHub gives only 60 requests an hour, and a big search uses them up. Create the token with no permissions (Fine-grained, Public repositories)"}, "https://github.com/settings/personal-access-tokens/new",
+		true, [2]string{"Безкоштовно: 5000 запитів на годину замість 60", "Free: 5000 requests an hour instead of 60"}, githubBalance,
 		func(k string) (string, map[string]string) {
 			return "https://api.github.com/rate_limit", map[string]string{"Authorization": "Bearer " + k}
 		}},
-	{"NYSHKA_HIBP_KEY", "Have I Been Pwned", "Назви й дати витоків, де є email", "https://haveibeenpwned.com/API/Key", false, "Від $4,39 на місяць при оплаті за рік, 10 запитів на хвилину", hibpBalance,
+	{"NYSHKA_HIBP_KEY", "Have I Been Pwned", [2]string{"Назви й дати витоків, де є email", "Names and dates of the breaches that hold the email"}, "https://haveibeenpwned.com/API/Key", false, [2]string{"Від $4,39 на місяць при оплаті за рік, 10 запитів на хвилину", "From $4.39 a month billed yearly, 10 requests a minute"}, hibpBalance,
 		func(k string) (string, map[string]string) {
 			return "https://haveibeenpwned.com/api/v3/subscription/status", map[string]string{"hibp-api-key": k}
 		}},
-	{"NYSHKA_IPQS_KEY", "IPQualityScore", "Номер: імена й пошти, прив'язані до номера, оператор, ризик шахрайства, спам і витоки", "https://www.ipqualityscore.com/create-account", true, "1000 безкоштовних перевірок (на сайті не сказано, на місяць чи один раз). Імена й пошти можуть бути лише на платних тарифах. Перевірка ключа витрачає одну", ipqsBalance,
+	{"NYSHKA_IPQS_KEY", "IPQualityScore", [2]string{"Номер: імена й пошти, прив'язані до номера, оператор, ризик шахрайства, спам і витоки", "Number: names and emails tied to the number, carrier, fraud risk, spam and leaks"}, "https://www.ipqualityscore.com/create-account", true, [2]string{"1000 безкоштовних перевірок (на сайті не сказано, на місяць чи один раз). Імена й пошти можуть бути лише на платних тарифах. Перевірка ключа витрачає одну", "1000 free lookups (the site does not say whether monthly or once). Names and emails may need a paid plan. Checking the key spends one"}, ipqsBalance,
 		func(k string) (string, map[string]string) {
 			return "https://www.ipqualityscore.com/api/json/phone/" + url.PathEscape(k) + "/18007333333", nil
 		}},
-	{"NYSHKA_INTELX_KEY", "Intelligence X", "Номер, пошта, домен: у яких витоках, пастах і дампах вони трапляються. У звіт ідуть лише назви файлів, розділи й дати, без вмісту", "https://intelx.io/signup",
-		true, "Безкоштовна реєстрація дає ключ з обмеженою кількістю пошуків (скільки саме, видно після перевірки ключа). Кожна перевірка витрачає один пошук", intelxBalance,
+	{"NYSHKA_INTELX_KEY", "Intelligence X", [2]string{"Номер, пошта, домен: у яких витоках, пастах і дампах вони трапляються. У звіт ідуть лише назви файлів, розділи й дати, без вмісту", "Number, email, domain: in which leaks, pastes and dumps they occur. The report gets only file names, sections and dates, no content"}, "https://intelx.io/signup",
+		true, [2]string{"Безкоштовна реєстрація дає ключ з обмеженою кількістю пошуків (скільки саме, видно після перевірки ключа). Кожна перевірка витрачає один пошук", "A free sign-up gives a key with a limited number of searches (how many shows after the key check). Every check spends one search"}, intelxBalance,
 		func(k string) (string, map[string]string) {
 			return intelxAPI + "/authenticate/info", map[string]string{"X-Key": k}
 		}},
-	{"NYSHKA_TWILIO_KEY", "Twilio Lookup", "Номер: ім'я власника лінії (лише США) і поточний оператор. Ключ у вигляді SID:секрет", "https://www.twilio.com/docs/lookup/v2-api", false, "За кожен запит: оператор $0,008, ім'я власника (лише США) $0,01, навіть якщо відповідь порожня. Перевірка ключа безкоштовна. Пробний акаунт без картки", nil,
+	{"NYSHKA_TWILIO_KEY", "Twilio Lookup", [2]string{"Номер: ім'я власника лінії (лише США) і поточний оператор. Ключ у вигляді SID:секрет", "Number: the line owner's name (US only) and the current carrier. The key looks like SID:secret"}, "https://www.twilio.com/docs/lookup/v2-api", false, [2]string{"За кожен запит: оператор $0,008, ім'я власника (лише США) $0,01, навіть якщо відповідь порожня. Перевірка ключа безкоштовна. Пробний акаунт без картки", "Per request: carrier $0.008, owner name (US only) $0.01, even if the answer is empty. Checking the key is free. A trial account needs no card"}, nil,
 		func(k string) (string, map[string]string) { // the basic lookup is free
 			return "https://lookups.twilio.com/v2/PhoneNumbers/%2B14159929960", map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(k))}
 		}},
-	{"NYSHKA_SHODAN_KEY", "Shodan", "Докладніше про IP", "https://account.shodan.io/", true, "Безкоштовний ключ є, але дає мало. Одноразове членство $49: 100 запитів на місяць. План для API від $69 на місяць", shodanBalance,
+	{"NYSHKA_SHODAN_KEY", "Shodan", [2]string{"Докладніше про IP", "More about an IP"}, "https://account.shodan.io/", true, [2]string{"Безкоштовний ключ є, але дає мало. Одноразове членство $49: 100 запитів на місяць. План для API від $69 на місяць", "There is a free key, but it gives little. A one-time membership is $49: 100 requests a month. An API plan is from $69 a month"}, shodanBalance,
 		func(k string) (string, map[string]string) {
 			return "https://api.shodan.io/api-info?key=" + url.QueryEscape(k), nil
 		}},
@@ -95,7 +97,7 @@ func (s Service) checkKey(ctx context.Context, env *Env, key string) error {
 	link, headers := s.check(key)
 	r, err := env.Client.Get(ctx, link, headers)
 	if err != nil {
-		return errors.New("сервіс не відповів")
+		return says("sv.noReply")
 	}
 	var object map[string]any
 	isJSON := json.Unmarshal(r.Body, &object) == nil
@@ -111,7 +113,7 @@ func (s Service) checkKey(ctx context.Context, env *Env, key string) error {
 	case r.Status == 200 && isJSON:
 		return nil
 	}
-	return fmt.Errorf("неочікувана відповідь, HTTP %d", r.Status)
+	return says("sv.odd", r.Status)
 }
 
 type server struct {
@@ -136,7 +138,7 @@ func newServer(env *Env, port string) *server {
 
 func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { s.page(w, r, "search", "Пошук", nil) })
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { s.page(w, r, "search", tr(langOf(r), "nav.search"), nil) })
 	mux.HandleFunc("GET /ui.css", asset("text/css; charset=utf-8", reportCSS+uiCSS))
 	mux.HandleFunc("GET /ui.js", asset("text/javascript; charset=utf-8", uiJS))
 	mux.HandleFunc("GET /project.css", asset("text/css; charset=utf-8", projectCSS))
@@ -145,10 +147,10 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /run", s.run)
 	mux.HandleFunc("GET /history", s.history)
 	mux.HandleFunc("POST /history/delete", func(w http.ResponseWriter, r *http.Request) {
-		s.back(w, r, "/history", "Звіт видалено.", s.store.DeleteReport(r.PostFormValue("id")))
+		s.back(w, r, "/history", tr(langOf(r), "h.deleted"), s.store.DeleteReport(r.PostFormValue("id")))
 	})
 	mux.HandleFunc("POST /history/clear", func(w http.ResponseWriter, r *http.Request) {
-		s.back(w, r, "/history", "Історію очищено.", s.store.ClearHistory())
+		s.back(w, r, "/history", tr(langOf(r), "h.cleared"), s.store.ClearHistory())
 	})
 	mux.HandleFunc("POST /history/move", s.move)
 	mux.HandleFunc("GET /projects", s.projects)
@@ -169,11 +171,11 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /services", s.addService)
 	mux.HandleFunc("POST /services/try", s.tryService)
 	mux.HandleFunc("POST /services/delete", func(w http.ResponseWriter, r *http.Request) {
-		s.back(w, r, "/services", "Сервіс видалено.", s.store.DeleteService(r.PostFormValue("name")))
+		s.back(w, r, "/services", tr(langOf(r), "sv.deleted"), s.store.DeleteService(r.PostFormValue("name")))
 	})
 	mux.HandleFunc("POST /keys", s.saveKey)
 	mux.HandleFunc("POST /keys/delete", func(w http.ResponseWriter, r *http.Request) {
-		s.back(w, r, "/services", "Ключ видалено.", s.store.SetKey(r.PostFormValue("name"), ""))
+		s.back(w, r, "/services", tr(langOf(r), "sv.keyDeleted"), s.store.SetKey(r.PostFormValue("name"), ""))
 	})
 	return s.guard(http.NewCrossOriginProtection().Handler(mux))
 }
@@ -200,7 +202,7 @@ func (s *server) guard(next http.Handler) http.Handler {
 			host = r.Host
 		}
 		if host != s.host {
-			http.Error(w, "Відкрий посилання, яке nyshka показала в терміналі.", http.StatusForbidden)
+			http.Error(w, tr(langOf(r), "g.link"), http.StatusForbidden)
 			return
 		}
 		if t := r.URL.Query().Get("token"); t != "" && r.Method == http.MethodGet && r.URL.Path == "/" {
@@ -214,16 +216,16 @@ func (s *server) guard(next http.Handler) http.Handler {
 				http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: s.session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 				// Not a redirect: after one, the browser would still treat the visit as coming from outside.
 				h.Set("Content-Type", "text/html; charset=utf-8")
-				io.WriteString(w, `<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><a href="/">Відкрити nyshka</a>`)
+				io.WriteString(w, `<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><a href="/">`+tr(langOf(r), "g.open")+`</a>`)
 				return
 			}
 		}
 		if from := r.Header.Get("Sec-Fetch-Site"); from == "cross-site" || from == "same-site" {
-			http.Error(w, "Запит з іншого сайту відхилено.", http.StatusForbidden)
+			http.Error(w, tr(langOf(r), "g.cross"), http.StatusForbidden)
 			return
 		}
 		if c, err := r.Cookie(s.cookie); err != nil || !same(c.Value, s.session) {
-			http.Error(w, "Немає доступу. Відкрий посилання, яке nyshka показала в терміналі.", http.StatusForbidden)
+			http.Error(w, tr(langOf(r), "g.noAccess"), http.StatusForbidden)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
@@ -237,7 +239,9 @@ func (s *server) page(w http.ResponseWriter, r *http.Request, name, title string
 	s.flash = ""
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := uiTmpl.ExecuteTemplate(w, name, map[string]any{"Page": name, "Title": title, "Flash": flash, "Data": data, "Kinds": allKinds, "Sections": sectionNames, "Lang": langOf(r), "Back": r.URL.RequestURI()}); err != nil {
+	lang := langOf(r)
+	if err := uiTmpls[lang].ExecuteTemplate(w, name, map[string]any{"Page": name, "Title": title, "Flash": flash, "Data": data, "Kinds": allKinds, "Sections": sectionNames, "Lang": lang, "Back": r.URL.RequestURI(),
+		"Words": wordsFor(lang, "u.", "m.", "lvl.", "c.")}); err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка сторінки:", err)
 	}
 }
@@ -245,7 +249,7 @@ func (s *server) page(w http.ResponseWriter, r *http.Request, name, title string
 // back returns to a page and shows the outcome there.
 func (s *server) back(w http.ResponseWriter, r *http.Request, to, ok string, err error) {
 	if err != nil {
-		ok = tr(langOf(r), "p.error") + ": " + err.Error()
+		ok = tr(langOf(r), "p.error") + ": " + errText(langOf(r), err)
 	}
 	s.mu.Lock()
 	s.flash = ok
@@ -259,7 +263,9 @@ func answer(w http.ResponseWriter, status int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
-func fail(w http.ResponseWriter, err error) { answer(w, 400, map[string]string{"error": err.Error()}) }
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	answer(w, 400, map[string]string{"error": errText(langOf(r), err)})
+}
 
 // row is a finding ready to be shown while the check is still running.
 type row struct {
@@ -277,13 +283,13 @@ type row struct {
 func (s *server) run(w http.ResponseWriter, r *http.Request) {
 	seed, err := ParseSeed(r.PostFormValue("q"), Kind(r.PostFormValue("type")))
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	project, parentID := r.PostFormValue("project"), r.PostFormValue("parent")
 	parent, err := s.place(langOf(r), &project, parentID)
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-ndjson")
@@ -309,7 +315,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 			for i, l := range p.Limits {
 				limits[i] = int(l.Seconds())
 			}
-			send(map[string]any{"seed": p.Seed.Value, "kind": kindNames[p.Seed.Kind], "start": p.Names, "limits": limits})
+			send(map[string]any{"seed": p.Seed.Value, "kind": kindName(langOf(r), p.Seed.Kind), "start": p.Names, "limits": limits})
 			return
 		}
 		name := p.Source
@@ -326,7 +332,7 @@ func (s *server) run(w http.ResponseWriter, r *http.Request) {
 		rows := []row{}
 		for _, f := range p.Findings {
 			link := pageLink(f)
-			rows = append(rows, row{label(f.Type), Clean(f.Value), link, f.Level == Fact, Clean(name), sectionOf(p.Seed.Kind, f.Type), f.Type == "account" && link != "", matchOf(f, under)})
+			rows = append(rows, row{label(langOf(r), f.Type), Clean(f.Value), link, f.Level == Fact, Clean(name), sectionOf(p.Seed.Kind, f.Type), f.Type == "account" && link != "", matchOf(f, under)})
 		}
 		if p.Result == nil {
 			send(map[string]any{"seed": p.Seed.Value, "partial": name, "rows": rows})
@@ -508,18 +514,18 @@ func (s *server) changeProject(w http.ResponseWriter, r *http.Request, change fu
 		return
 	}
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	usage, _ := s.store.Usage()
-	answer(w, 200, map[string]any{"graph": buildGraph(p, s.store.ReportsOf(p)), "words": wordsFor(langOf(r), "p."),
+	answer(w, 200, map[string]any{"graph": buildGraph(langOf(r), p, s.store.ReportsOf(p)), "words": wordsFor(langOf(r), "p."),
 		"serper": usage["NYSHKA_SERPER_KEY"][time.Now().Format("2006-01")]})
 }
 
 func (s *server) notMine(w http.ResponseWriter, r *http.Request) {
 	key, on := r.PostFormValue("key"), r.PostFormValue("on") != ""
 	if key == "" || len(key) > 500 {
-		fail(w, errors.New(tr(langOf(r), "e.badLead")))
+		fail(w, r, errors.New(tr(langOf(r), "e.badLead")))
 		return
 	}
 	change := func(p *Project) error {
@@ -540,7 +546,7 @@ func (s *server) notMine(w http.ResponseWriter, r *http.Request) {
 func (s *server) note(w http.ResponseWriter, r *http.Request) {
 	node, text := r.PostFormValue("node"), []rune(strings.TrimSpace(r.PostFormValue("text")))
 	if node == "" || len(node) > 500 {
-		fail(w, errors.New(tr(langOf(r), "e.badNode")))
+		fail(w, r, errors.New(tr(langOf(r), "e.badNode")))
 		return
 	}
 	s.changeProject(w, r, func(p *Project) error {
@@ -560,17 +566,17 @@ func (s *server) history(w http.ResponseWriter, r *http.Request) {
 	projects, _ := s.store.Projects() // a missing project column must not hide the history
 	list, broken, err := s.store.History(projects)
 	if err != nil {
-		http.Error(w, "Не вдалося прочитати історію: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, tr(langOf(r), "e.history")+errText(langOf(r), err), http.StatusInternalServerError)
 		return
 	}
-	s.page(w, r, "history", "Історія", map[string]any{"List": list, "Broken": broken, "Dir": s.store.Data, "Projects": projects})
+	s.page(w, r, "history", tr(langOf(r), "nav.history"), map[string]any{"List": list, "Broken": broken, "Dir": s.store.Data, "Projects": projects})
 }
 
 func (s *server) report(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	report, err := s.store.LoadReport(id)
 	if err != nil {
-		http.Error(w, "Звіт не знайдено", http.StatusNotFound)
+		http.Error(w, tr(langOf(r), "e.noReport"), http.StatusNotFound)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -581,7 +587,7 @@ func (s *server) report(w http.ResponseWriter, r *http.Request) {
 	if p, ok, _ := s.store.ProjectOf(id); ok { // an unreadable project only hides the project part
 		ui.Project, reports = &p, s.store.ReportsOf(p)
 	}
-	ui.Leads = leadStates(report, id, ui.Project, reports)
+	ui.Leads = leadStates(ui.Lang, report, id, ui.Project, reports)
 	if err := renderHTML(w, report, id, ui); err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка сторінки:", err)
 	}
@@ -590,7 +596,7 @@ func (s *server) report(w http.ResponseWriter, r *http.Request) {
 func (s *server) export(w http.ResponseWriter, r *http.Request) {
 	report, err := s.store.LoadReport(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Звіт не знайдено", http.StatusNotFound)
+		http.Error(w, tr(langOf(r), "e.noReport"), http.StatusNotFound)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -622,7 +628,7 @@ func (s *server) services(w http.ResponseWriter, r *http.Request) {
 	keys, err := s.store.Keys()
 	custom, err2 := s.store.Services()
 	if err := errors.Join(err, err2); err != nil {
-		http.Error(w, "Помилка налаштувань: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, tr(langOf(r), "e.settings")+errText(langOf(r), err), http.StatusInternalServerError)
 		return
 	}
 	usage, _ := s.store.Usage()
@@ -639,9 +645,9 @@ func (s *server) services(w http.ResponseWriter, r *http.Request) {
 			ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 			defer cancel()
 			if b, err := x.balance(ctx, s.env, key); err != nil {
-				built[i].Unknown = err.Error()
+				built[i].Unknown = errText(langOf(r), err)
 			} else {
-				built[i].Balance = b
+				built[i].Balance = b.in(langOf(r))
 			}
 		})
 	}
@@ -654,7 +660,7 @@ func (s *server) services(w http.ResponseWriter, r *http.Request) {
 	for _, c := range custom {
 		mine = append(mine, own{c, tail(keys[c.keyName()])})
 	}
-	s.page(w, r, "services", "Сервіси", map[string]any{"Built": built, "Custom": mine, "Path": s.store.Config, "Types": fieldTypes})
+	s.page(w, r, "services", tr(langOf(r), "nav.services"), map[string]any{"Built": built, "Custom": mine, "Path": s.store.Config, "Types": fieldTypes})
 }
 
 func (s *server) saveKey(w http.ResponseWriter, r *http.Request) {
@@ -663,11 +669,11 @@ func (s *server) saveKey(w http.ResponseWriter, r *http.Request) {
 	custom, _ := s.store.Services()
 	own := slices.ContainsFunc(custom, func(c Custom) bool { return c.keyName() == name })
 	if i < 0 && !own || key == "" || len(key) > 500 || isControl(key) {
-		s.back(w, r, "/services", "", errors.New("порожній або неправильний ключ"))
+		s.back(w, r, "/services", "", says("sv.badKey"))
 		return
 	}
 	if own {
-		s.back(w, r, "/services", "Ключ збережено. Чи він працює, покаже наступна перевірка.", s.store.SetKey(name, key))
+		s.back(w, r, "/services", tr(langOf(r), "sv.keySaved"), s.store.SetKey(name, key))
 		return
 	}
 	x := services[i]
@@ -675,12 +681,12 @@ func (s *server) saveKey(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	err := x.checkKey(ctx, s.env, key)
 	if errors.Is(err, errBadKey) {
-		s.back(w, r, "/services", "", errors.New(x.Name+" відхилив цей ключ, його не збережено"))
+		s.back(w, r, "/services", "", says("sv.refused", x.Name))
 		return
 	}
-	message := x.Name + ": ключ працює і збережений."
+	message := says("sv.works", x.Name).in(langOf(r))
 	if err != nil {
-		message = x.Name + ": ключ збережено, але перевірити його не вдалося: " + err.Error() + "."
+		message = says("sv.unchecked", x.Name, errText(langOf(r), err)).in(langOf(r))
 	}
 	s.back(w, r, "/services", message, s.store.SetKey(name, key))
 }
@@ -703,7 +709,7 @@ func customFrom(r *http.Request) Custom {
 func (s *server) tryService(w http.ResponseWriter, r *http.Request) {
 	c := customFrom(r)
 	if err := c.validateRequest(); err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	var seed Seed
@@ -714,7 +720,7 @@ func (s *server) tryService(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
-		fail(w, errors.New("значення для проби не схоже на те, що перевіряє сервіс"))
+		fail(w, r, says("sv.testWrong"))
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), defaultTimeout)
@@ -722,19 +728,19 @@ func (s *server) tryService(w http.ResponseWriter, r *http.Request) {
 	resp, err := c.request(ctx, s.env, seed.Value, strings.TrimSpace(r.PostFormValue("key")))
 	switch {
 	case errors.Is(err, ErrNoKey):
-		err = errors.New("в адресі чи заголовку є {key}, але ключ не вказано")
+		err = says("sv.needKey")
 	case errors.Is(err, context.DeadlineExceeded):
-		err = errors.New("сервіс не відповів вчасно")
+		err = says("sv.slow")
 	case err == nil && resp.Status == http.StatusNotFound:
-		err = errors.New("сервіс відповів 404: адреса неправильна або про це значення нічого немає, спробуй інше")
+		err = says("sv.404")
 	}
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	samples := flatten(resp.Body)
 	if len(samples) == 0 {
-		fail(w, errors.New("сервіс відповів, але придатних полів у відповіді немає, спробуй інше значення"))
+		fail(w, r, says("sv.noFields"))
 		return
 	}
 	answer(w, 200, samples)
@@ -743,15 +749,15 @@ func (s *server) tryService(w http.ResponseWriter, r *http.Request) {
 func (s *server) addService(w http.ResponseWriter, r *http.Request) {
 	c, key := customFrom(r), strings.TrimSpace(r.PostFormValue("key"))
 	if len(key) > 500 || isControl(key) {
-		fail(w, errors.New("неправильний ключ"))
+		fail(w, r, says("sv.wrongKey"))
 		return
 	}
 	if err := s.store.SaveService(c, key); err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	s.mu.Lock()
-	s.flash = "Сервіс «" + c.Name + "» додано."
+	s.flash = says("sv.added", c.Name).in(langOf(r))
 	s.mu.Unlock()
 	answer(w, 200, map[string]bool{"ok": true})
 }
@@ -762,7 +768,7 @@ var fieldTypes = []string{"name", "nick", "email", "link", "location", "address"
 // fieldType turns a label picked from the list back into its type; any other text stays a label.
 func fieldType(text string) string {
 	for _, t := range fieldTypes {
-		if t == text || strings.EqualFold(labels[t], text) {
+		if t == text || strings.EqualFold(labels[t][0], text) || strings.EqualFold(labels[t][1], text) {
 			return t
 		}
 	}

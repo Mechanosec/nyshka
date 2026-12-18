@@ -20,26 +20,41 @@ import (
 
 const maxPerType = 20 // terminal only; files always hold everything
 
-var labels = map[string]string{
-	"ip": "IP", "mx": "Пошта (MX)", "ns": "DNS-сервер", "txt": "TXT", "subdomain": "Піддомен",
-	"archived_url": "Адреса в архіві", "registered_domain": "Основний домен", "registrar": "Реєстратор",
-	"registered": "Зареєстровано", "expires": "Діє до", "domain_status": "Статус домену",
-	"network": "Мережа", "owner": "Власник мережі", "country": "Країна", "host": "Хост", "port": "Порт",
-	"tag": "Мітка", "org": "Організація", "os": "ОС", "vuln": "Вразливість", "spf": "SPF", "dmarc": "DMARC",
-	"name": "Ім'я", "profile": "Профіль", "location": "Місце", "job_title": "Посада", "account": "Акаунт",
-	"mail_domain": "Домен пошти", "nick": "Нік", "breach": "Витік", "spam": "Спам", "signed_up": "Пошта зареєстрована", "leaked": "Типи даних у витоках", "infected": "Комп'ютер заражено викрадачем паролів", "line_type": "Тип номера", "phone": "Телефон", "service": "Сервіс", "site_owner": "Власник сайту", "company_code": "Код ЄДРПОУ", "repo": "Репозиторій із комітами", "caa": "Дозволений центр сертифікатів", "abuse": "Скарги на мережу",
-	"format": "Формат", "carrier": "Оператор", "mention": "Згадка",
-	"related_domain": "Пов'язаний домен", "seen_ip": "IP за сканами", "page_title": "Заголовок сайту", "server": "Сервер",
-	"seen_site": "Сайт за сканами", "asn": "Провайдер (AS)", "prefix": "Підмережа", "pgp_key": "Ключ OpenPGP",
-	"cross_link": "Зв'язок акаунтів", "refers_to": "Посилається на", "bio": "Опис", "link": "Посилання", "email": "Email", "joined": "Створено", "linked": "Прив'язані входи", "owns_email": "Акаунт цієї пошти", "avatar_hash": "Хеш аватара", "region": "Регіон", "address": "Адреса", "activity": "Діяльність", "phone_name": "Підпис номера", "rating": "Оцінка номера", "review": "Відгук", "last_seen": "Остання активність", "age": "Вік", "company_info": "Про компанію",
-	"analytics_id": "ID аналітики", "dns_history": "Історія DNS", "blocklist": "У чорному списку", "cloud": "Хмара", "ssh_key": "Ключ SSH", "audience": "Аудиторія", "lei": "LEI (міжнародний код юрособи)", "wallet": "Гаманець", "ens": "Ім'я ENS", "chain": "Мережа", "balance": "Баланс", "tx_count": "Транзакцій", "received": "Отримано всього", "breach_summary": "Підсумок витоків",
+// labels name the types of findings: {Ukrainian, English}.
+var labels = map[string][2]string{
+	"ip": {"IP", "IP"}, "mx": {"Пошта (MX)", "Mail (MX)"}, "ns": {"DNS-сервер", "DNS server"}, "txt": {"TXT", "TXT"}, "subdomain": {"Піддомен", "Subdomain"},
+	"archived_url": {"Адреса в архіві", "Archived address"}, "registered_domain": {"Основний домен", "Registered domain"}, "registrar": {"Реєстратор", "Registrar"},
+	"registered": {"Зареєстровано", "Registered"}, "expires": {"Діє до", "Expires"}, "domain_status": {"Статус домену", "Domain status"},
+	"network": {"Мережа", "Network"}, "owner": {"Власник мережі", "Network owner"}, "country": {"Країна", "Country"}, "host": {"Хост", "Host"}, "port": {"Порт", "Port"},
+	"tag": {"Мітка", "Tag"}, "org": {"Організація", "Organization"}, "os": {"ОС", "OS"}, "vuln": {"Вразливість", "Vulnerability"}, "spf": {"SPF", "SPF"}, "dmarc": {"DMARC", "DMARC"},
+	"name": {"Ім'я", "Name"}, "profile": {"Профіль", "Profile"}, "location": {"Місце", "Location"}, "job_title": {"Посада", "Job title"}, "account": {"Акаунт", "Account"},
+	"mail_domain": {"Домен пошти", "Mail domain"}, "nick": {"Нік", "Nick"}, "breach": {"Витік", "Breach"}, "spam": {"Спам", "Spam"}, "signed_up": {"Пошта зареєстрована", "Email signed up"},
+	"leaked": {"Типи даних у витоках", "Data types in leaks"}, "infected": {"Комп'ютер заражено викрадачем паролів", "Computer infected by a password stealer"}, "line_type": {"Тип номера", "Line type"},
+	"phone": {"Телефон", "Phone"}, "service": {"Сервіс", "Service"}, "site_owner": {"Власник сайту", "Site owner"}, "company_code": {"Код ЄДРПОУ", "EDRPOU code"},
+	"repo": {"Репозиторій із комітами", "Repository with commits"}, "caa": {"Дозволений центр сертифікатів", "Allowed certificate authority"}, "abuse": {"Скарги на мережу", "Network abuse contact"},
+	"format": {"Формат", "Format"}, "carrier": {"Оператор", "Carrier"}, "mention": {"Згадка", "Mention"},
+	"related_domain": {"Пов'язаний домен", "Related domain"}, "seen_ip": {"IP за сканами", "IP seen by scans"}, "page_title": {"Заголовок сайту", "Page title"}, "server": {"Сервер", "Server"},
+	"seen_site": {"Сайт за сканами", "Site seen by scans"}, "asn": {"Провайдер (AS)", "Provider (AS)"}, "prefix": {"Підмережа", "Prefix"}, "pgp_key": {"Ключ OpenPGP", "OpenPGP key"},
+	"cross_link": {"Зв'язок акаунтів", "Account link"}, "refers_to": {"Посилається на", "Refers to"}, "bio": {"Опис", "Bio"}, "link": {"Посилання", "Link"}, "email": {"Email", "Email"},
+	"joined": {"Створено", "Joined"}, "linked": {"Прив'язані входи", "Linked logins"}, "owns_email": {"Акаунт цієї пошти", "Account of this email"}, "avatar_hash": {"Хеш аватара", "Avatar hash"},
+	"region": {"Регіон", "Region"}, "address": {"Адреса", "Address"}, "activity": {"Діяльність", "Activity"}, "phone_name": {"Підпис номера", "Number caption"},
+	"rating": {"Оцінка номера", "Number rating"}, "review": {"Відгук", "Review"}, "last_seen": {"Остання активність", "Last seen"}, "age": {"Вік", "Age"}, "company_info": {"Про компанію", "About the company"},
+	"analytics_id": {"ID аналітики", "Analytics ID"}, "dns_history": {"Історія DNS", "DNS history"}, "blocklist": {"У чорному списку", "Blocklisted"}, "cloud": {"Хмара", "Cloud"},
+	"ssh_key": {"Ключ SSH", "SSH key"}, "audience": {"Аудиторія", "Audience"}, "lei": {"LEI (міжнародний код юрособи)", "LEI (legal entity identifier)"}, "wallet": {"Гаманець", "Wallet"},
+	"ens": {"Ім'я ENS", "ENS name"}, "chain": {"Мережа", "Chain"}, "balance": {"Баланс", "Balance"}, "tx_count": {"Транзакцій", "Transactions"}, "received": {"Отримано всього", "Received in total"},
+	"breach_summary": {"Підсумок витоків", "Breach summary"},
 }
 
-var kindNames = map[Kind]string{KindDomain: "домен", KindIP: "IP", KindNick: "нік", KindEmail: "email", KindPhone: "телефон", KindWallet: "гаманець"}
+func kindName(lang string, k Kind) string {
+	if k == "" {
+		return ""
+	}
+	return tr(lang, "kind."+string(k))
+}
 
-func label(typ string) string {
-	if l := labels[typ]; l != "" {
-		return l
+func label(lang, typ string) string {
+	if l, ok := labels[typ]; ok {
+		return pick(lang, l)
 	}
 	return Clean(typ)
 }
@@ -90,9 +105,9 @@ func pad(s string, n int) string {
 
 func RenderText(w io.Writer, r Report) error {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "%s (%s)\n", Clean(r.Seed.Value), kindNames[r.Seed.Kind])
+	fmt.Fprintf(&b, "%s (%s)\n", Clean(r.Seed.Value), kindName("uk", r.Seed.Kind))
 	if r.From != nil {
-		fmt.Fprintf(&b, "%s\n", origin(r.From))
+		fmt.Fprintf(&b, "%s\n", origin("uk", r.From))
 	}
 	textFindings(&b, "ФАКТИ", byLevel(r, Fact), false)
 	textFindings(&b, "ГІПОТЕЗИ", byLevel(r, Hypothesis), true)
@@ -138,18 +153,18 @@ func RenderText(w io.Writer, r Report) error {
 }
 
 // origin explains why a nested report exists and how sure its link to the first seed is.
-func origin(f *Finding) string {
+func origin(lang string, f *Finding) string {
 	var names []string
 	for _, e := range f.Evidence {
 		names = append(names, e.Source)
 	}
-	level := "факт"
+	level := tr(lang, "lvl.fact")
 	if f.Level == Hypothesis {
-		level = "гіпотеза"
+		level = tr(lang, "lvl.guess")
 	}
-	s := fmt.Sprintf("Знайдено як: %s, %s [%s].", label(f.Type), level, strings.Join(names, ", "))
+	s := fmt.Sprintf(tr(lang, "o.foundAs"), label(lang, f.Type), level, strings.Join(names, ", "))
 	if f.Level == Hypothesis {
-		s += " Може стосуватися когось іншого."
+		s += tr(lang, "o.maybe")
 	}
 	return s
 }
@@ -178,7 +193,7 @@ func textFindings(b *bytes.Buffer, title string, list []Finding, links bool) {
 					link = webURL(e.URL)
 				}
 			}
-			fmt.Fprintf(b, "  %s %s  [%s]", pad(label(typ), 18), pad(Clean(f.Value), 30), strings.Join(names, ", "))
+			fmt.Fprintf(b, "  %s %s  [%s]", pad(label("uk", typ), 18), pad(Clean(f.Value), 30), strings.Join(names, ", "))
 			if link != "" && (links || typ == "account") {
 				b.WriteString("  " + link)
 			}
@@ -262,11 +277,27 @@ func pageLink(f Finding) string {
 	return ""
 }
 
+// langFuncs give templates the words of one language: shared parts like rows have no .Lang.
+func langFuncs(lang string) template.FuncMap {
+	return template.FuncMap{
+		"w":      func(key string) template.HTML { return template.HTML(tr(lang, key)) }, // words are ours, never data
+		"wf":     func(key string, args ...any) string { return fmt.Sprintf(tr(lang, key), args...) },
+		"pick":   func(w [2]string) string { return pick(lang, w) },
+		"label":  func(typ string) string { return label(lang, typ) },
+		"kind":   func(k Kind) string { return kindName(lang, k) },
+		"origin": func(f *Finding) string { return origin(lang, f) },
+		"badge": func(m string) string {
+			if _, ok := words["m."+m]; !ok {
+				return ""
+			}
+			return tr(lang, "m."+m)
+		},
+	}
+}
+
 var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"t":     func(lang any, key string) string { l, _ := lang.(string); return tr(l, key) }, // lang may be missing in bare template tests
-	"clean": Clean, "label": label, "web": webURL, "pageLink": pageLink, "origin": origin,
-	"kind":  func(k Kind) string { return kindNames[k] },
-	"badge": func(m string) string { return matchBadges[m] },
+	"clean": Clean, "web": webURL, "pageLink": pageLink,
 	"host": func(link string) string {
 		u, err := url.Parse(link)
 		if err != nil {
@@ -274,7 +305,25 @@ var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 		}
 		return strings.TrimPrefix(u.Hostname(), "www.")
 	},
-}).Parse(reportHTML))
+}).Funcs(langFuncs("uk")).Parse(reportHTML))
+
+// inLangs makes a copy of t that speaks English; the original stays Ukrainian.
+func inLangs(t *template.Template) map[string]*template.Template {
+	return map[string]*template.Template{"uk": t, "en": template.Must(t.Clone()).Funcs(langFuncs("en"))}
+}
+
+var reportTmpls = inLangs(reportTmpl)
+
+// reportJSEN is the report script in English; the saved file keeps the Ukrainian one.
+var reportJSEN, reportJSENHash = func() (string, string) {
+	var pairs []string
+	for _, k := range []string{"r.other", "p.restore", "r.markedSame", "r.markedOther", "r.shown"} {
+		pairs = append(pairs, tr("uk", k), tr("en", k))
+	}
+	js := strings.NewReplacer(pairs...).Replace(reportJS)
+	sum := sha256.Sum256([]byte(js))
+	return js, "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
+}()
 
 func RenderHTML(w io.Writer, r Report) error { return renderHTML(w, r, "", nil) }
 
@@ -304,8 +353,12 @@ func renderHTML(w io.Writer, r Report, id string, ui *uiExtra) error {
 		lead.N, lead.Note = len(ui.Leads), tr(lang, "r.tile")
 		css += uiCSS
 	}
-	view["Script"], view["ScriptHash"], view["CSS"] = template.JS(reportJS), reportJSHash, template.CSS(css)
-	return reportTmpl.Execute(w, view)
+	js, hash := reportJS, reportJSHash
+	if lang == "en" {
+		js, hash = reportJSEN, reportJSENHash
+	}
+	view["Script"], view["ScriptHash"], view["CSS"] = template.JS(js), hash, template.CSS(css)
+	return reportTmpls[lang].Execute(w, view)
 }
 
 // tableRow is a finding with a seed that the interface can dig in one click.
@@ -319,8 +372,8 @@ type tableRow struct {
 type rowDig struct{ From, Key, Lang string }
 
 // sectionNames order the report by meaning; a type not listed here goes to "other".
-var sectionNames = [][2]string{{"wallet", "Гаманець"}, {"person", "Особа й організація"}, {"accounts", "Акаунти"}, {"contacts", "Контакти"},
-	{"leaks", "Витоки й репутація"}, {"infra", "Інфраструктура"}, {"mentions", "Згадки"}, {"other", "Інше"}}
+// Their titles are the words "sec.<name>".
+var sectionNames = []string{"wallet", "person", "accounts", "contacts", "leaks", "infra", "mentions", "other"}
 
 var sectionOfType = map[string]string{}
 
@@ -388,12 +441,12 @@ type summaryLine struct {
 }
 
 // summaryTypes are the identifiers worth seeing first, in this order.
-var summaryTypes = []struct{ title, types string }{{"Імена", "name"}, {"Організації", "site_owner org"}, {"Ніки", "nick"},
-	{"Пошти", "email"}, {"Телефони", "phone"}, {"Посилання", "profile link"}}
+var summaryTypes = []struct{ title, types string }{{"sum.names", "name"}, {"sum.orgs", "site_owner org"}, {"sum.nicks", "nick"},
+	{"sum.emails", "email"}, {"sum.phones", "phone"}, {"sum.links", "profile link"}}
 
-func summarize(findings []Finding) (out []summaryLine) {
+func summarize(lang string, findings []Finding) (out []summaryLine) {
 	for _, s := range summaryTypes {
-		line := summaryLine{Title: s.title}
+		line := summaryLine{Title: tr(lang, s.title)}
 		seen := map[string]int{}
 		for _, f := range findings {
 			if !slices.Contains(strings.Fields(s.types), f.Type) {
@@ -430,26 +483,27 @@ func boolOrder(a, b bool) int {
 }
 
 // friendlyReason says in plain words why a source gave nothing.
-func friendlyReason(reason string) string {
+// The reasons are saved in Ukrainian, so they are matched in Ukrainian.
+func friendlyReason(lang, reason string) string {
 	var code int
 	switch {
 	case reason == "тайм-аут":
-		return "не відповіло вчасно"
+		return tr(lang, "fr.timeout")
 	case reason == "перервано":
-		return "перевірку зупинено"
+		return tr(lang, "fr.stopped")
 	case reason == ErrNoKey.Error():
-		return "потрібен необов'язковий ключ, його можна додати на сторінці «Сервіси»"
+		return tr(lang, "fr.noKey")
 	case strings.HasPrefix(reason, "без надійної відповіді сайтів: "):
-		return strings.TrimPrefix(reason, "без надійної відповіді сайтів: ") + " сайтів не дали чіткої відповіді; решту перевірено"
+		return fmt.Sprintf(tr(lang, "fr.unsure"), strings.TrimPrefix(reason, "без надійної відповіді сайтів: "))
 	}
 	if _, err := fmt.Sscanf(reason, "HTTP %d", &code); err == nil {
 		switch {
 		case code == 429:
-			return "сайт просить зачекати: забагато запитів (HTTP 429)"
+			return tr(lang, "fr.429")
 		case code == 401 || code == 403:
-			return fmt.Sprintf("сайт не пустив (HTTP %d)", code)
+			return fmt.Sprintf(tr(lang, "fr.denied"), code)
 		case code >= 500:
-			return fmt.Sprintf("сайт тимчасово не працює (HTTP %d)", code)
+			return fmt.Sprintf(tr(lang, "fr.down"), code)
 		}
 	}
 	return Clean(reason)
@@ -470,7 +524,7 @@ func htmlView(r Report, id, lang string) map[string]any {
 	under := underOf(r)
 	cards, rest := []leadCard(nil), r.Findings
 	if under == "" { // cards belong to the top of the report only
-		cards, rest = leadCards(r, prefixes)
+		cards, rest = leadCards(lang, r, prefixes)
 	}
 	checks := map[string]Seed{}
 	for _, l := range NextSeeds(r.Seed, r.Findings) {
@@ -515,7 +569,7 @@ func htmlView(r Report, id, lang string) map[string]any {
 			sec = &reportSection{ID: key}
 			byID[key] = sec
 		}
-		group := rowGroup{Label: label(f.Type), Rows: rows, Total: len(rows)}
+		group := rowGroup{Label: label(lang, f.Type), Rows: rows, Total: len(rows)}
 		for _, row := range rows {
 			if row.Level == Fact {
 				group.Facts++
@@ -534,10 +588,10 @@ func htmlView(r Report, id, lang string) map[string]any {
 	}
 	var sections []*reportSection
 	for _, n := range sectionNames {
-		if sec := byID[n[0]]; sec != nil {
-			sec.Title, sec.Total = n[1], sec.Facts+sec.Guesses
+		if sec := byID[n]; sec != nil {
+			sec.Title, sec.Total = tr(lang, "sec."+n), sec.Facts+sec.Guesses
 			if sec.ID == "accounts" && r.Seed.Kind == KindNick && under == "" {
-				sec.Title = "Акаунти: точний нік"
+				sec.Title = tr(lang, "sec.exact")
 			}
 			if sec.ID == "mentions" {
 				all := slices.Clone(sec.Rows)
@@ -554,8 +608,8 @@ func htmlView(r Report, id, lang string) map[string]any {
 	statuses := []struct {
 		Title, Class, Note string
 		List               []sourceLine
-	}{{"Не відповіли", "fail", "", nil}, {"Пропущено", "", "", nil}, {"Нічого не знайшли", "", "", nil},
-		{"Без ключа", "", "Ці джерела необов'язкові: ключ до них можна додати на сторінці «Сервіси».", nil}}
+	}{{tr(lang, "st.failed"), "fail", "", nil}, {tr(lang, "st.skipped"), "", "", nil}, {tr(lang, "st.empty"), "", "", nil},
+		{tr(lang, "st.noKey"), "", tr(lang, "st.noKeyNote"), nil}}
 	found := 0
 	for _, s := range r.Sources {
 		i := slices.Index([]Status{Failed, Skipped, Empty}, s.Status)
@@ -568,16 +622,16 @@ func htmlView(r Report, id, lang string) map[string]any {
 		}
 		reason := ""
 		if s.Reason != "" && i != 3 {
-			reason = friendlyReason(s.Reason)
+			reason = friendlyReason(lang, s.Reason)
 		}
 		statuses[i].List = append(statuses[i].List, sourceLine{s.Name, reason})
 	}
 	return map[string]any{
 		"UI": id, "P": "",
 		"R": r, "Deeper": deeper, "Facts": facts, "Guesses": len(r.Findings) - facts,
-		"Summary": summarize(rest), "Sections": sections,
+		"Summary": summarize(lang, rest), "Sections": sections,
 		"Statuses": statuses, "Found": found, "Failed": len(statuses[0].List),
-		"Cards": cards, "Tiles": tiles(r, cards, rest, ""), "Top": r.From == nil, "Under": under,
+		"Cards": cards, "Tiles": tiles(lang, r, cards, rest, ""), "Top": r.From == nil, "Under": under,
 		"Key": leadKey(r.Seed) + "@" + r.StartedAt.UTC().Format("20060102T150405"),
 	}
 }

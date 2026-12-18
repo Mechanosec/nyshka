@@ -18,8 +18,6 @@ const (
 	matchMention = "mention" // the value only occurs in someone's text
 )
 
-var matchBadges = map[string]string{matchVariant: "≈ варіант", matchLead: "→ через зачіпку", matchMention: "~ згадка"}
-
 func fromSource(f Finding, name string) bool {
 	return slices.ContainsFunc(f.Evidence, func(e Evidence) bool { return e.Source == name })
 }
@@ -80,25 +78,25 @@ func sourcesOf(f Finding) string {
 }
 
 // variantWhy says in a few words how a nick differs from the entered one.
-func variantWhy(seed, v string) string {
+func variantWhy(lang, seed, v string) string {
 	if strings.EqualFold(seed, v) {
-		return "інший регістр"
+		return tr(lang, "v.case")
 	}
 	strip := func(s string) string {
 		return strings.ToLower(strings.NewReplacer(".", "", "_", "", "-", "").Replace(s))
 	}
 	a, b := strip(seed), strip(v)
 	if a == b {
-		return "інші роздільники"
+		return tr(lang, "v.seps")
 	}
 	ad, bd := digitsRe.FindString(a), digitsRe.FindString(b)
 	switch {
 	case bd == "":
-		return "без «" + ad + "»"
+		return fmt.Sprintf(tr(lang, "v.without"), ad)
 	case ad == "":
-		return "з «" + bd + "»"
+		return fmt.Sprintf(tr(lang, "v.with"), bd)
 	}
-	return "«" + bd + "» замість «" + ad + "»"
+	return fmt.Sprintf(tr(lang, "v.instead"), bd, ad)
 }
 
 func leadKey(s Seed) string { return string(s.Kind) + ":" + strings.ToLower(s.Value) }
@@ -116,23 +114,23 @@ type leadCard struct {
 }
 
 // leadCards builds a card for each checked lead and each nick variant, and returns the findings left for the sections.
-func leadCards(r Report, prefixes []string) ([]leadCard, []Finding) {
+func leadCards(lang string, r Report, prefixes []string) ([]leadCard, []Finding) {
 	var cards []leadCard
 	index := map[string]int{}
 	for i, d := range r.Deeper {
 		under := underOf(d)
 		c := leadCard{Key: leadKey(d.Seed), Value: d.Seed.Value, Kind: d.Seed.Kind, Match: under, Total: len(d.Findings), Anchor: prefixes[i]}
 		if under == matchVariant {
-			c.Why = "Схоже написання: " + variantWhy(r.Seed.Value, d.Seed.Value) + ". Може бути інша людина."
+			c.Why = fmt.Sprintf(tr(lang, "v.why"), variantWhy(lang, r.Seed.Value, d.Seed.Value))
 		} else {
-			c.Why = origin(d.From)
+			c.Why = origin(lang, d.From)
 		}
 		for _, f := range d.Findings {
 			if f.Type == "account" {
 				c.Rows = append(c.Rows, tableRow{Finding: f, Match: under, Svc: sourcesOf(f)})
 			}
 		}
-		c.Summary = summarize(d.Findings)
+		c.Summary = summarize(lang, d.Findings)
 		index[c.Key] = len(cards)
 		cards = append(cards, c)
 	}
@@ -147,7 +145,7 @@ func leadCards(r Report, prefixes []string) ([]leadCard, []Finding) {
 		if !ok {
 			i, index[leadKey(s)] = len(cards), len(cards)
 			cards = append(cards, leadCard{Key: leadKey(s), Value: f.Value, Kind: KindNick, Match: matchVariant, Check: &s,
-				Why: "Схоже написання: " + variantWhy(r.Seed.Value, f.Value) + ". Може бути інша людина."})
+				Why: fmt.Sprintf(tr(lang, "v.why"), variantWhy(lang, r.Seed.Value, f.Value))})
 		}
 		for _, e := range f.Evidence {
 			if u := webURL(e.URL); u != "" && !slices.Contains(cards[i].Links, u) {
@@ -163,7 +161,7 @@ type tile struct {
 	N                 int
 }
 
-func tiles(r Report, cards []leadCard, findings []Finding, p string) []tile {
+func tiles(lang string, r Report, cards []leadCard, findings []Finding, p string) []tile {
 	direct, mentions, inLeads := 0, 0, 0
 	for _, f := range findings {
 		if matchOf(f, "") == matchMention {
@@ -175,14 +173,14 @@ func tiles(r Report, cards []leadCard, findings []Finding, p string) []tile {
 	for _, c := range cards {
 		inLeads += c.Total
 	}
-	title := "Прямо про «" + r.Seed.Value + "»"
+	title := fmt.Sprintf(tr(lang, "tile.direct"), r.Seed.Value)
 	if r.Seed.Kind == KindNick {
-		title = "Точний нік «" + r.Seed.Value + "»"
+		title = fmt.Sprintf(tr(lang, "tile.exact"), r.Seed.Value)
 	}
 	return []tile{
-		{title, "знайдено саме про це значення", "#" + p + "summary", direct},
-		{"Через зачіпки", fmt.Sprintf("%d зачіпок, у них знахідок: %d", len(cards), inLeads), "#" + p + "leads", len(cards)},
-		{"Згадки в тексті", "значення трапилось у чужому тексті", "#" + p + "mentions", mentions},
+		{title, tr(lang, "tile.directIs"), "#" + p + "summary", direct},
+		{tr(lang, "tile.leads"), fmt.Sprintf(tr(lang, "tile.leadsIs"), len(cards), inLeads), "#" + p + "leads", len(cards)},
+		{tr(lang, "tile.mentions"), tr(lang, "tile.mentionIs"), "#" + p + "mentions", mentions},
 	}
 }
 

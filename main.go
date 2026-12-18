@@ -160,7 +160,7 @@ func runCtx(ctx context.Context, args []string, env *Env, stdout, stderr io.Writ
 	}
 
 	sources := sourcesFor(env, seed)
-	fmt.Fprintf(stderr, "Перевіряю %s (%s), джерел: %d…\n", seed.Value, kindNames[seed.Kind], len(sources))
+	fmt.Fprintf(stderr, "Перевіряю %s (%s), джерел: %d…\n", seed.Value, kindName("uk", seed.Kind), len(sources))
 	report := investigate(ctx, env, seed)
 	if *deep && ctx.Err() == nil {
 		next := pickDeep(NextSeeds(seed, report.Findings))

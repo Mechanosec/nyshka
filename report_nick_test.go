@@ -14,11 +14,11 @@ func TestVariantWhy(t *testing.T) {
 		"mechanosec":     "без «29»",
 		"mechanosec2029": "«2029» замість «29»",
 	} {
-		if got := variantWhy("mechanosec29", v); got != want {
+		if got := variantWhy("uk", "mechanosec29", v); got != want {
 			t.Errorf("%s: %q, want %q", v, got, want)
 		}
 	}
-	if got := variantWhy("bob", "bob_77"); got != "з «77»" {
+	if got := variantWhy("uk", "bob", "bob_77"); got != "з «77»" {
 		t.Error(got)
 	}
 }

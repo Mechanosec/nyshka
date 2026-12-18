@@ -46,10 +46,10 @@ func NewClient() *Client {
 // Referer is dropped too: it would carry the key from a query string.
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 5 {
-		return errors.New("забагато перенаправлень")
+		return says("cl.redirects")
 	}
 	if req.URL.Scheme != "https" {
-		return errors.New("перенаправлення на незахищену адресу")
+		return says("cl.insecure")
 	}
 	req.Header.Del("Referer")
 	if req.URL.Host != via[0].URL.Host {
@@ -94,7 +94,7 @@ func (c *Client) Post(ctx context.Context, url string, body []byte, headers map[
 	return resp, err
 }
 
-var errTooBig = errors.New("відповідь завелика")
+var errTooBig = says("cl.big")
 
 func (c *Client) once(ctx context.Context, rawURL string, send []byte, headers map[string]string) (Response, time.Duration, error) {
 	method, payload := http.MethodGet, io.Reader(nil)
@@ -103,7 +103,7 @@ func (c *Client) once(ctx context.Context, rawURL string, send []byte, headers m
 	}
 	req, err := http.NewRequestWithContext(ctx, method, rawURL, payload)
 	if err != nil {
-		return Response{}, 0, errors.New("некоректна адреса запиту")
+		return Response{}, 0, says("cl.badURL")
 	}
 	req.Header.Set("User-Agent", userAgent)
 	for k, v := range headers {
@@ -121,7 +121,7 @@ func (c *Client) once(ctx context.Context, rawURL string, send []byte, headers m
 		if errors.As(err, &ue) {
 			err = ue.Err
 			if strings.Contains(err.Error(), "Location header") { // quotes the address
-				err = errors.New("некоректне перенаправлення")
+				err = says("cl.badRedirect")
 			}
 		}
 		return Response{}, c.Backoff, err
